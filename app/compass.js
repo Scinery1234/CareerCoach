@@ -1,11 +1,15 @@
 // The Compass: ten short steps from values to first steps, saved to the
 // member's account. Suggestions come from the server (Claude).
 import { h, todayStr, addDays, words, copyText } from './ui.js'
+import { WHEN, whenLabel, isGroup, syncBoard, stack, takeOut, unstack, itemName, pickText, sortMissing } from './compass-sort.js'
 
 const VALUES = ['Achievement', 'Adventure', 'Balance', 'Beauty', 'Belonging', 'Calm', 'Care', 'Community', 'Courage', 'Creativity', 'Culture', 'Curiosity', 'Faith', 'Fairness', 'Family', 'Freedom', 'Friendship', 'Fun', 'Growth', 'Health', 'Home', 'Honesty', 'Hope', 'Humour', 'Independence', 'Joy', 'Justice', 'Kindness', 'Learning', 'Love', 'Loyalty', 'Making a difference', 'Money', 'Nature', 'Peace', 'Purpose', 'Respect', 'Security', 'Simplicity', 'Spirituality', 'Stability', 'Success', 'Teamwork', 'Trust', 'Wisdom']
+// Starters for "I am": work and the rest of life, so nobody faces a blank box.
+const IAM_EXAMPLES = ['an electrician', 'an engineer', 'an organiser', 'an early riser', 'an introvert', 'an extrovert', 'a nurse', 'a teacher', 'a tradie', 'a carer', 'a team leader', 'a manager', 'a problem solver', 'a good listener', 'a fast learner', 'a hard worker', 'a people person', 'a numbers person', 'a planner', 'a maker', 'a creative', 'a mentor', 'a volunteer', 'a parent', 'curious', 'calm in a crisis', 'detail-minded', 'starting again']
 export const COMPASS_STEPS = ['Values', 'Who I am', 'North Star', 'What I need', 'Strengths', 'Mix ideas', 'Choose', 'Plan', 'First steps', 'Calendar']
 
-const T = { C: null, loading: false, err: '', busy: '', trios: [], seen: new Set(), inp: {}, sched: [], placed: false, notice: '' }
+const T = { C: null, loading: false, err: '', busy: '', trios: [], seen: new Set(), inp: {}, sched: [], placed: false, notice: '', round: null, lift: null, focus: '', angles: [], phase: 'pick' }
+const LAST = COMPASS_STEPS.length - 1
 
 // "I am" + whatever they typed. A leading article is lower-cased, and so is a single
 // capitalised word ("Learner"); longer input is left as typed so names keep their capitals.
@@ -21,6 +25,7 @@ let saveTimer = null
 let dirty = false
 function send(ctx, keepalive) {
   clearTimeout(saveTimer); dirty = false
+  syncBoard(T.C) // so what's saved always matches the idea list
   const req = { action: 'tool_save', tool: 'compass', data: T.C }
   return keepalive ? ctx.beacon('/api/newpage/app', req) : ctx.call('/api/newpage/app', req).catch(() => {})
 }
@@ -38,6 +43,26 @@ function hook(ctx) {
   const flush = () => { if (dirty && T.C) send(ctx, true) }
   addEventListener('pagehide', flush)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })
+}
+
+// For Sky: send anything typed but not yet saved, so Sky sees the Compass as it is on screen.
+export async function compassFlush(ctx) {
+  if (dirty && T.C) await send(ctx, false)
+}
+// Where they are in the Compass, when it's on screen beside the chat.
+export const compassWhere = () => (T.C ? { compassStep: T.C.step } : null)
+// Sky added ideas: bring them in without touching anything else on screen. They come with
+// Sky's reply, so a save made while Sky was answering can't lose them.
+export function compassMerge(ctx, ideas = [], strengths = {}) {
+  if (!T.C) return
+  const said = []
+  let n = 0
+  for (const v of Array.isArray(ideas) ? ideas : []) if (!T.C.ideas.includes(v) && T.C.ideas.length < 30) { T.C.ideas.push(v); n++ }
+  if (n) said.push(`${n} idea${n === 1 ? '' : 's'}`)
+  let s = 0
+  for (const k of ['know', 'do', 'love']) for (const v of Array.isArray(strengths?.[k]) ? strengths[k] : []) if (!T.C.strengths[k].includes(v) && T.C.strengths[k].length < 20) { T.C.strengths[k].push(v); s++ }
+  if (s) said.push(`${s} strength${s === 1 ? '' : 's'}`)
+  if (said.length) { T.notice = `Sky added ${said.join(' and ')} to your Compass.`; syncBoard(T.C); save(ctx); ctx.render() }
 }
 
 export async function compassStatus(ctx) {
@@ -72,6 +97,10 @@ function makeTrios(G, n = 10) {
   return out
 }
 
+// A text box that grows to fit what's in it.
+const fit = el => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px' }
+const fitAll = () => setTimeout(() => document.querySelectorAll('textarea.grow').forEach(fit), 0)
+
 function rankList(arr, onChange, label) {
   return h('ol', { class: 'rank', 'aria-label': label }, arr.map((v, i) => h('li', {},
     h('span', { class: 'n' }, String(i + 1)), h('span', { class: 'v' }, v),
@@ -100,9 +129,9 @@ function missing(C, step) {
   if (step === 1) need(3, C.iAm.length, '“I am” statement' + (3 - C.iAm.length === 1 ? '' : 's'))
   if (step === 2 && words(C.north) < 15) m.push('a few more sentences (15 words or more)')
   if (step === 3) { const n = C.needs; if (n.pay === '') m.push('lowest pay'); if (!n.hours) m.push('hours a week'); if (!n.stress) m.push('how much stress is OK'); if (!n.mode) m.push('where you want to work') }
-  if (step === 4) { for (const [k, l] of [['know', 'thing you know'], ['do', 'thing you can do'], ['love', 'thing you love']]) if (C.strengths[k].length < 3) m.push(`${3 - C.strengths[k].length} more ${l}${3 - C.strengths[k].length === 1 ? '' : 's'}`) }
+  if (step === 4) { for (const [k, l] of [['know', 'thing you know'], ['do', 'thing you can do'], ['love', 'thing you care about']]) if (C.strengths[k].length < 3) m.push(`${3 - C.strengths[k].length} more ${l}${3 - C.strengths[k].length === 1 ? '' : 's'}`) }
   if (step === 5 && C.ideas.length < 1) m.push('at least one idea')
-  if (step === 6 && !C.first) m.push('your top pick')
+  if (step === 6) { syncBoard(C); m.push(...sortMissing(C)); if (!C.first) m.push('your top pick') }
   return m
 }
 
@@ -116,21 +145,49 @@ export function compassScreen(ctx) {
   const step = C.step
   const rr = () => { save(ctx); ctx.render() }
   const quiet = () => save(ctx, false)
-  const go = n => { C.step = Math.max(0, Math.min(9, n)); T.err = ''; save(ctx); ctx.render(); window.scrollTo({ top: 0 }) }
+  const go = n => { T.phase = n < C.step ? 'rank' : 'pick'; C.step = Math.max(0, Math.min(LAST, n)); T.err = ''; T.round = null; T.lift = null; save(ctx); ctx.render(); window.scrollTo({ top: 0 }) }
   const body = []
 
+  // Values and "I am" come in two parts: first get them all down, then put them in order.
+  const ordering = (step === 0 || step === 1) && T.phase === 'rank'
+  const partLine = n => h('p', { class: 'small part' }, `Part ${n} of 2: ${n === 1 ? 'get them all down' : 'put them in order'}`)
   if (step === 0) {
-    body.push(h('h3', {}, 'What matters most to you?'), h('p', { class: 'muted' }, 'Tap the values that feel like you. Choose between 5 and 10, then put them in order. The top one is your #1.'),
+    const full = C.values.length >= 10
+    if (!ordering) body.push(h('h3', {}, 'What matters most to you?'), partLine(1), h('p', { class: 'muted' }, 'Tap the values that feel like you. Choose between 5 and 10. Don’t worry about the order yet.'),
+      h('p', { class: 'small', 'aria-live': 'polite' }, h('b', {}, `${C.values.length} of 10 chosen.`), full ? ' That’s the most. To choose another, tap one you’ve chosen to remove it first.' : ''),
       h('div', { class: 'chips' }, [...VALUES, ...C.values.filter(v => !VALUES.includes(v))].map(v => {
         const on = C.values.includes(v)
-        return h('button', { class: 'chip', type: 'button', 'aria-pressed': String(on), disabled: !on && C.values.length >= 10, onclick: () => { if (on) C.values = C.values.filter(x => x !== v); else C.values.push(v); rr() } }, v)
+        return h('button', { class: 'chip', type: 'button', 'aria-pressed': String(on), disabled: !on && full, onclick: () => { if (on) C.values = C.values.filter(x => x !== v); else C.values.push(v); rr() } }, v)
       })),
-      addRow(ctx, 'cp-value', 'Missing one? Add your own', v => { if (C.values.length < 10 && !C.values.includes(v)) C.values.push(v); save(ctx) }),
-      C.values.length > 0 && [h('span', { class: 'label' }, 'Your values in order'), rankList(C.values, rr, 'Your values in order')])
+      !full && addRow(ctx, 'cp-value', 'Missing one? Add your own', v => { if (C.values.length < 10 && !C.values.includes(v)) C.values.push(v); save(ctx) }))
+    else body.push(h('h3', {}, 'Put your values in order'), partLine(2), h('p', { class: 'muted' }, 'Move the one that matters most to the top. It becomes your #1, and the Compass builds on it.'),
+      rankList(C.values, rr, 'Your values in order'))
   } else if (step === 1) {
-    body.push(h('h3', {}, 'Who are you?'), h('p', { class: 'muted' }, 'Finish the sentence “I am…” a few times, like “I am a mum” or “I am curious”: who you’ve been, who you are now, or who you’d love to be. Think about all of your life, not just work. Then put them in order of what feels most true today.'),
-      addRow(ctx, 'cp-iam', 'e.g. a mum, a gardener, curious', v => { const t = iam(v); if (t && !C.iAm.includes(t) && C.iAm.length < 12) C.iAm.push(t); save(ctx) }, 'I am'),
-      C.iAm.length > 0 && rankList(C.iAm, rr, 'Your I am statements in order'))
+    // No real limit on getting them down; only the top 12 are put in order.
+    const MAX = 40, TOP = 12, full = C.iAm.length >= MAX
+    const addIam = v => { const t = iam(v); if (t && !C.iAm.includes(t) && C.iAm.length < MAX) C.iAm.push(t); save(ctx) }
+    if (!ordering) body.push(h('h3', {}, 'Who are you?'), partLine(1), h('p', { class: 'muted' }, 'Finish the sentence “I am…” as many times as you like, like “I am a mum” OR “I am curious”: who you’ve been, who you are now, or who you’d love to be. Think about all of your life, not just work. Don’t worry about the order yet.'),
+      h('p', { class: 'muted' }, 'If you’ve been thinking about different possible roles or identities for yourself in the future, or you’ve had thoughts like that in the past, add those too!'),
+      full ? h('p', { class: 'soft' }, `That’s ${MAX}, the most you can have. To add another, remove one first.`)
+        : addRow(ctx, 'cp-iam', 'e.g. an electrician, a team leader, curious', addIam, 'I am'),
+      h('p', { class: 'small', 'aria-live': 'polite' }, h('b', {}, `${C.iAm.length} so far.`), C.iAm.length < 3 ? ' Three or more to go on.' : C.iAm.length > TOP ? ` Keep going. Next you’ll choose your top ${TOP} to put in order; the rest stay on your list.` : ' Keep going: there’s no limit worth worrying about.'),
+      tagList(C.iAm, rr),
+      !full && h('div', { class: 'card' }, h('span', { class: 'label' }, 'Stuck? Tap any that fit'),
+        h('div', { class: 'chips' }, IAM_EXAMPLES.filter(x => !C.iAm.includes(iam(x))).map(x => h('button', { class: 'chip small', type: 'button', onclick: () => { addIam(x); ctx.render() } }, x)))))
+    else {
+      const A = C.iAm, top = A.slice(0, TOP), rest = A.slice(TOP)
+      const swap = (i, j) => { [A[i], A[j]] = [A[j], A[i]]; rr() }
+      // Into the top 12 at #12; the old #12 moves down to the top of the rest.
+      const promote = i => { const [v] = A.splice(i, 1); A.splice(TOP - 1, 0, v); rr() }
+      body.push(h('h3', {}, 'Put them in order'), partLine(2), h('p', { class: 'muted' }, `Put them in order of what feels most true or important today. Your #1 shapes your North Star in the next step.${rest.length ? ` Only your top ${TOP} are ranked; the rest stay on your list below.` : ''}`),
+        h('ol', { class: 'rank', 'aria-label': `Your top ${Math.min(TOP, A.length)} I am statements in order` }, top.map((v, i) => h('li', {},
+          h('span', { class: 'n' }, String(i + 1)), h('span', { class: 'v' }, v),
+          h('button', { class: 'mv', type: 'button', disabled: i === 0, 'aria-label': `Move ${v} up`, onclick: () => swap(i - 1, i) }, '↑'),
+          h('button', { class: 'mv', type: 'button', disabled: i === A.length - 1, 'aria-label': i === TOP - 1 ? `Move ${v} out of your top ${TOP}` : `Move ${v} down`, onclick: () => swap(i, i + 1) }, '↓')))),
+        rest.length > 0 && h('div', { class: 'card' }, h('span', { class: 'label' }, `Also true for you (${rest.length})`),
+          h('p', { class: 'small muted' }, `Not ranked. Move one into your top ${TOP} if it belongs there.`),
+          h('ul', { class: 'also-list' }, rest.map((v, k) => h('li', {}, h('span', {}, v), h('button', { class: 'chip small', type: 'button', 'aria-label': `Move ${v} into your top ${TOP}`, onclick: () => promote(TOP + k) }, `Into my top ${TOP}`))))))
+    }
   } else if (step === 2) {
     const wc = h('div', { class: 'small muted', id: 'cp-wc' }, `${words(C.north)} words`)
     body.push(h('h3', {}, 'Your North Star'), h('p', { class: 'muted' }, 'Picture your #1 value fully lived by your #1 “I am”. Describe the most exciting version you can imagine, in any part of life. Work is there to support it.'),
@@ -145,13 +202,15 @@ export function compassScreen(ctx) {
         h('div', { class: 'field' }, h('label', { for: 'cp-pay' }, 'Lowest pay I can accept (per year, before tax)'), h('input', { id: 'cp-pay', type: 'text', inputmode: 'numeric', maxlength: '12', placeholder: 'e.g. 75000', value: N.pay, oninput: e => { N.pay = e.target.value.replace(/[^\d]/g, ''); quiet(); refreshFooter() } })),
         h('div', { class: 'field' }, h('label', { for: 'cp-hours' }, 'Most hours I want to work a week'), h('input', { id: 'cp-hours', type: 'text', inputmode: 'numeric', maxlength: '2', placeholder: 'e.g. 38', value: N.hours, oninput: e => { N.hours = e.target.value.replace(/[^\d]/g, ''); quiet(); refreshFooter() } }))),
       h('div', { class: 'field' }, h('span', { class: 'flabel' }, 'How much stress is OK?'), opts('stress', ['Low', 'Some', 'A lot is fine'])),
-      h('div', { class: 'field' }, h('span', { class: 'flabel' }, 'Where do you want to work?'), opts('mode', ['From home', 'Mix of home and on-site', 'On-site', 'Don’t mind'])),
+      h('div', { class: 'field' }, h('span', { class: 'flabel' }, 'Where do you want to work?'), opts('mode', ['Remote', 'Hybrid (remote and on-site)', 'On-site', 'Don’t mind'])),
       h('div', { class: 'field' }, h('label', { for: 'cp-loc' }, 'Location (optional)'), h('input', { id: 'cp-loc', type: 'text', maxlength: '100', placeholder: 'e.g. Parramatta, no long drives', value: N.location, oninput: e => { N.location = e.target.value; quiet() } })),
       h('div', { class: 'field' }, h('label', { for: 'cp-other' }, 'Anything else that has to be true? (optional)'), h('textarea', { id: 'cp-other', rows: '2', maxlength: '300', placeholder: 'e.g. School pick-up on Wednesdays', oninput: e => { N.other = e.target.value; quiet() } }, N.other)))
   } else if (step === 4) {
     const G = C.strengths
-    const cats = [['know', 'Things I know', 'Topics, places, cultures, industries, life experience', 'e.g. Gardening, NDIS'], ['do', 'Things I can do', 'Skills, practical or people-based', 'e.g. Fix bikes, write'], ['love', 'Things I love', 'What makes your heart sing, or your blood boil', 'e.g. Live music, fairness'], ['other', 'Other things I bring (optional)', 'People you know, places you can access, things you own', 'e.g. A ute, a big network']]
-    body.push(h('h3', {}, 'Your strengths'), h('p', { class: 'muted' }, 'Three groups: what you know, what you can do, and what you love. At least three in each. More is better.'),
+    const cats = [['know', 'Things I know', 'Topics, places, cultures, industries, life experience', 'e.g. Gardening, NDIS'], ['do', 'Things I can do', 'Skills, practical or people-based', 'e.g. Fix bikes, write'], ['love', 'Things I care about', 'What makes your heart sing, or your blood boil', 'e.g. Live music, fairness'], ['other', 'Other things I bring (optional)', 'People you know, places you can access, things you own', 'e.g. A ute, a big network']]
+    body.push(h('h3', {}, 'Your strengths'), h('p', { class: 'muted' }, 'Three groups: what you know, what you can do, and what you care about. At least three in each. More is better.'),
+      h('div', { class: 'tool-callout' }, h('div', {}, h('b', {}, 'Talk it through with Sky'), h('p', { class: 'small' }, 'Sky asks you one question at a time (what you’ve studied, taught yourself, been asked to help with, what you care about) and adds what you agree to straight into your lists.')),
+        h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => ctx.askCoach(null, 'Help me find my strengths for the Compass, one question at a time.', true) }, 'Ask me questions')),
       h('div', { class: 'mixgrid' }, cats.map(([k, label, hint, ph]) => h('div', { class: 'card' }, h('span', { class: 'label' }, label, k !== 'other' && h('small', {}, ` ${G[k].length}/3`)), h('p', { class: 'small muted' }, hint), tagList(G[k], rr), addRow(ctx, 'cp-s-' + k, ph, v => { if (G[k].length < 20 && !G[k].includes(v)) G[k].push(v); save(ctx) })))))
   } else if (step === 5) {
     const G = C.strengths
@@ -160,32 +219,29 @@ export function compassScreen(ctx) {
     // Remix keeps anything typed but not yet added, so nothing is lost.
     const remix = () => { for (const t of T.trios) { const v = t.idea.trim(); if (v) addIdea(v, t) } T.trios = makeTrios(G); T.showAll = false; save(ctx); ctx.render(); window.scrollTo({ top: 0 }) }
     const shown = T.showAll ? T.trios : T.trios.slice(0, 5)
-    body.push(h('h3', {}, 'Mix and match'), h('p', { class: 'muted' }, 'Each card mixes one thing you know, one you can do and one you love. Ask: what job or kind of work could bring these together? Skip any that don’t spark anything. Add the ideas you already had too.'),
+    body.push(h('h3', {}, 'Mix and match'), h('p', { class: 'muted' }, 'Each card mixes one thing you know, one you can do and one you care about. Ask: how could these fit into my working life? It doesn’t have to be one job. One could be a side job, something you learn, where you work, or who you work for. Skip any that don’t spark anything. Add the ideas you already had too.'),
       h('div', { class: 'card' }, h('span', { class: 'label' }, 'Ideas you already had'), h('p', { class: 'small muted' }, 'Any job or career you’ve thought about before, even years ago. Bank them first.'),
         addRow(ctx, 'cp-idea', 'e.g. Paramedic, opening a café', v => { addIdea(v); save(ctx) })),
       h('div', { class: 'mixgrid' }, shown.map((t, j) => h('div', { class: 'card mix' },
         h('div', { class: 'trio' }, h('span', {}, t.know), '+', h('span', {}, t.do), '+', h('span', {}, t.love)),
         t.added.length > 0 && h('div', { class: 'tags' }, t.added.map(v => h('span', { class: 'tag got' }, '✓ ' + v))),
         h('div', { class: 'add-row' },
-          h('input', { id: 'cp-mix-' + j, type: 'text', maxlength: '100', placeholder: t.added.length ? 'Another idea?' : 'What work could this be?', 'aria-label': `Idea for mix ${j + 1}`, value: t.idea, oninput: e => { t.idea = e.target.value }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); addIdea(t.idea.trim(), t); t.idea = ''; rr() } } }),
-          h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { addIdea(t.idea.trim(), t); t.idea = ''; rr() } }, 'Add')),
-        h('button', { class: 'link-btn blue', type: 'button', disabled: !!T.busy, onclick: async () => { const r = await suggest(ctx, 'mixIdea', { know: t.know, do: t.do, love: t.love, avoid: [...t.added, ...C.ideas] }, 'mix' + j); if (r?.idea) { t.idea = r.idea; ctx.render() } } }, T.busy === 'mix' + j ? 'Thinking…' : 'Suggest an idea for this mix')))),
+          // Grows with the text, so a long suggestion is never cut off.
+          h('textarea', { id: 'cp-mix-' + j, class: 'grow', rows: '1', maxlength: '100', placeholder: t.added.length ? 'Another idea?' : 'What work could this be?', 'aria-label': `Idea for mix ${j + 1}`, oninput: e => { t.idea = e.target.value; fit(e.target) }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); addIdea(t.idea.trim(), t); t.idea = ''; t.how = ''; rr() } } }, t.idea),
+          h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { addIdea(t.idea.trim(), t); t.idea = ''; t.how = ''; rr() } }, 'Add')),
+        t.how && t.idea && h('p', { class: 'small muted' }, t.how),
+        h('button', { class: 'link-btn blue', type: 'button', disabled: !!T.busy, onclick: async () => { const r = await suggest(ctx, 'mixIdea', { know: t.know, do: t.do, love: t.love, avoid: [...t.added, ...C.ideas], skip: T.angles }, 'mix' + j); if (r?.angles) T.angles = [...r.angles, ...T.angles].slice(0, 8); if (r?.idea) { t.idea = r.idea; t.how = r.how; ctx.render() } } }, T.busy === 'mix' + j ? 'Thinking…' : 'Suggest an idea for this mix')))),
       h('div', { class: 'row' },
         !T.showAll && T.trios.length > 5 && h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { T.showAll = true; ctx.render() } }, `Show ${T.trios.length - 5} more`),
         h('button', { class: 'btn btn-secondary', type: 'button', onclick: remix }, 'Remix: 10 new mixes')),
       h('div', { class: 'card' }, h('span', { class: 'label' }, `Your ideas (${C.ideas.length})`),
         tagList(C.ideas, rr) || h('p', { class: 'muted small' }, 'Ideas you add appear here.'),
         h('button', { class: 'btn btn-secondary', type: 'button', disabled: !!T.busy, onclick: async () => { const r = await suggest(ctx, 'ideas', {}, 'ideas'); if (r?.ideas) { T.sugg = r.ideas; ctx.render() } } }, T.busy === 'ideas' ? 'Thinking…' : 'Suggest 5 more ideas from my answers'),
-        (T.sugg || []).map(s => h('div', { class: 'sugg' }, h('b', {}, s.title), h('p', { class: 'small muted' }, `${s.know} + ${s.do} + ${s.love}. ${s.why}`),
+        (T.sugg || []).map(s => h('div', { class: 'sugg' }, h('b', {}, s.title), h('p', { class: 'small muted' }, `${s.know} + ${s.do} + ${s.love}. ${[s.how, s.why].filter(Boolean).join(' ')}`),
           h('button', { class: 'chip', type: 'button', disabled: C.ideas.includes(s.title), onclick: () => { addIdea(s.title); rr() } }, C.ideas.includes(s.title) ? 'Added' : 'Add to my ideas'),
           h('button', { class: 'link-btn', type: 'button', 'aria-label': `Dismiss ${s.title}`, onclick: () => { T.sugg = T.sugg.filter(x => x !== s); ctx.render() } }, 'No thanks')))))
   } else if (step === 6) {
-    body.push(h('h3', {}, 'Choose your direction'), h('p', { class: 'muted' }, 'Notice which ideas light you up. Choose your top pick, and a second if you like. You can always change your mind.'),
-      C.ideas.length ? h('div', { class: 'card' }, C.ideas.map(v => h('div', { class: 'pick' }, h('span', {}, v),
-        h('button', { class: 'chip', type: 'button', 'aria-pressed': String(C.first === v), onclick: () => { C.first = C.first === v ? '' : v; if (C.second === v) C.second = ''; rr() } }, 'Top pick'),
-        h('button', { class: 'chip', type: 'button', 'aria-pressed': String(C.second === v), disabled: C.first === v, onclick: () => { C.second = C.second === v ? '' : v; rr() } }, 'Second')))) : h('p', { class: 'muted' }, 'Go back and add some ideas first.'),
-      addRow(ctx, 'cp-idea2', 'Add another idea', v => { if (!C.ideas.includes(v)) C.ideas.push(v); save(ctx) }),
-      h('button', { class: 'link-btn blue', type: 'button', onclick: () => ctx.askCoach('clarity', 'I’m choosing between some career ideas and I’d like help thinking it through. ') }, 'Stuck? Talk it through with the Clarity Compass coach'))
+    body.push(chooseStep(ctx, C, rr, quiet))
   } else if (step === 7) {
     const P = C.plan
     const fields = [['now', 'Now (the next 3 months)'], ['building', 'Building (3 to 9 months)'], ['move', 'The move (9 to 18 months)'], ['longer', 'Longer term (18 months and beyond)']]
@@ -209,16 +265,18 @@ export function compassScreen(ctx) {
         ? h('p', { class: 'soft' }, 'Added to your planner. ', h('button', { class: 'link-btn blue', type: 'button', onclick: () => ctx.go('tools', 'planner') }, 'Open the planner'))
         : h('button', { class: 'btn btn-primary', type: 'button', disabled: T.busy === 'place', onclick: async () => {
             T.busy = 'place'; ctx.render()
-            try { for (const s of T.sched) await ctx.act('task_add', { title: s.title, due: s.date, start: s.time, mins: s.mins }); C.placed = true; C.done = true; save(ctx) } catch (e) { T.err = e.message }
+            // Each step is marked once it's in, so trying again after an error doesn't add it twice.
+            try { for (const s of T.sched) if (!s.added) { await ctx.act('task_add', { title: s.title, due: s.date, start: s.time, mins: s.mins }); s.added = true } C.placed = true; C.done = true; save(ctx) } catch (e) { T.err = e.message + (T.sched.some(s => s.added) ? ' The steps already added are in your planner.' : '') }
             T.busy = ''; ctx.render()
           } }, T.busy === 'place' ? 'Adding…' : 'Add to my planner')),
-      steps.length > 0 && summary(ctx, C))
+      summary(ctx, C, go))
   }
 
   const footer = h('div', { class: 'cp-footer' }, h('p', { class: 'small muted', id: 'cp-hint', 'aria-live': 'polite' }),
     h('div', { class: 'row' },
-      step > 0 && h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go(step - 1) }, 'Back'),
-      step < 9 && h('button', { id: 'cp-next', class: 'btn btn-primary', type: 'button', onclick: () => { if (missing(C, step).length) { refreshFooter(true); return } go(step + 1) } }, 'Next')))
+      (step > 0 || ordering) && h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { if (ordering) { T.phase = 'pick'; ctx.render(); window.scrollTo({ top: 0 }) } else go(step - 1) } }, 'Back'),
+      step === LAST && h('button', { class: 'btn btn-primary', type: 'button', onclick: () => ctx.go(ctx.S.me?.member?.demo ? 'coach' : 'today') }, ctx.S.me?.member?.demo ? 'Back to Sky' : 'Back to your dashboard'),
+      step < LAST && h('button', { id: 'cp-next', class: 'btn btn-primary', type: 'button', onclick: () => { if (missing(C, step).length) { refreshFooter(true); return } if ((step === 0 || step === 1) && !ordering) { T.phase = 'rank'; ctx.render(); window.scrollTo({ top: 0 }); return } go(step + 1) } }, ordering || (step !== 0 && step !== 1) ? 'Next' : 'Next: put them in order')))
   function refreshFooter(force) {
     const m = missing(C, step)
     const hint = document.getElementById('cp-hint'), next = document.getElementById('cp-next')
@@ -226,35 +284,151 @@ export function compassScreen(ctx) {
     if (next) next.setAttribute('aria-disabled', String(m.length > 0))
   }
   setTimeout(refreshFooter, 0)
+  fitAll()
 
   return h('section', { class: 'screen compass' },
     h('div', {}, back, h('span', { class: 'note' }, 'the compass'), h('h2', {}, COMPASS_STEPS[step])),
     h('div', { class: 'cp-steps', role: 'list', 'aria-label': 'Steps' }, COMPASS_STEPS.map((s, i) => h('span', { role: 'listitem', class: i === step ? 'on' : i < step ? 'past' : '', 'aria-current': i === step ? 'step' : null, 'aria-label': `Step ${i + 1}: ${s}` }))),
-    h('p', { class: 'small muted' }, `Step ${step + 1} of 10 · saved as you go`),
+    h('p', { class: 'small muted' }, `Step ${step + 1} of ${COMPASS_STEPS.length} · saved as you go`),
     T.err && h('p', { class: 'error', role: 'alert' }, T.err),
+    T.notice && h('p', { class: 'soft', role: 'status' }, T.notice, ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => { T.notice = ''; ctx.render() } }, 'OK')),
     h('div', { class: 'cp-body' }, body),
     footer)
+}
+
+// Keep the top pick and second pointing at the same item when its saved text changes.
+function repick(C, b, change) {
+  const old = pickText(b)
+  change()
+  const now = pickText(b)
+  if (C.first === old) C.first = now
+  if (C.second === old) C.second = now
+}
+// After groups are made or undone, a pick that no longer matches anything is cleared.
+function dropStalePicks(C) {
+  const texts = new Set(C.board.map(pickText))
+  if (C.first && !texts.has(C.first)) C.first = ''
+  if (C.second && !texts.has(C.second)) C.second = ''
+}
+
+const ROUNDS = ['Group', 'Rank', 'Time', 'Choose']
+
+// Choose your direction, in four rounds: group and label the ideas, rank every one by how much it
+// pulls, place each in time, then choose from a board with both: rank down, time across.
+function chooseStep(ctx, C, rr, quiet) {
+  const B = syncBoard(C)
+  // Straight to choosing when it's all sorted already, or there are too few ideas to need sorting.
+  if (T.round == null) T.round = B.length && (B.every(b => b.when) || C.ideas.length <= 3) ? 3 : 0
+  const to = n => { T.round = n; T.lift = null; T.err = ''; ctx.render(); window.scrollTo({ top: 0 }) }
+  const out = [h('h3', {}, 'Choose your direction')]
+  if (!B.length) return [...out, h('p', { class: 'muted' }, 'Go back and add some ideas first.')]
+  if (C.ideas.length <= 3) out.push(h('p', { class: 'soft small' }, 'With only a few ideas you don’t need to sort them. Choose below, or group, rank and time them first if it helps.'))
+  out.push(h('div', { class: 'sort-rounds', role: 'group', 'aria-label': 'Choosing in four rounds' }, ROUNDS.map((r, i) => h('button', { type: 'button', class: 'chip', 'aria-current': T.round === i ? 'step' : null, 'aria-pressed': String(T.round === i), onclick: () => to(i) }, `${i + 1}. ${r}`))))
+  const ideasLine = b => isGroup(b) && h('p', { class: 'small muted' }, b.ideas.join(' · '))
+  const timeTag = b => b.when && h('span', { class: 'tag got' }, whenLabel(b.when))
+
+  if (T.round === 0) {
+    const held = T.lift != null ? B[T.lift] : null
+    if (T.focus) { const id = T.focus; T.focus = ''; setTimeout(() => document.getElementById(id)?.focus(), 0) }
+    const put = to => {
+      const target = B[to], wasGroup = isGroup(target)
+      stack(B, T.lift, to)
+      const at = B.indexOf(target)
+      if (!wasGroup || !target.label) T.focus = 'cp-g-' + at
+      T.lift = null; dropStalePicks(C); rr()
+    }
+    out.push(h('p', { class: 'muted' }, 'Like post-its on a table: put ideas that belong together in one pile. Press Move on an idea, then Put it here on another idea or group. Then give each group a name that says what they have in common. It can be a new idea of its own.'),
+      h('p', { class: held ? 'soft' : '', 'aria-live': 'polite' }, held ? `Moving “${itemName(held)}”. Choose where it goes.` : ''),
+      h('div', { class: 'sort-list' }, B.map((b, i) => {
+        const lifted = T.lift === i
+        return h('div', { class: 'card sort-item' + (isGroup(b) ? ' group' : '') + (lifted ? ' lifted' : '') },
+          isGroup(b)
+            ? [h('label', { class: 'flabel', for: 'cp-g-' + i }, `Group of ${b.ideas.length}`),
+                h('input', { id: 'cp-g-' + i, type: 'text', maxlength: '60', placeholder: 'What do these have in common?', value: b.label, oninput: e => { repick(C, b, () => { b.label = e.target.value }); quiet() } }),
+                h('div', { class: 'tags' }, b.ideas.map(v => h('span', { class: 'tag' }, v, b.ideas.length > 1 && h('button', { type: 'button', 'aria-label': `Take ${v} out of the group`, onclick: () => { takeOut(B, i, v); dropStalePicks(C); rr() } }, '×'))))]
+            : h('p', { class: 'v' }, b.ideas[0]),
+          h('div', { class: 'row' },
+            T.lift == null ? h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { T.lift = i; ctx.render() } }, 'Move')
+              : lifted ? h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { T.lift = null; ctx.render() } }, 'Cancel')
+              : h('button', { class: 'btn btn-primary', type: 'button', 'aria-label': `Put “${itemName(held)}” with ${itemName(b)}`, onclick: () => put(i) }, 'Put it here'),
+            isGroup(b) && T.lift == null && h('button', { class: 'link-btn', type: 'button', onclick: () => { unstack(B, i); dropStalePicks(C); rr() } }, 'Undo group')))
+      })),
+      h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: () => {
+        const unnamed = B.filter(b => b.ideas.length > 1 && !b.label).length
+        if (unnamed) { T.err = `Give ${unnamed === 1 ? 'your group a name' : 'each group a name'} first.`; ctx.render(); return }
+        to(1)
+      } }, 'Next: rank them')))
+  } else if (T.round === 1) {
+    out.push(h('p', { class: 'muted' }, 'Put them in order of how much they pull you. The one that feels most alive goes at the top. Don’t think about how practical it is yet.'),
+      h('ol', { class: 'rank', 'aria-label': 'Your ideas in order of pull' }, B.map((b, i) => h('li', {},
+        h('span', { class: 'n' }, String(i + 1)),
+        h('span', { class: 'v' }, isGroup(b) ? [h('b', {}, itemName(b)), ideasLine(b)] : b.ideas[0]),
+        h('button', { class: 'mv', type: 'button', disabled: i === 0, 'aria-label': `Move ${itemName(b)} up`, onclick: () => { [B[i - 1], B[i]] = [B[i], B[i - 1]]; rr() } }, '↑'),
+        h('button', { class: 'mv', type: 'button', disabled: i === B.length - 1, 'aria-label': `Move ${itemName(b)} down`, onclick: () => { [B[i + 1], B[i]] = [B[i], B[i + 1]]; rr() } }, '↓')))),
+      h('div', { class: 'row' }, h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => to(0) }, 'Back to groups'), h('button', { class: 'btn btn-primary', type: 'button', onclick: () => to(2) }, 'Next: when')))
+  } else if (T.round === 2) {
+    out.push(h('p', { class: 'muted' }, 'When could each one happen in your life? There’s no wrong answer. Long term is just as good as short term.'),
+      B.map((b, i) => h('div', { class: 'card' }, h('p', {}, h('b', {}, itemName(b))), ideasLine(b),
+        h('div', { class: 'chips', role: 'group', 'aria-label': `When for ${itemName(b)}` }, WHEN.map(([k, l, hint]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(b.when === k), onclick: () => { b.when = b.when === k ? '' : k; rr() } }, `${l} · ${hint}`))))),
+      h('div', { class: 'row' }, h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => to(1) }, 'Back to ranking'), h('button', { class: 'btn btn-primary', type: 'button', onclick: () => to(3) }, 'Next: choose')))
+  } else {
+    const pick = (b, which) => {
+      const t = pickText(b)
+      if (which === 'first') { C.first = C.first === t ? '' : t; if (C.second === t) C.second = '' } else C.second = C.second === t ? '' : t
+      rr()
+    }
+    // One card per idea or group. On a wide screen each sits in its time column, so the board
+    // reads both ways: most alive at the top, sooner on the left.
+    const card = (b, i) => {
+      const t = pickText(b)
+      return h('li', { class: 'axis-card' + (C.first === t ? ' first' : C.second === t ? ' second' : ''), 'data-when': b.when || 'none' },
+        h('div', { class: 'ax-top' }, h('span', { class: 'n' }, String(i + 1)), h('span', { class: 'v' }, h('b', {}, itemName(b)), ideasLine(b)), h('span', { class: 'ax-when' }, timeTag(b) || h('span', { class: 'small muted' }, 'No time yet'))),
+        h('div', { class: 'row ax-picks' },
+          h('button', { class: 'chip', type: 'button', 'aria-pressed': String(C.first === t), 'aria-label': `Top pick: ${itemName(b)}`, onclick: () => pick(b, 'first') }, 'Top pick'),
+          h('button', { class: 'chip', type: 'button', 'aria-pressed': String(C.second === t), 'aria-label': `Second: ${itemName(b)}`, disabled: C.first === t, onclick: () => pick(b, 'second') }, 'Second')),
+        isGroup(b) && h('div', { class: 'stars', role: 'group', 'aria-label': `Which to try first in ${itemName(b)}` }, h('span', { class: 'small muted' }, 'Try first:'), b.ideas.map(v => h('button', { class: 'chip small', type: 'button', 'aria-pressed': String(b.star === v), 'aria-label': `Try ${v} first`, onclick: () => { repick(C, b, () => { b.star = b.star === v ? '' : v }); rr() } }, (b.star === v ? '★ ' : '☆ ') + v))))
+    }
+    out.push(h('p', { class: 'muted' }, 'Here are all your ideas: most alive at the top, and when they could happen across the board. Notice which ones light you up. Choose your top pick, and a second if you like. If you pick a group, you can star the idea in it to try first. You can always change your mind.'),
+      h('div', { class: 'axis-head', 'aria-hidden': 'true' }, h('span', {}, ''), WHEN.map(([, l, hint]) => h('span', {}, h('b', {}, l), h('small', {}, hint)))),
+      h('ol', { class: 'axis-board', 'aria-label': 'Your ideas, most alive first' }, B.map(card)),
+      h('div', { class: 'row' }, ['Change groups', 'Change order', 'Change times'].map((l, i) => h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => to(i) }, l))),
+      addRow(ctx, 'cp-idea2', 'Add another idea', v => { if (!C.ideas.includes(v) && C.ideas.length < 30) C.ideas.push(v); save(ctx) }),
+      h('button', { class: 'link-btn blue', type: 'button', onclick: () => ctx.askCoach('clarity', 'I’m choosing between some career ideas and I’d like help thinking it through. ') }, 'Stuck? Talk it through with the Clarity Compass coach'))
+  }
+  return out
 }
 
 function needsLine(n) {
   const parts = [n.pay ? `at least $${Number(n.pay).toLocaleString('en-AU')} a year` : '', n.hours ? `up to ${n.hours} hours a week` : '', n.stress ? `${n.stress.toLowerCase()} stress` : '', n.mode ? n.mode.toLowerCase() : '', n.location].filter(Boolean)
   return parts.join(', ') + (n.other ? `. ${n.other}` : '')
 }
-function summary(ctx, C) {
+function summary(ctx, C, go) {
+  const sorted = syncBoard(C)
+  const ideaLine = b => `${itemName(b)}${isGroup(b) ? ` (${b.ideas.join(', ')})` : ''}${b.when ? `, ${whenLabel(b.when).toLowerCase()}` : ''}`
+  const P = C.plan
+  const stages = [['Now', P.now], ['Building', P.building], ['The move', P.move], ['Longer term', P.longer]].filter(([, v]) => v.trim())
+  const firstSteps = C.actions.filter(a => a.trim())
   const text = [
     `My values: ${C.values.join(', ')}`, `I am: ${C.iAm.join('; ')}`, `My North Star: ${C.north}`,
     `What I need from work: ${needsLine(C.needs)}`,
+    sorted.length ? `My ideas, most alive first: ${sorted.map(ideaLine).join('; ')}` : '',
     `Direction: ${C.first}${C.second ? ` (second: ${C.second})` : ''}`,
-    `Now: ${C.plan.now}`, `Building: ${C.plan.building}`, `The move: ${C.plan.move}`, `Longer term: ${C.plan.longer}`,
-    `First steps: ${C.actions.filter(Boolean).join('; ')}`
-  ].join('\n\n')
+    ...stages.map(([l, v]) => `${l}: ${v}`),
+    `First steps: ${firstSteps.join('; ')}`
+  ].filter(Boolean).join('\n\n')
+  // Each part links back to the step where it was made.
+  const edit = (n, what) => h('button', { class: 'link-btn blue', type: 'button', 'aria-label': `Change ${what}`, onclick: () => go(n) }, 'Change')
+  const part = (label, n, content) => [h('dt', {}, label, ' ', edit(n, label.toLowerCase())), h('dd', {}, content)]
   return h('div', { class: 'card summary' }, h('span', { class: 'label' }, 'Your Compass'),
     h('dl', { class: 'kv' },
-      h('dt', {}, 'Values'), h('dd', {}, C.values.slice(0, 5).join(', ')),
-      h('dt', {}, 'I am'), h('dd', {}, C.iAm.slice(0, 3).join('; ')),
-      h('dt', {}, 'I need'), h('dd', {}, needsLine(C.needs) || '—'),
-      h('dt', {}, 'Direction'), h('dd', {}, C.first || '—')),
-    h('p', { class: 'small' }, C.north),
+      part('Values', 0, C.values.slice(0, 5).join(', ')),
+      part('I am', 1, C.iAm.slice(0, 3).join('; ')),
+      part('North Star', 2, C.north || '—'),
+      part('I need', 3, needsLine(C.needs) || '—'),
+      sorted.length > 0 && part('My ideas', 6, h('ol', { class: 'sum-list' }, sorted.map(b => h('li', {}, ideaLine(b))))),
+      part('Direction', 6, [h('b', {}, C.first || '—'), C.second ? h('span', { class: 'small muted' }, ` Second: ${C.second}`) : null]),
+      part('My plan', 7, stages.length ? h('ul', { class: 'sum-list' }, stages.map(([l, v]) => h('li', {}, h('b', {}, l + ': '), v))) : '—'),
+      part('First steps', 8, firstSteps.length ? h('ul', { class: 'sum-list' }, firstSteps.map(a => h('li', {}, a))) : '—')),
     h('div', { class: 'row' },
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: e => copyText(text, e.currentTarget) }, 'Copy my Compass'),
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'my-compass.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) } }, 'Download as text')),

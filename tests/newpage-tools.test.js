@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { COACHES, COACH_IDS, isCoach, coachList } from '../lib/newpage-coaches.js'
 import { coachSystem, askJson } from '../lib/newpage-coach.js'
-import { cleanCompass, COMPASS_TASKS } from '../lib/newpage-tools.js'
+import { cleanCompass, COMPASS_TASKS, IDEA_LENSES, pickLenses } from '../lib/newpage-tools.js'
+import { syncBoard, stack, takeOut, unstack, pickText, sortMissing } from '../app/compass-sort.js'
 import { cleanStoredResume, resumeTitle, resumeText, resumeContact } from '../lib/newpage-resume.js'
 import { cleanCover, coverTitle, analyseJob, buildCoverPrompt, COVER_SYSTEM, analysePrompt, gapsPrompt, cleanAnalysis, cleanGaps, reviewPrompt, cleanReview, revisePrompt, cleanAnswers } from '../lib/newpage-cover.js'
 import { reminderEmail } from '../lib/newpage-emails.js'
@@ -69,8 +70,8 @@ test('Compass ideas get the needs as a fit filter, without pay, and repeats are 
   assert.doesNotMatch(p.slice(p.indexOf('Things the work has to fit')), /90000/)
   const out = COMPASS_TASKS.ideas.read({ ideas: [{ title: 'solar trainer' }, { title: 'School electrician', know: 'Solar' }, { title: 'SCHOOL ELECTRICIAN' }] }, c)
   assert.deepEqual(out.ideas.map(i => i.title), ['School electrician'])
-  assert.equal(COMPASS_TASKS.mixIdea.read({ idea: 'Florist' }, c, { avoid: ['florist'] }).idea, '')
-  assert.equal(COMPASS_TASKS.ideas.ready(cleanCompass({})), 'Add at least one thing you know, can do and love first.')
+  assert.equal(COMPASS_TASKS.mixIdea.read({ idea: 'Florist', how: 'x' }, c, { avoid: ['florist'] }).idea, '')
+  assert.equal(COMPASS_TASKS.ideas.ready(cleanCompass({})), 'Add at least one thing you know, can do and care about first.')
   assert.equal(COMPASS_TASKS.ideas.ready(c), null)
   assert.doesNotMatch(COMPASS_TASKS.plan.prompt(cleanCompass({ first: 'Gardener' })), /\$ a year|Second choice/)
 })
@@ -241,4 +242,164 @@ test('askJson does not retry a genuine 400', async () => {
     await assert.rejects(() => askJson({ system: 's', prompt: 'p', schema: {} }), /too long/)
     assert.equal(calls, 1)
   } finally { globalThis.fetch = saved }
+})
+
+test('saves keep their place across the step changes: 10 steps, then 11 with Sort, now 10 with Sort in Choose', () => {
+  assert.equal(cleanCompass({ step: 6 }).step, 6, 'a save from the first 10 steps: Choose is still Choose')
+  assert.equal(cleanCompass({ step: 9 }).step, 9)
+  assert.equal(cleanCompass({ v: 2, step: 5 }).step, 5, 'Mix ideas is untouched')
+  assert.equal(cleanCompass({ v: 2, step: 6 }).step, 6, 'Sort becomes Choose')
+  assert.equal(cleanCompass({ v: 2, step: 7 }).step, 6, 'the old separate Choose is Choose')
+  assert.equal(cleanCompass({ v: 2, step: 10 }).step, 9, 'Calendar stays last')
+  assert.equal(cleanCompass({ v: 3, step: 7 }).step, 7, 'current saves are left alone')
+  assert.equal(cleanCompass(cleanCompass({ v: 2, step: 8 })).step, 7, 'cleaning twice does not move it twice')
+})
+
+test('the sort board is bounded and cleaned', () => {
+  const c = cleanCompass({ board: [{ label: 'L'.repeat(99), ideas: ['A', 'B'], when: 'medium', star: 'B' }, { ideas: [] }, { ideas: ['C'], when: 'someday' }, 'junk'] })
+  assert.equal(c.board.length, 2)
+  assert.equal(c.board[0].label.length, 60)
+  assert.equal(c.board[0].when, 'medium')
+  assert.equal(c.board[1].when, '')
+  const p = COMPASS_TASKS.plan.prompt(cleanCompass({ first: 'X', board: [{ label: 'Calm in a crisis', ideas: ['Paramedic', 'Vet nurse'], when: 'short' }, { ideas: ['Florist'] }] }))
+  assert.match(p, /most alive first: Calm in a crisis \[Paramedic; Vet nurse\] \(short term\); Florist/)
+  assert.doesNotMatch(COMPASS_TASKS.plan.prompt(cleanCompass({ first: 'X', board: [{ ideas: ['Florist'] }] })), /sorted their ideas/, 'an untouched board is left out')
+})
+
+test('sorting: sync, stack, take out, undo and the saved pick text', () => {
+  const C = { ideas: ['A', 'B', 'C', 'D'], board: [{ label: '', ideas: ['A', 'Gone'], when: '', star: 'Gone' }] }
+  syncBoard(C)
+  assert.deepEqual(C.board.map(b => b.ideas), [['A'], ['B'], ['C'], ['D']])
+  assert.equal(C.board[0].star, '')
+  stack(C.board, 2, 0)
+  assert.deepEqual(C.board.map(b => b.ideas), [['A', 'C'], ['B'], ['D']], 'the target keeps its place')
+  assert.deepEqual(sortMissing(C), ['a label for 1 group', 'a time for 3 items'])
+  C.board[0].label = 'Hands on'
+  C.board[0].star = 'C'
+  assert.equal(pickText(C.board[0]), 'Hands on (starting with: C)')
+  assert.equal(pickText(C.board[1]), 'B')
+  takeOut(C.board, 0, 'C')
+  assert.deepEqual(C.board.map(b => b.ideas), [['A'], ['C'], ['B'], ['D']])
+  assert.equal(C.board[0].label, 'Hands on', 'a named group of one stays a group')
+  stack(C.board, 3, 0); unstack(C.board, 0)
+  assert.deepEqual(C.board.map(b => b.ideas), [['A'], ['D'], ['C'], ['B']])
+  for (const b of C.board) b.when = 'long'
+  assert.deepEqual(sortMissing(C), [])
+  assert.deepEqual(sortMissing({ ideas: ['A'], board: [{ label: '', ideas: ['A'], when: '' }] }), [], 'three ideas or fewer can skip')
+})
+
+test('mix suggestions use a random angle, not always one job title', () => {
+  const d = { know: 'Accounting', do: 'Coaching', love: 'Dogs', avoid: [] }
+  const seen = new Set()
+  for (let i = 0; i < 60; i++) {
+    const p = COMPASS_TASKS.mixIdea.prompt(null, d)
+    const hits = Object.entries(IDEA_LENSES).filter(([, t]) => p.includes(t)).map(([k]) => k)
+    assert.ok(hits.length >= 1 && hits.length <= 2, p)
+    hits.forEach(k => seen.add(k))
+    assert.match(p, /Accounting/)
+  }
+  assert.ok(seen.size >= 6, 'many angles turn up')
+  const r = COMPASS_TASKS.mixIdea.read({ idea: 'Dog-walking accountant', how: 'Dogs as the side job.' }, null, d)
+  assert.equal(r.idea, 'Dog-walking accountant'); assert.equal(r.how, 'Dogs as the side job.')
+  const five = pickLenses(5)
+  assert.equal(new Set(five).size, 5)
+  const c = cleanCompass({ strengths: { know: ['Solar'], do: ['Teach'], love: ['Kids'] } })
+  const p = COMPASS_TASKS.ideas.prompt(c)
+  assert.equal(Object.values(IDEA_LENSES).filter(t => p.includes(t)).length, 5, 'each of the 5 ideas gets its own angle')
+  assert.equal(COMPASS_TASKS.ideas.read({ ideas: [{ title: 'T', how: 'H' }] }, c).ideas[0].how, 'H')
+})
+
+test('syncing the board keeps the same list, so buttons on screen stay live', () => {
+  const C = { ideas: ['A', 'B'], board: [{ label: '', ideas: ['Gone'], when: '', star: '' }] }
+  const before = C.board
+  syncBoard(C)
+  assert.equal(C.board, before)
+  assert.deepEqual(C.board.map(b => b.ideas[0]), ['A', 'B'])
+})
+
+test('syncing the board keeps the top pick and second on their item, and clears them when it is gone', () => {
+  const C = { ideas: ['Dog walking', 'Florist'], first: 'Outdoors (starting with: Bush teacher)', second: 'Paramedic',
+    board: [{ label: 'Outdoors', ideas: ['Bush teacher', 'Dog walking'], when: 'long', star: 'Bush teacher' }, { label: '', ideas: ['Paramedic'], when: '', star: '' }] }
+  syncBoard(C)
+  assert.equal(C.first, 'Outdoors', 'the star went with the deleted idea, the group pick stays')
+  assert.equal(C.second, '', 'the picked idea was deleted')
+  const L = { ideas: ['A'], first: 'Not on the list', board: [] }
+  syncBoard(L)
+  assert.equal(L.first, 'Not on the list', 'an older pick that was never on the board is left alone')
+})
+
+test('a mix suggestion avoids the angles the browser says it used recently, and says which it used', () => {
+  const all = Object.keys(IDEA_LENSES)
+  for (let i = 0; i < 40; i++) {
+    const skip = all.slice(0, 5)
+    const d = { know: 'A', do: 'B', love: 'C', avoid: [], skip }
+    const p = COMPASS_TASKS.mixIdea.prompt(null, d)
+    assert.ok(d.angles.length >= 1 && d.angles.every(k => !skip.includes(k)), d.angles.join())
+    for (const k of skip) assert.ok(!p.includes(IDEA_LENSES[k]), k)
+    assert.deepEqual(COMPASS_TASKS.mixIdea.read({ idea: 'X', how: 'Y' }, null, d).angles, d.angles)
+  }
+  assert.equal(pickLenses(3, Math.random, all).length, 3, 'if everything was skipped, any angle will do')
+  assert.equal(new Set(pickLenses(11)).size, 11)
+})
+
+test('Sky sees the whole Compass, the step open beside the chat, and can add ideas', async () => {
+  const { coachSystem } = await import('../lib/newpage-coach.js')
+  const { COMPASS_STEP_NAMES, compassForSky, addCompassIdeas } = await import('../lib/newpage-tools.js')
+  const { COMPASS_STEPS } = await import('../app/compass.js')
+  assert.deepEqual(COMPASS_STEPS, COMPASS_STEP_NAMES, 'the browser and server agree on the steps')
+  const compass = cleanCompass({ v: 3, step: 6, values: ['Calm'], strengths: { know: ['Dogs'], do: ['Drive'], love: ['Kids'] }, ideas: ['Paramedic', 'Florist'], board: [{ label: 'Calm in a crisis', ideas: ['Paramedic'], when: 'short' }] })
+  const line = compassForSky(compass)
+  assert.match(line, /on step 7 of 10 \(Choose\)/)
+  assert.match(line, /knows: Dogs; can do: Drive; cares about: Kids/)
+  assert.match(line, /Calm in a crisis \[Paramedic\] \(short term\)/)
+  const sys = coachSystem({ member, tasks: [], memory: [], compass, where: { compassStep: 6 } })
+  assert.match(sys, /Compass open beside this chat, on step 7: Choose/)
+  assert.match(sys, /add_compass_ideas/)
+  assert.doesNotMatch(coachSystem({ member, tasks: [], memory: [], compass }), /open beside this chat/)
+  assert.equal(compassForSky(cleanCompass({})), '', 'an empty Compass is left out')
+  const c = cleanCompass({ ideas: ['Florist'] })
+  assert.deepEqual(addCompassIdeas(c, ['florist', ' Vet nurse ', '', 'x'.repeat(300)]), ['Vet nurse', 'x'.repeat(100)])
+  c.ideas = Array(30).fill(0).map((_, i) => 'i' + i)
+  assert.deepEqual(addCompassIdeas(c, ['New']), [], 'the list stops at 30')
+})
+
+test('on the Strengths step Sky asks one question at a time and can add to the three lists', async () => {
+  const { coachSystem } = await import('../lib/newpage-coach.js')
+  const { addCompassStrengths, STRENGTH_QUESTIONS } = await import('../lib/newpage-tools.js')
+  const compass = cleanCompass({ v: 3, step: 4, strengths: { know: ['Dogs'], do: [], love: [] } })
+  const sys = coachSystem({ member, tasks: [], memory: [], compass, where: { compassStep: 4 } })
+  assert.match(sys, /ONE short question at a time/)
+  for (const q of ['What have you studied formally?', 'What have you learned from your culture or community?', 'What do you enjoy teaching or explaining to others?']) assert.ok(sys.includes(q), q)
+  assert.ok(STRENGTH_QUESTIONS.love.length >= 4)
+  assert.doesNotMatch(coachSystem({ member, tasks: [], memory: [], compass, where: { compassStep: 5 } }), /ONE short question at a time/, 'only on the Strengths step')
+  const c = cleanCompass({ strengths: { know: ['Dogs'] } })
+  const added = addCompassStrengths(c, { know: ['dogs', 'First aid'], do: ['Drive a forklift'], care: ['Fairness', ''] })
+  assert.deepEqual(added, { know: ['First aid'], do: ['Drive a forklift'], love: ['Fairness'] })
+  assert.deepEqual(c.strengths.love, ['Fairness'], '"care" goes into the love list')
+})
+
+test('every focus asks one question at a time, keeps it short, and checks what it remembers', async () => {
+  const { coachSystem, CONVERSATION_RULES } = await import('../lib/newpage-coach.js')
+  for (const coach of COACH_IDS) {
+    const sys = coachSystem({ member, tasks: [], memory: [{ note: 'Wants a policy role.' }], coach })
+    for (const r of CONVERSATION_RULES) assert.ok(sys.includes(r), coach)
+    assert.doesNotMatch(sys, /under 120 words/, coach)
+  }
+  assert.match(CONVERSATION_RULES.join(' '), /Is that still the case\?/)
+})
+
+test('where to start today: each feeling maps to a real focus, a step sized to the time, and a message for Sky', async () => {
+  const { FEELINGS, TIMES, suggestStart } = await import('../app/triage.js')
+  for (const f of FEELINGS) {
+    assert.ok(COACH_IDS.includes(f.coach), f.id)
+    for (const t of TIMES) {
+      const r = suggestStart(f.id, t.id)
+      assert.ok(r.step && r.why && r.message.includes('one small thing'), `${f.id}/${t.id}`)
+    }
+  }
+  assert.equal(suggestStart('stuck', 'hour').coach, 'action', 'resistance goes to the Action focus')
+  assert.equal(suggestStart('lost', 'short').tool, 'compass')
+  assert.match(suggestStart('ready', 'more', { programTask: 'Write three values' }).message, /Write three values/)
+  assert.equal(suggestStart('empty', 'more', { programTask: 'Write three values' }).programTask, '', 'not pushed on someone running on empty')
+  assert.equal(suggestStart('nope', 'short'), null)
 })

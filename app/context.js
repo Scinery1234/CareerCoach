@@ -25,7 +25,8 @@ async function run(ctx, action, body = {}, done = '') {
     const r = await ctx.call('/api/newpage/app', { action, ...body })
     if (r.questions) { L.c = r; L.about = { ...r.about }; L.resumeText = r.resume.text }
     L.msg = done
-    await ctx.act('me').catch(() => {})
+    // Refresh the rest of the app in the background: it takes a few seconds and nothing here waits on it.
+    ctx.act('me').then(() => ctx.render(), () => {})
     return r
   } catch (e) { L.err = e.message }
 }
@@ -45,8 +46,10 @@ export function contextScreen(ctx) {
     h('p', { class: 'small muted' }, 'Sky always uses what it knows to coach you. This is about the human coach, if you book a session with one.'),
     h('div', { class: 'radios', role: 'radiogroup', 'aria-label': 'What your coach can see' }, ['private', 'share', 'all'].map(k => h('button', {
       type: 'button', role: 'radio', 'aria-checked': String(c.privacy === k), class: 'radio-card' + (c.privacy === k ? ' on' : ''),
-      onclick: async () => { await run(ctx, 'privacy_set', { level: k }, 'Saved.'); ctx.render() }
+      // Shows the choice at once; it's put back if the save fails.
+      onclick: async () => { const was = c.privacy; if (was === k) return; c.privacy = k; L.privacyMsg = 'Saving…'; ctx.render(); const r = await run(ctx, 'privacy_set', { level: k }); if (!r) c.privacy = was; L.privacyMsg = r ? 'Saved.' : ''; ctx.render() }
     }, h('b', {}, c.privacyText[k].title), h('span', {}, c.privacyText[k].body)))),
+    L.privacyMsg && h('p', { class: 'small saved-msg', role: 'status' }, L.privacyMsg),
     !c.privacy && h('p', { class: 'small' }, 'Until you choose, a human coach can see nothing.'),
     c.views.length > 0 && h('p', { class: 'small muted' }, `The coach last looked at ${c.views[0].what} on ${fmt(c.views[0].created_at)}.`),
     c.privacy && c.views.length === 0 && c.privacy !== 'private' && h('p', { class: 'small muted' }, 'No coach has looked at anything yet. When one does, it shows here.'))
@@ -80,7 +83,7 @@ export function contextScreen(ctx) {
       c.resume.has && h('button', { class: 'btn btn-secondary', type: 'button', onclick: async () => { await run(ctx, 'resume_delete', {}, 'Resume deleted.'); ctx.render() } }, 'Delete it')))
 
   // 4. About you
-  const set = (id, v) => { L.about[id] = v }
+  const set = (id, v) => { L.about[id] = v; if (L.aboutMsg) { L.aboutMsg = ''; document.getElementById('about-saved')?.remove() } }
   const field = q => {
     const id = `ab-${q.id}`
     const input = q.type === 'select'
@@ -93,7 +96,15 @@ export function contextScreen(ctx) {
     h('span', { class: 'label' }, 'About you'),
     h('p', { class: 'small muted' }, 'All optional. The more Sky knows, the less you have to explain.'),
     c.questions.map(field),
-    h('button', { class: 'btn btn-primary', type: 'button', disabled: !c.ready, onclick: async () => { await run(ctx, 'about_save', { about: L.about }, 'Saved.'); ctx.render() } }, 'Save my answers'))
+    h('div', { class: 'row', style: 'align-items:center' },
+      h('button', { class: 'btn btn-primary', type: 'button', disabled: !c.ready || L.busy === 'about', onclick: async () => {
+        L.busy = 'about'; L.aboutMsg = ''; ctx.render()
+        const r = await run(ctx, 'about_save', { about: L.about })
+        L.busy = ''; L.aboutMsg = r ? `Saved at ${new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}. Sky will use these from your next message.` : ''
+        ctx.render()
+      } }, L.busy === 'about' ? 'Saving…' : 'Save my answers'),
+      // Right by the button, so it's clear the answers went in.
+      L.aboutMsg && h('p', { id: 'about-saved', class: 'small saved-msg', role: 'status' }, '✓ ', L.aboutMsg)))
 
   // 5. What Sky has learned
   const notes = h('div', { class: 'card' },

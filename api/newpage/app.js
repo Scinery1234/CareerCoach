@@ -23,7 +23,7 @@ import { cleanHours, PRICE } from '../../lib/newpage-pricing.js'
 import { createOutlookEvent } from '../../lib/outlook.js'
 import { createGoogleCalendarEvent } from '../../lib/google-calendar.js'
 import {
-  COMPASS_SYSTEM, COMPASS_TASKS, cleanCompass,
+  COMPASS_SYSTEM, COMPASS_TASKS, cleanCompass, COMPASS_LAST_STEP, addCompassIdeas, addCompassStrengths,
   clipText,
   SECTION_SYSTEM, SECTIONS_SCHEMA, SECTION_KINDS, cleanSections, cleanFields, memberContext
 } from '../../lib/newpage-tools.js'
@@ -79,8 +79,9 @@ const patchApplySettings = storePatchApplySettings
 
 async function load(member, coach = 'career') {
   const memberId = member.id
-  const vault = await openVault(member)
-  const [progress, tasks, checkins, memory, messages, goals, bookings, apps, applyRaw, docs, alerts, dismissed] = await Promise.all([
+  // The key and every table are fetched together: one round trip of waiting, not two.
+  const [vault, progress, tasks, checkins, memory, messages, goals, bookings, apps, applyRaw, docs, alerts, dismissed] = await Promise.all([
+    openVault(member),
     supabase.from('newpage_progress').select('week, step').eq('member_id', memberId),
     supabase.from('newpage_tasks').select('id, title, due, done, source, created_at, block_start, block_mins, goal_id').eq('member_id', memberId).order('created_at', { ascending: true }).limit(200),
     supabase.from('newpage_checkins').select('clarity, capacity, quadrant, created_at').eq('member_id', memberId).order('created_at', { ascending: true }).limit(60),
@@ -128,8 +129,8 @@ async function memberResume(member, pasted, resumeId = '') {
 }
 
 async function me(member, coach = 'career') {
-  const data = await load(member, coach)
-  const usage = isTools(member) ? { used: await usageFor(member.id), caps: TOOLS_CAPS } : null
+  const [data, used] = await Promise.all([load(member, coach), isTools(member) ? usageFor(member.id) : null])
+  const usage = isTools(member) ? { used, caps: TOOLS_CAPS } : null
   return { ...buildMe({ member, ...data, sessions: sessionState(member.sessions_included, data.bookings), coachOn: !!process.env.ANTHROPIC_API_KEY }), coach, usage }
 }
 
@@ -185,7 +186,9 @@ export default async function handler(req, res) {
     if (['renew_checkout', 'hours_checkout', 'session_book', 'reminders_set', 'program_emails_set', 'share_chat', 'share_context'].includes(b.action)) {
       return res.status(403).json({ error: 'That part isn’t in the demo. Join AI Career Coach to use it.', code: 'demo' })
     }
-    if (['coach', 'doc_generate', 'doc_edit', 'compass_suggest', 'resume_tailor', 'cover_analyse', 'cover_draft', 'cover_review', 'cover_revise'].includes(b.action)) {
+    // Compass suggestions are small and already limited per hour (see compass_suggest), so they
+    // don't use up the demo's AI allowance: a visitor can try every mix box.
+    if (['coach', 'doc_generate', 'doc_edit', 'resume_tailor', 'cover_analyse', 'cover_draft', 'cover_review', 'cover_revise'].includes(b.action)) {
       const kind = b.action === 'coach' ? 'messages' : 'docs'
       const a = await demoAllowance(member.id, kind)
       if (!a.ok) return res.status(429).json({ error: a.why, code: 'demo_cap', used: a.used, cap: a.cap })
@@ -847,6 +850,8 @@ export default async function handler(req, res) {
       if (!rateLimit(req, res, { max: 40, windowMs: 60 * 60 * 1000, key: `np-coach-${member.id}` })) return
       const text = clip(b.message, 2000)
       if (!text) return res.status(400).json({ error: 'Type a message first.' })
+      // What they have open beside the chat (only the Compass step, for now).
+      const where = Number.isInteger(b.where?.compassStep) && b.where.compassStep >= 0 && b.where.compassStep <= COMPASS_LAST_STEP ? { compassStep: b.where.compassStep } : null
       let vault
       try { vault = await writeVault(member) } catch (err) { return res.status(err.status || 500).json({ error: err.message }) }
       const store = rows => supabase.from('newpage_messages').insert(rows.map(r => ({ member_id: member.id, coach, role: r.role, content: sealText(vault, 'msg', r.content) })))
@@ -859,7 +864,7 @@ export default async function handler(req, res) {
       if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'The coach isn’t switched on yet. Everything else in AI Career Coach works.', code: 'coach_off' })
 
       const data = await load(member, coach)
-      const [cp, aboutRaw, profile, recent] = await Promise.all([getTool(member, 'compass'), getTool(member, 'about'), getTool(member, 'profile'),
+      let [cp, aboutRaw, profile, recent] = await Promise.all([getTool(member, 'compass'), getTool(member, 'about'), getTool(member, 'profile'),
         supabase.from('newpage_docs').select('kind, content').eq('member_id', member.id).eq('kind', 'resume').order('created_at', { ascending: false }).limit(5)])
       // Sky keeps its own notes as it learns, unless the member has switched that off.
       const learn = member.learn !== false && !!vault
@@ -868,10 +873,11 @@ export default async function handler(req, res) {
       const current = steerAll[coach] && Date.now() - new Date(steerAll[coach].at).getTime() < 3 * 24 * 60 * 60 * 1000 ? steerAll[coach] : null
       const system = coachSystem({
         member, tasks: data.tasks, memory: data.memory, compass: cp ? cleanCompass(cp) : null, coach,
-        about: cleanAbout(aboutRaw), resume: [clipText(profile?.text, 2600), tailorNote(recent.data)].filter(Boolean).join('\n\n'), learn, privacy: member.privacy || null, steer: current?.steer || [], pipeline: data.pipeline, demo: isDemo(member),
+        about: cleanAbout(aboutRaw), resume: [clipText(profile?.text, 2600), tailorNote(recent.data)].filter(Boolean).join('\n\n'), learn, privacy: member.privacy || null, steer: current?.steer || [], pipeline: data.pipeline, demo: isDemo(member), where,
         // Same stage as load() found, with the recent tailored resumes' match tables added for the "same gap" pattern.
         apply: withMatches(data, (recent.data || []).map(d => d.content?.tailored?.match).filter(Boolean))
       })
+      const compassAdded = [], strengthsAdded = { know: [], do: [], love: [] }
       const tools = {
         run: async (name, input) => {
           if (name === 'save_memory') {
@@ -885,6 +891,25 @@ export default async function handler(req, res) {
             await supabase.from('newpage_memory').insert({ member_id: member.id, note: sealText(vault, 'mem', note) })
             data.memory.push({ note })
             return 'Saved.'
+          }
+          if (name === 'add_compass_strengths') {
+            const c = cleanCompass(cp || {})
+            const added = addCompassStrengths(c, input)
+            const n = added.know.length + added.do.length + added.love.length
+            if (!n) return 'Nothing new to add: those are already on their lists, or a list is full (20).'
+            await setTool(member, 'compass', c)
+            cp = c
+            for (const k of ['know', 'do', 'love']) strengthsAdded[k].push(...added[k])
+            return `Added to their Compass: ${[['know', 'know'], ['do', 'can do'], ['love', 'care about']].filter(([k]) => added[k].length).map(([k, l]) => `${l}: ${added[k].join(', ')}`).join('; ')}.`
+          }
+          if (name === 'add_compass_ideas') {
+            const c = cleanCompass(cp || {})
+            const added = addCompassIdeas(c, input.ideas)
+            if (!added.length) return c.ideas.length >= 30 ? 'Their idea list is full (30). Suggest they remove one first.' : 'Those are already on their list.'
+            await setTool(member, 'compass', c)
+            cp = c
+            compassAdded.push(...added)
+            return `Added to their Compass ideas: ${added.join('; ')}.`
           }
           if (name === 'add_task') {
             const title = clip(input.title, 200)
@@ -958,7 +983,7 @@ export default async function handler(req, res) {
           await setTool(member, 'steer', next)
         } catch (err) { console.error('Sky self-check failed (reply was still sent):', err.message) }
       }
-      return res.json({ ...(await me(member, coach)), usedTools: reply.used.map(u => u.name), ...(check ? { selfCheck: { kind, onTrack: check.on_track } } : {}) })
+      return res.json({ ...(await me(member, coach)), usedTools: reply.used.map(u => u.name), compassAdded, strengthsAdded, ...(check ? { selfCheck: { kind, onTrack: check.on_track } } : {}) })
     }
 
     default:

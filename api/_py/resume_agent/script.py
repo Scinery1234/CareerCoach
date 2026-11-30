@@ -147,6 +147,18 @@ def add_text(doc, text, size=BODY_PT, bold=False, italic=False, align=None, befo
     return p
 
 
+def add_parts(doc, parts, sep=" | ", before=0, after=0, keep_with_next=False):
+    """One line of (text, bold) parts joined by sep, skipping empty ones."""
+    p = doc.add_paragraph()
+    tidy_spacing(p, before, after, keep_with_next)
+    parts = [(str(t).strip(), b) for t, b in parts if t and str(t).strip()]
+    for i, (t, b) in enumerate(parts):
+        if i:
+            set_run_font(p.add_run(sep), bold=False)
+        set_run_font(p.add_run(t), bold=b)
+    return p
+
+
 def add_bullet(doc, text, label=""):
     p = doc.add_paragraph(style="List Bullet")
     tidy_spacing(p)
@@ -207,8 +219,9 @@ def build(doc):
     if RESUME["education_and_training"]:
         add_heading(doc, "Education and Training")
         for i, ed in enumerate(RESUME["education_and_training"]):
-            line = joined(ed["qualification"], ed["institution"], ed["location"], ed["completion_date"])
-            add_text(doc, line, bold=False, before=0 if i == 0 else 4, keep_with_next=bool(ed["details"]))
+            # The institution and the dates stand out, so the eye finds where and when at a glance.
+            add_parts(doc, [(ed["qualification"], False), (ed["institution"], True), (ed["location"], False), (ed["completion_date"], True)],
+                      before=0 if i == 0 else 4, keep_with_next=bool(ed["details"]))
             if ed["details"]:
                 add_text(doc, ed["details"])
 

@@ -90,9 +90,10 @@ function showDone({ scholarship = false, email = '', session = null, checking = 
     : scholarship ? 'Your scholarship is confirmed, and you’re signed in.'
       : (TRIAL ? 'Your free trial has started' : 'Your payment went through') + (signedIn ? ', and you’re signed in.' : '.')))
   const next = $('done-next'); next.replaceChildren()
-  if (!checking && !problem) {
+  // The steps show while the payment is still being confirmed, so there's something to read.
+  if (!problem) {
     const steps = plan === 'tools' ? [
-      signedIn ? 'Tap the button below to open AI Career Coach.' : `Open the welcome email we’ve sent${email ? ' to ' + email : ''}. Its button signs you straight in.`,
+      checking ? 'We’ll sign you in here in a moment, and a welcome email is on its way.' : signedIn ? 'Tap the button below to open AI Career Coach.' : `Open the welcome email we’ve sent${email ? ' to ' + email : ''}. Its button signs you straight in.`,
       'Do the 2-minute check-in under Me, so Sky knows where you’re starting from.',
       'Say hello to Sky in the Coach tab, then look in Tools for the Compass and the writers.'
     ] : [
@@ -110,13 +111,14 @@ function showDone({ scholarship = false, email = '', session = null, checking = 
 
 async function claim(sid) {
   showDone({ checking: true })
-  for (let i = 0; i < 4; i++) {
+  // Stripe usually confirms within a second or two, so check often rather than waiting long.
+  for (let i = 0; i < 8; i++) {
     try {
       const d = await post({ action: 'claim', sid })
       showDone({ email: d.email, session: d.session }); return
     } catch (e) {
       if (e.code !== 'not_paid') { showDone({ problem: e.message }); return }
-      await new Promise(r => setTimeout(r, 2500))
+      await new Promise(r => setTimeout(r, i < 3 ? 1000 : 2000))
     }
   }
   showDone({ problem: 'Your payment is still being confirmed. Your welcome email will arrive in a few minutes with a link to sign in.' })
