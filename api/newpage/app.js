@@ -23,7 +23,7 @@ import { cleanHours, PRICE } from '../../lib/newpage-pricing.js'
 import { createOutlookEvent } from '../../lib/outlook.js'
 import { createGoogleCalendarEvent } from '../../lib/google-calendar.js'
 import {
-  COMPASS_SYSTEM, COMPASS_TASKS, cleanCompass, COMPASS_LAST_STEP, addCompassIdeas,
+  COMPASS_SYSTEM, COMPASS_TASKS, cleanCompass, COMPASS_LAST_STEP, addCompassIdeas, addCompassStrengths,
   clipText,
   SECTION_SYSTEM, SECTIONS_SCHEMA, SECTION_KINDS, cleanSections, cleanFields, memberContext
 } from '../../lib/newpage-tools.js'
@@ -79,8 +79,9 @@ const patchApplySettings = storePatchApplySettings
 
 async function load(member, coach = 'career') {
   const memberId = member.id
-  const vault = await openVault(member)
-  const [progress, tasks, checkins, memory, messages, goals, bookings, apps, applyRaw, docs, alerts, dismissed] = await Promise.all([
+  // The key and every table are fetched together: one round trip of waiting, not two.
+  const [vault, progress, tasks, checkins, memory, messages, goals, bookings, apps, applyRaw, docs, alerts, dismissed] = await Promise.all([
+    openVault(member),
     supabase.from('newpage_progress').select('week, step').eq('member_id', memberId),
     supabase.from('newpage_tasks').select('id, title, due, done, source, created_at, block_start, block_mins, goal_id').eq('member_id', memberId).order('created_at', { ascending: true }).limit(200),
     supabase.from('newpage_checkins').select('clarity, capacity, quadrant, created_at').eq('member_id', memberId).order('created_at', { ascending: true }).limit(60),
@@ -128,8 +129,8 @@ async function memberResume(member, pasted, resumeId = '') {
 }
 
 async function me(member, coach = 'career') {
-  const data = await load(member, coach)
-  const usage = isTools(member) ? { used: await usageFor(member.id), caps: TOOLS_CAPS } : null
+  const [data, used] = await Promise.all([load(member, coach), isTools(member) ? usageFor(member.id) : null])
+  const usage = isTools(member) ? { used, caps: TOOLS_CAPS } : null
   return { ...buildMe({ member, ...data, sessions: sessionState(member.sessions_included, data.bookings), coachOn: !!process.env.ANTHROPIC_API_KEY }), coach, usage }
 }
 
@@ -863,7 +864,7 @@ export default async function handler(req, res) {
       if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'The coach isn’t switched on yet. Everything else in AI Career Coach works.', code: 'coach_off' })
 
       const data = await load(member, coach)
-      const [cp, aboutRaw, profile, recent] = await Promise.all([getTool(member, 'compass'), getTool(member, 'about'), getTool(member, 'profile'),
+      let [cp, aboutRaw, profile, recent] = await Promise.all([getTool(member, 'compass'), getTool(member, 'about'), getTool(member, 'profile'),
         supabase.from('newpage_docs').select('kind, content').eq('member_id', member.id).eq('kind', 'resume').order('created_at', { ascending: false }).limit(5)])
       // Sky keeps its own notes as it learns, unless the member has switched that off.
       const learn = member.learn !== false && !!vault
@@ -876,7 +877,7 @@ export default async function handler(req, res) {
         // Same stage as load() found, with the recent tailored resumes' match tables added for the "same gap" pattern.
         apply: withMatches(data, (recent.data || []).map(d => d.content?.tailored?.match).filter(Boolean))
       })
-      const compassAdded = []
+      const compassAdded = [], strengthsAdded = { know: [], do: [], love: [] }
       const tools = {
         run: async (name, input) => {
           if (name === 'save_memory') {
@@ -891,11 +892,22 @@ export default async function handler(req, res) {
             data.memory.push({ note })
             return 'Saved.'
           }
+          if (name === 'add_compass_strengths') {
+            const c = cleanCompass(cp || {})
+            const added = addCompassStrengths(c, input)
+            const n = added.know.length + added.do.length + added.love.length
+            if (!n) return 'Nothing new to add: those are already on their lists, or a list is full (20).'
+            await setTool(member, 'compass', c)
+            cp = c
+            for (const k of ['know', 'do', 'love']) strengthsAdded[k].push(...added[k])
+            return `Added to their Compass: ${[['know', 'know'], ['do', 'can do'], ['love', 'care about']].filter(([k]) => added[k].length).map(([k, l]) => `${l}: ${added[k].join(', ')}`).join('; ')}.`
+          }
           if (name === 'add_compass_ideas') {
             const c = cleanCompass(cp || {})
             const added = addCompassIdeas(c, input.ideas)
             if (!added.length) return c.ideas.length >= 30 ? 'Their idea list is full (30). Suggest they remove one first.' : 'Those are already on their list.'
             await setTool(member, 'compass', c)
+            cp = c
             compassAdded.push(...added)
             return `Added to their Compass ideas: ${added.join('; ')}.`
           }
@@ -971,7 +983,7 @@ export default async function handler(req, res) {
           await setTool(member, 'steer', next)
         } catch (err) { console.error('Sky self-check failed (reply was still sent):', err.message) }
       }
-      return res.json({ ...(await me(member, coach)), usedTools: reply.used.map(u => u.name), compassAdded, ...(check ? { selfCheck: { kind, onTrack: check.on_track } } : {}) })
+      return res.json({ ...(await me(member, coach)), usedTools: reply.used.map(u => u.name), compassAdded, strengthsAdded, ...(check ? { selfCheck: { kind, onTrack: check.on_track } } : {}) })
     }
 
     default:

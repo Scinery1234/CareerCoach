@@ -65,7 +65,7 @@ export const READINGS_LAUNCH = {
       '- **Who you are:** write “I am…” statements about all of your life, not only work. They can describe who you are now or who you want to be.',
       '- **North Star:** describe an ordinary week of your life with your number one value fully lived. Write about the details: where you wake, who you see, what the work feels like.',
       '- **What you need:** pay, hours, stress and place. Use your must-haves from the lesson before this one.',
-      '- **Strengths and ideas:** list things you know, can do and love. Then mix them. Include your current target role as one of the ideas.',
+      '- **Strengths and ideas:** list things you know, can do and care about. Then mix them. Include your current target role as one of the ideas.',
       '- **Choosing and planning:** pick a top choice and a second. Write your plan in three parts: now, building, and making the move.',
       '## Using the result',
       'The Compass doesn’t tell you what to do. It shows you whether your target role fits what you’ve said matters. Look for three things:',

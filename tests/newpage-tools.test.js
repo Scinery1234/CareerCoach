@@ -39,7 +39,7 @@ test('the coach is told the Compass when there is one', () => {
 
 test('cleanCompass bounds and shapes anything it is given', () => {
   const c = cleanCompass({ step: 99, values: Array(30).fill('x'), north: 'n'.repeat(9999), needs: { pay: 123456789012345 }, strengths: { know: 'nope' }, actions: ['a', 'b', 'c', 'd'], evil: '<script>' })
-  assert.equal(c.step, 10)
+  assert.equal(c.step, 9)
   assert.equal(c.values.length, 10)
   assert.equal(c.north.length, 3000)
   assert.equal(c.needs.pay.length, 12)
@@ -71,7 +71,7 @@ test('Compass ideas get the needs as a fit filter, without pay, and repeats are 
   const out = COMPASS_TASKS.ideas.read({ ideas: [{ title: 'solar trainer' }, { title: 'School electrician', know: 'Solar' }, { title: 'SCHOOL ELECTRICIAN' }] }, c)
   assert.deepEqual(out.ideas.map(i => i.title), ['School electrician'])
   assert.equal(COMPASS_TASKS.mixIdea.read({ idea: 'Florist', how: 'x' }, c, { avoid: ['florist'] }).idea, '')
-  assert.equal(COMPASS_TASKS.ideas.ready(cleanCompass({})), 'Add at least one thing you know, can do and love first.')
+  assert.equal(COMPASS_TASKS.ideas.ready(cleanCompass({})), 'Add at least one thing you know, can do and care about first.')
   assert.equal(COMPASS_TASKS.ideas.ready(c), null)
   assert.doesNotMatch(COMPASS_TASKS.plan.prompt(cleanCompass({ first: 'Gardener' })), /\$ a year|Second choice/)
 })
@@ -244,12 +244,15 @@ test('askJson does not retry a genuine 400', async () => {
   } finally { globalThis.fetch = saved }
 })
 
-test('saves from before the Sort step move up one step past Mix ideas', () => {
-  assert.equal(cleanCompass({ step: 5 }).step, 5)
-  assert.equal(cleanCompass({ step: 6 }).step, 7, 'old Choose is the new Choose')
-  assert.equal(cleanCompass({ step: 9 }).step, 10)
-  assert.equal(cleanCompass({ v: 2, step: 6 }).step, 6, 'new saves are left alone')
-  assert.equal(cleanCompass(cleanCompass({ step: 7 })).step, 8, 'cleaning twice does not move it twice')
+test('saves keep their place across the step changes: 10 steps, then 11 with Sort, now 10 with Sort in Choose', () => {
+  assert.equal(cleanCompass({ step: 6 }).step, 6, 'a save from the first 10 steps: Choose is still Choose')
+  assert.equal(cleanCompass({ step: 9 }).step, 9)
+  assert.equal(cleanCompass({ v: 2, step: 5 }).step, 5, 'Mix ideas is untouched')
+  assert.equal(cleanCompass({ v: 2, step: 6 }).step, 6, 'Sort becomes Choose')
+  assert.equal(cleanCompass({ v: 2, step: 7 }).step, 6, 'the old separate Choose is Choose')
+  assert.equal(cleanCompass({ v: 2, step: 10 }).step, 9, 'Calendar stays last')
+  assert.equal(cleanCompass({ v: 3, step: 7 }).step, 7, 'current saves are left alone')
+  assert.equal(cleanCompass(cleanCompass({ v: 2, step: 8 })).step, 7, 'cleaning twice does not move it twice')
 })
 
 test('the sort board is bounded and cleaned', () => {
@@ -344,13 +347,13 @@ test('Sky sees the whole Compass, the step open beside the chat, and can add ide
   const { COMPASS_STEP_NAMES, compassForSky, addCompassIdeas } = await import('../lib/newpage-tools.js')
   const { COMPASS_STEPS } = await import('../app/compass.js')
   assert.deepEqual(COMPASS_STEPS, COMPASS_STEP_NAMES, 'the browser and server agree on the steps')
-  const compass = cleanCompass({ v: 2, step: 6, values: ['Calm'], strengths: { know: ['Dogs'], do: ['Drive'], love: ['Kids'] }, ideas: ['Paramedic', 'Florist'], board: [{ label: 'Calm in a crisis', ideas: ['Paramedic'], when: 'short' }] })
+  const compass = cleanCompass({ v: 3, step: 6, values: ['Calm'], strengths: { know: ['Dogs'], do: ['Drive'], love: ['Kids'] }, ideas: ['Paramedic', 'Florist'], board: [{ label: 'Calm in a crisis', ideas: ['Paramedic'], when: 'short' }] })
   const line = compassForSky(compass)
-  assert.match(line, /on step 7 of 11 \(Sort\)/)
-  assert.match(line, /knows: Dogs; can do: Drive; loves: Kids/)
+  assert.match(line, /on step 7 of 10 \(Choose\)/)
+  assert.match(line, /knows: Dogs; can do: Drive; cares about: Kids/)
   assert.match(line, /Calm in a crisis \[Paramedic\] \(short term\)/)
   const sys = coachSystem({ member, tasks: [], memory: [], compass, where: { compassStep: 6 } })
-  assert.match(sys, /Compass open beside this chat, on step 7: Sort/)
+  assert.match(sys, /Compass open beside this chat, on step 7: Choose/)
   assert.match(sys, /add_compass_ideas/)
   assert.doesNotMatch(coachSystem({ member, tasks: [], memory: [], compass }), /open beside this chat/)
   assert.equal(compassForSky(cleanCompass({})), '', 'an empty Compass is left out')
@@ -358,4 +361,45 @@ test('Sky sees the whole Compass, the step open beside the chat, and can add ide
   assert.deepEqual(addCompassIdeas(c, ['florist', ' Vet nurse ', '', 'x'.repeat(300)]), ['Vet nurse', 'x'.repeat(100)])
   c.ideas = Array(30).fill(0).map((_, i) => 'i' + i)
   assert.deepEqual(addCompassIdeas(c, ['New']), [], 'the list stops at 30')
+})
+
+test('on the Strengths step Sky asks one question at a time and can add to the three lists', async () => {
+  const { coachSystem } = await import('../lib/newpage-coach.js')
+  const { addCompassStrengths, STRENGTH_QUESTIONS } = await import('../lib/newpage-tools.js')
+  const compass = cleanCompass({ v: 3, step: 4, strengths: { know: ['Dogs'], do: [], love: [] } })
+  const sys = coachSystem({ member, tasks: [], memory: [], compass, where: { compassStep: 4 } })
+  assert.match(sys, /ONE short question at a time/)
+  for (const q of ['What have you studied formally?', 'What have you learned from your culture or community?', 'What do you enjoy teaching or explaining to others?']) assert.ok(sys.includes(q), q)
+  assert.ok(STRENGTH_QUESTIONS.love.length >= 4)
+  assert.doesNotMatch(coachSystem({ member, tasks: [], memory: [], compass, where: { compassStep: 5 } }), /ONE short question at a time/, 'only on the Strengths step')
+  const c = cleanCompass({ strengths: { know: ['Dogs'] } })
+  const added = addCompassStrengths(c, { know: ['dogs', 'First aid'], do: ['Drive a forklift'], care: ['Fairness', ''] })
+  assert.deepEqual(added, { know: ['First aid'], do: ['Drive a forklift'], love: ['Fairness'] })
+  assert.deepEqual(c.strengths.love, ['Fairness'], '"care" goes into the love list')
+})
+
+test('every focus asks one question at a time, keeps it short, and checks what it remembers', async () => {
+  const { coachSystem, CONVERSATION_RULES } = await import('../lib/newpage-coach.js')
+  for (const coach of COACH_IDS) {
+    const sys = coachSystem({ member, tasks: [], memory: [{ note: 'Wants a policy role.' }], coach })
+    for (const r of CONVERSATION_RULES) assert.ok(sys.includes(r), coach)
+    assert.doesNotMatch(sys, /under 120 words/, coach)
+  }
+  assert.match(CONVERSATION_RULES.join(' '), /Is that still the case\?/)
+})
+
+test('where to start today: each feeling maps to a real focus, a step sized to the time, and a message for Sky', async () => {
+  const { FEELINGS, TIMES, suggestStart } = await import('../app/triage.js')
+  for (const f of FEELINGS) {
+    assert.ok(COACH_IDS.includes(f.coach), f.id)
+    for (const t of TIMES) {
+      const r = suggestStart(f.id, t.id)
+      assert.ok(r.step && r.why && r.message.includes('one small thing'), `${f.id}/${t.id}`)
+    }
+  }
+  assert.equal(suggestStart('stuck', 'hour').coach, 'action', 'resistance goes to the Action focus')
+  assert.equal(suggestStart('lost', 'short').tool, 'compass')
+  assert.match(suggestStart('ready', 'more', { programTask: 'Write three values' }).message, /Write three values/)
+  assert.equal(suggestStart('empty', 'more', { programTask: 'Write three values' }).programTask, '', 'not pushed on someone running on empty')
+  assert.equal(suggestStart('nope', 'short'), null)
 })

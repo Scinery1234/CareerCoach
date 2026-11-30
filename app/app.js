@@ -11,6 +11,7 @@ import { focusIcon } from './icons.js'
 import { notesScreen, noteFrom, flushNotes } from './notes.js'
 import { contextScreen, markContextStale } from './context.js'
 import { copyText } from './ui.js'
+import { FEELINGS as DAY_FEELINGS, TIMES as DAY_TIMES, suggestStart } from './triage.js'
 
 const KEY = 'np_app_session'
 const app = document.getElementById('app')
@@ -223,10 +224,11 @@ function taskList(tasks, limit) {
 }
 
 // From inside a tool, Sky opens in the panel beside it, so the tool stays on screen.
-function askCoach(text, coach = 'career') {
+// `send` sends it straight away instead of leaving it in the box. A null coach keeps the current focus.
+async function askCoach(text, coach = 'career', send = false) {
   S.coachDraft = text
-  if (S.tab === 'tools' && S.tool) openDock(coach)
-  else openCoach(coach)
+  if (S.tab === 'tools' && S.tool) { await openDock(coach); if (send) sendCoach(text) }
+  else openCoach(coach || S.coach)
 }
 
 function openLesson(id) {
@@ -248,7 +250,7 @@ const ctx = {
   token: () => session,
   beacon: (url, body) => { try { fetch(url, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session}` }, body: JSON.stringify(body) }) } catch {} },
   act, buy: (action, body) => buy(action, body), render: () => render(), go: (tab, sub) => go(tab, sub),
-  askCoach: (coach, text) => askCoach(text, coach),
+  askCoach: (coach, text, send) => askCoach(text, coach, send),
   setFocus: id => { if (dockShown() && S.dock === 'open') openDock(id, true); else if (id !== S.coach) openCoach(id); else go('coach') }
 }
 
@@ -277,6 +279,7 @@ function todayScreen() {
     p.complete && h('div', { class: 'soft' }, h('b', {}, 'You’ve done your four weeks. '), 'Retake the check-in to see how far you’ve moved, and talk to Sky about what’s next.'),
     h('div', { class: 'today-grid' },
     gettingStarted(me),
+    startToday(me),
     alertsCard(ctx),
     offerCard(ctx),
     pipelineCard(me, go),
@@ -307,6 +310,35 @@ async function buy(action, body = {}) {
 }
 
 const GS_KEY = 'np_gs_hidden'
+
+// "Not sure where to start today?": once someone is past onboarding (checked in, or a week in,
+// or they've hidden Getting started), two taps suggest a focus, a first step and a tool.
+function startToday(me) {
+  let gsHidden = false
+  try { gsHidden = !!localStorage.getItem(GS_KEY) } catch {}
+  if (me.member.demo || !(me.plan || me.program.day > 7 || gsHidden)) return null
+  const T = (S.tri ||= { open: false, feel: '', time: '' })
+  const head = h('span', { class: 'label' }, 'Not sure where to start today?')
+  if (!T.open) return h('div', { class: 'card start-today' }, head, h('p', { class: 'small' }, 'Two quick taps, and Sky suggests where to begin and which kind of help fits today.'), h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { T.open = true; render() } }, 'Help me choose'))
+  // This week's next unticked program step, for program members.
+  const p = me.program, week = me.plan?.weeks?.[p.week - 1]
+  const next = me.member.plan !== 'tools' && week ? week.tasks.find((t, i) => !stepDone(p.week, i)) : null
+  const r = suggestStart(T.feel, T.time, { programTask: next?.text || '' })
+  const pickRow = (list, key, label) => h('div', { class: 'field' }, h('span', { class: 'flabel' }, label),
+    h('div', { class: 'chips', role: 'group', 'aria-label': label }, list.map(x => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(T[key] === x.id), onclick: () => { T[key] = T[key] === x.id ? '' : x.id; render() } }, x.label))))
+  const focusName = id => (me.coaches.find(c => c.id === id) || {}).name || 'Career'
+  return h('div', { class: 'card start-today' }, head,
+    pickRow(DAY_FEELINGS, 'feel', 'How does today feel?'),
+    pickRow(DAY_TIMES, 'time', 'How much time do you have?'),
+    r && h('div', { class: 'start-result', role: 'status' },
+      h('p', {}, h('b', {}, `Try Sky’s ${focusName(r.coach)} focus. `), r.why),
+      h('p', {}, h('b', {}, 'A first step: '), r.step),
+      r.programTask && h('p', { class: 'small' }, h('b', {}, 'Or this week’s next step: '), r.programTask),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => { const msg = r.message; T.open = false; T.feel = T.time = ''; await openCoach(r.coach); sendCoach(msg) } }, 'Talk it through with Sky'),
+        r.tool && h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('tools', r.tool) }, r.tool === 'compass' ? 'Open the Compass' : 'Open the planner'))),
+    h('button', { class: 'link-btn', type: 'button', onclick: () => { T.open = false; T.feel = T.time = ''; render() } }, 'Close'))
+}
 function gettingStarted(me) {
   let hidden = false
   try { hidden = !!localStorage.getItem(GS_KEY) } catch {}
@@ -338,6 +370,7 @@ function toolsToday(me, first) {
         h('div', { class: 'row' },
           h('button', { class: 'btn btn-primary', type: 'button', onclick: () => go('coach') }, 'Talk to Sky'),
           h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('tools', 'compass') }, 'Not sure where you’re heading?'))),
+      startToday(me),
       gettingStarted(me),
       alertsCard(ctx),
       offerCard(ctx),
@@ -416,7 +449,7 @@ async function sendCoach(text) {
     if (inCompass) await compassFlush(ctx)
     const data = await act('coach', { message: text, coach: S.coach, ...(inCompass ? { where: compassWhere() } : {}) })
     if (data?.crisis) S.crisis = true
-    if (data?.compassAdded?.length) compassMerge(ctx, data.compassAdded)
+    if (data?.compassAdded?.length || Object.values(data?.strengthsAdded || {}).some(a => a.length)) compassMerge(ctx, data.compassAdded, data.strengthsAdded)
   } catch (err) {
     me.messages = me.messages.slice(0, -1)
     S.coachDraft = text
@@ -520,13 +553,13 @@ function skyDock() {
       h('span', { class: 'sd-acts' },
         h('button', { class: 'link-btn', type: 'button', onclick: () => go('coach') }, 'Full screen'),
         h('button', { class: 'sd-min', type: 'button', 'aria-label': 'Minimise Sky', onclick: () => setDock('min') }, '–'))),
-    inCompass && h('p', { class: 'small muted sd-note' }, 'Sky can see your Compass and the step you’re on, and can add ideas to it when you say yes.'),
+    inCompass && h('p', { class: 'small muted sd-note' }, 'Sky can see your Compass and the step you’re on, and can add to it when you say yes.'),
     S.crisis && h('div', { class: 'crisis', role: 'alert' }, h('b', {}, 'Support is available right now'), h('p', {}, 'Call your local emergency number, or find a helpline near you at findahelpline.com. In Australia: Lifeline 13 11 14, any time.')),
     h('div', { class: 'msgs sd-msgs', id: 'dock-msgs', 'aria-live': 'polite' },
       msgs.length ? msgs.map(m => h('div', { class: `msg ${m.role}` }, m.role === 'assistant' ? inline(m.content) : m.content))
         : h('div', { class: 'msg assistant' }, `Hi${me.member.name ? ' ' + me.member.name.split(' ')[0] : ''}. ${info.open}`),
       S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Sky is typing' }, '···')),
-    inCompass && !S.coachSending && h('div', { class: 'starters' }, ['Help me with this step', 'Suggest some ideas from my answers'].map(t => h('button', { class: 'chip small', type: 'button', onclick: () => sendCoach(t) }, t))),
+    inCompass && !S.coachSending && h('div', { class: 'starters' }, (compassWhere()?.compassStep === 4 ? ['Ask me about things I know', 'Ask me about what I can do', 'Ask me about what I care about'] : ['Help me with this step', 'Suggest some ideas from my answers']).map(t => h('button', { class: 'chip small', type: 'button', onclick: () => sendCoach(t) }, t))),
     S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
     !me.coachOn && h('p', { class: 'soft small' }, 'Sky isn’t switched on yet.'),
     h('form', { class: 'composer sd-composer', onsubmit: e => { e.preventDefault(); sendCoach(S.coachDraft) } },

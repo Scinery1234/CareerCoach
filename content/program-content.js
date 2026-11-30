@@ -405,7 +405,7 @@ export const PROGRAM = {
       ],
       tasks: [
         { text: 'Values: circle the ten values that matter most in work, narrow them to your top five, and put those in order.', minutes: 20, coach: 'career', prompt: 'Help me find my top five work values. Ask me about times work felt really good.' },
-        { text: 'Strengths: write three things you know, three things you can do well and three things you love doing, even if you’re not paid for them.', minutes: 25 },
+        { text: 'Strengths: write three things you know, three things you can do well and three things you care about, even if you’re not paid for them.', minutes: 25 },
         { text: 'Ask two people who know you well: “When do you see me at my best?” Write down what they say, word for word.', minutes: 30, tool: 'outreach' },
         { text: 'Put the next two weeks of this program in your calendar.', minutes: 10, tool: 'planner' },
         { text: 'Talk through anything that surprised you.', minutes: 15, coach: 'career', prompt: 'I’ve written my values, strengths and what two people said about me. What patterns do you see?' }
@@ -427,7 +427,7 @@ export const PROGRAM = {
           '- Set a 20-minute timer. Write at least ten roles, industries or ways of working.',
           '- Include a few wild ones.',
           '- Don’t cross anything out. Judging comes later.',
-          'Then mix your lists: one thing you know, one thing you do well, one thing you love. See what that combination points to.'
+          'Then mix your lists: one thing you know, one thing you do well, one thing you care about. See what that combination points to.'
         ] },
         { id: 'e2-score', title: 'Scoring ideas without killing them', minutes: 5, body: [
           'Score each idea out of five on three things: the energy it gives you, how well it fits your values, and how realistic it feels right now.',
@@ -446,7 +446,7 @@ export const PROGRAM = {
       ],
       tasks: [
         { text: 'Set a 20-minute timer. Write at least ten roles, industries or ways of working that could use your top values and strengths.', minutes: 20 },
-        { text: 'Mix it up: pair one thing you know, one thing you do well and one thing you love, and see what job that points to.', minutes: 20 },
+        { text: 'Mix it up: pair one thing you know, one thing you do well and one thing you care about, and see what job that points to.', minutes: 20 },
         { text: 'Score each idea from 1 to 5 on energy, fit and realism. Circle your top two.', minutes: 20, coach: 'career', prompt: 'Help me score my career ideas on energy, fit with my values and realism.' },
         { text: 'If you’re torn between two, work through the choice with Sky’s Clarity compass focus.', minutes: 25, coach: 'clarity', prompt: 'I’m torn between two career ideas. Can we work through the decision?' },
         { text: 'Fill in your session brief, so your coach can start on the real questions.', minutes: 10, tool: 'brief' }

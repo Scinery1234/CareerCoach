@@ -43,7 +43,8 @@ def preview_html(data):
     if data["education_and_training"]:
         heading("Education and Training")
         for e in data["education_and_training"]:
-            out.append(f'<p>{_join(e["qualification"], e["institution"], e["location"], e["completion_date"])}</p>')
+            parts = [(e["qualification"], False), (e["institution"], True), (e["location"], False), (e["completion_date"], True)]
+            out.append("<p>" + " | ".join(f"<b>{escape(t)}</b>" if b else escape(t) for t, b in parts if t) + "</p>")
             if e["details"]:
                 out.append(f'<p>{escape(e["details"])}</p>')
     if data["awards"]:
