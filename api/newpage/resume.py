@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from np_auth import derived_secret, session_claims  # noqa: E402
 from np_usage import member_access, resume_allowance, resume_spend  # noqa: E402
+from np_features import feature_on  # noqa: E402
 from resume_agent import agent  # noqa: E402
 from resume_agent.claude import ClaudeError  # noqa: E402
 from resume_agent.execute import generate_document  # noqa: E402
@@ -75,6 +76,8 @@ def respond(h, code, obj):
 
 def handle(b):
     """(status, body) for one request body. Separate from HTTP so it can be tested directly."""
+    if not feature_on("resume"):
+        return 404, {"error": "This tool isn’t available.", "code": "feature_off"}
     claims = session_claims(str(b.get("token") or ""))
     if not claims:
         return 401, {"error": "Please sign in again.", "code": "auth"}

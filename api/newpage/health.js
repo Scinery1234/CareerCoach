@@ -3,10 +3,13 @@ import { requireAdmin } from '../../lib/auth.js'
 import { signSession } from '../../lib/newpage-auth.js'
 import { cryptoReady } from '../../lib/newpage-crypto.js'
 import { COACH_MODEL } from '../../lib/newpage-coach.js'
+import { featureOn } from '../../features.js'
 
 // Admin only. "Check the system": runs each thing AI Career Coach depends on and says,
 // in plain words, what is working and what isn't. Nothing is sent or changed.
-const TABLES = ['newpage_members', 'newpage_notes', 'newpage_content', 'newpage_shares', 'newpage_access_log', 'newpage_codes', 'newpage_docs', 'newpage_applications', 'newpage_alerts', 'newpage_extension_tokens']
+const TABLES = ['newpage_members', 'newpage_notes', 'newpage_content', 'newpage_shares', 'newpage_access_log', 'newpage_codes', 'newpage_docs', 'newpage_applications', 'newpage_alerts', 'newpage_extension_tokens',
+  // The quiz on dowithlife.com (sql/newpage.sql) and the client list it adds to (sql/schema.sql).
+  'newpage_leads', 'newpage_events', 'clients', 'subscribers']
 
 const check = async (name, fn) => {
   const t = Date.now()
@@ -48,6 +51,12 @@ export default async function handler(req, res) {
       return { detail: `Answered using ${COACH_MODEL()}.` }
     }),
     check('Word-file builder (resume and cover letter)', async () => {
+      // With the cover letter writer switched off, ask for the template list instead: it still proves the Python builder runs.
+      if (!featureOn('cover')) {
+        const r = await fetch(`${origin}/api/newpage/docx`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'templates', token: signSession('00000000-0000-0000-0000-000000000000') }) })
+        const j = await r.json().catch(() => null)
+        return r.ok && j?.templates ? { detail: 'The builder is running (the cover letter writer is switched off in features.js).' } : { ok: false, detail: `The builder answered HTTP ${r.status}. Check the deploy log for api/newpage/docx.py.` }
+      }
       const r = await fetch(`${origin}/api/newpage/docx`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'cover', token: signSession('00000000-0000-0000-0000-000000000000'), data: { name: 'Test Person', contact: {}, paragraphs: ['A test paragraph.'], recipient: ['Hiring Manager'], date: '1 January 2027' } }) })
       const text = await r.text()
       if (!r.ok) return { ok: false, detail: `The builder answered HTTP ${r.status}: ${text.slice(0, 160).replace(/\s+/g, ' ')}. If this is a 404 or 500, check the deploy log for api/newpage/docx.py.` }
@@ -56,7 +65,7 @@ export default async function handler(req, res) {
     }),
     check('Email (Resend)', async () => {
       const miss = ['RESEND_API_KEY', 'FROM_EMAIL', 'ADMIN_EMAIL'].filter(k => !process.env[k])
-      return miss.length ? { ok: false, detail: `Not set in Vercel: ${miss.join(', ')}.` } : { detail: `Settings are present, sending from ${process.env.FROM_EMAIL}. (A test email isn’t sent here. Use “Send a test to me” below.)` }
+      return miss.length ? { ok: false, detail: `Not set in Vercel: ${miss.join(', ')}.` } : { detail: `Settings are present, sending from ${process.env.FROM_EMAIL}, and Do With Life from ${process.env.DWL_FROM_EMAIL || `${process.env.FROM_EMAIL} (set DWL_FROM_EMAIL to send from a dowithlife.com address)`}. (A test email isn’t sent here. Use “Send a test to me” below.)` }
     }),
     check('Private storage (encryption key)', async () => (cryptoReady() ? { detail: 'NEWPAGE_MEMORY_KEY is set.' } : { ok: false, detail: 'NEWPAGE_MEMORY_KEY is not set (or isn’t 32 bytes in base64). Pip can’t keep notes until it is.' })),
     check('Payments (Stripe)', async () => {

@@ -1,6 +1,6 @@
 import { sendMail } from '../../lib/newpage-mail.js'
 import { supabase } from '../../lib/supabase.js'
-import { followupEmail, dueDay, brandOf } from '../../lib/newpage-emails.js'
+import { followupEmail, dueDay, brandOf, brandFrom } from '../../lib/newpage-emails.js'
 import { refreshContent } from '../../lib/newpage-content.js'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
     if (mail) {
       try {
         await sendMail({
-          from: `${B.id === 'dwl' ? B.name : process.env.FROM_NAME} <${process.env.FROM_EMAIL}>`,
+          from: brandFrom(B),
           to: lead.email, reply_to: process.env.ADMIN_EMAIL,
           subject: mail.subject, html: mail.html,
           headers: { 'List-Unsubscribe': `<${base}/api/newpage/unsubscribe?t=${lead.unsubscribe_token}>` }

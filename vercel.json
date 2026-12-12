@@ -34,11 +34,11 @@
   "functions": {
     "api/newpage/docx.py": {
       "maxDuration": 30,
-      "includeFiles": "api/_py/**"
+      "includeFiles": "{api/_py/**,features.js}"
     },
     "api/newpage/resume.py": {
       "maxDuration": 300,
-      "includeFiles": "api/_py/**"
+      "includeFiles": "{api/_py/**,features.js}"
     },
     "api/newpage/app.js": {
       "maxDuration": 60

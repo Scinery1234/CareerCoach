@@ -105,3 +105,14 @@ test('dowithlife.com serves its own home and quiz, and sends sign-up and the app
   }
   assert.ok(v.crons.some(c => c.path === '/api/newpage/followups'))
 })
+
+test('Do With Life sends from DWL_FROM_EMAIL when it is set, and from FROM_EMAIL until then', async () => {
+  const { brandFrom } = await import('../lib/newpage-emails.js')
+  delete process.env.DWL_FROM_EMAIL
+  assert.equal(brandFrom('dwl'), 'Do With Life <hello@example.com>')
+  process.env.DWL_FROM_EMAIL = 'hello@dowithlife.example'
+  try {
+    assert.equal(brandFrom('dwl'), 'Do With Life <hello@dowithlife.example>')
+    assert.equal(brandFrom('aicc'), 'AI Career Coach <hello@example.com>', 'AI Career Coach is unchanged')
+  } finally { delete process.env.DWL_FROM_EMAIL }
+})

@@ -11,6 +11,10 @@ ROOT = os.path.join(HERE, "..", "..")
 spec = importlib.util.spec_from_file_location("resumeapi", os.path.join(ROOT, "api", "newpage", "resume.py"))
 api = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(api)
+
+# The job-search tools are switched off in features.js; these tests exercise them, so switch them on.
+import np_features  # noqa: E402  (on sys.path via the endpoint)
+np_features._cache = {"resume": True, "cover": True}
 from resume_agent import claude  # noqa: E402  (on sys.path via resume.py)
 from docx import Document  # noqa: E402
 
@@ -197,3 +201,25 @@ class PortedGuards(unittest.TestCase):
     def test_a_data_placeholder_in_the_title_cannot_break_the_script(self):
         code, out = api.handle({"token": token(), "action": "build", "resume": copy.deepcopy(APPROVED), "target_title": "__DATA__"})
         self.assertEqual(code, 200, out.get("message"))
+
+
+class FeatureSwitch(unittest.TestCase):
+    def test_reads_features_js_and_is_off_today(self):
+        saved = np_features._cache
+        try:
+            np_features._cache = None
+            self.assertFalse(np_features.feature_on("resume"))
+            self.assertFalse(np_features.feature_on("cover"))
+            self.assertTrue(np_features.feature_on("compass"), "anything not listed stays on")
+            code, body = api.handle({"action": "start", "token": token()})
+            self.assertEqual((code, body["code"]), (404, "feature_off"))
+        finally:
+            np_features._cache = saved
+
+    def test_an_unreadable_file_counts_as_off(self):
+        saved, path = np_features._cache, np_features._PATH
+        try:
+            np_features._cache, np_features._PATH = None, "/nonexistent/features.js"
+            self.assertFalse(np_features.feature_on("resume"))
+        finally:
+            np_features._cache, np_features._PATH = saved, path

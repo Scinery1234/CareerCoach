@@ -5,7 +5,7 @@ import { rateLimit, isBot } from '../../lib/security.js'
 import { planEmail } from '../../lib/newpage-emails.js'
 import { refreshContent } from '../../lib/newpage-content.js'
 import { validateAnswers, score, offersIntroCall, TIMEFRAMES, BLOCKERS, COACH } from '../../quiz-logic.js'
-import { brandOf } from '../../lib/newpage-emails.js'
+import { brandOf, brandFrom } from '../../lib/newpage-emails.js'
 
 // The quiz lead: scores the answers on the server, saves the lead, and emails the 4-week plan in
 // the brand the person came from (Do With Life or AI Career Coach). Calls with a coach aren't
@@ -78,7 +78,7 @@ export default async function handler(req, res) {
     await refreshContent()
     const mail = planEmail({ name, quadrant: result.quadrant, answers, personal, introCall, token, struggling: result.struggling, brand: B.id })
     await sendMail({
-      from: `${B.id === 'dwl' ? B.name : process.env.FROM_NAME} <${process.env.FROM_EMAIL}>`,
+      from: brandFrom(B),
       to: email,
       reply_to: process.env.ADMIN_EMAIL,
       subject: mail.subject,

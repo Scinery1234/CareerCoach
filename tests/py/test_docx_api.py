@@ -6,6 +6,10 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 spec = importlib.util.spec_from_file_location("docxapi", os.path.join(ROOT, "api", "newpage", "docx.py"))
 api = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(api)
+
+# The job-search tools are switched off in features.js; these tests exercise them, so switch them on.
+import np_features  # noqa: E402  (on sys.path via the endpoint)
+np_features._cache = {"resume": True, "cover": True}
 import doc_builder as rb  # noqa: E402
 import cover_builder as cb  # noqa: E402
 

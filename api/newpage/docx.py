@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import doc_builder as rb  # noqa: E402  (copied unchanged from Resume-Generator)
 import cover_builder as cb  # noqa: E402
 from np_auth import session_claims, verify_session  # noqa: E402,F401  (verify_session re-exported for tests)
+from np_features import feature_on  # noqa: E402
 from np_usage import member_access  # noqa: E402
 from resume_agent.extract import extract_text  # noqa: E402,F401
 
@@ -69,6 +70,8 @@ class handler(BaseHTTPRequestHandler):
                     return respond(self, 422, {"error": "We couldn’t read any text in that file. If it’s a scan or a picture, paste the text instead."})
                 return respond(self, 200, {"text": text[:30000]})
             if action == "cover":
+                if not feature_on("cover"):
+                    return respond(self, 404, {"error": "This tool isn’t available.", "code": "feature_off"})
                 data = b.get("data") or {}
                 docx = cb.build_cover_docx_bytes(data, template)
                 return respond(self, 200, {"docx": base64.b64encode(docx).decode(), "html": cb.build_cover_html(data, template)})
