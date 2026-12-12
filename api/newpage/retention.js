@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase.js'
 import { sendMail, fromAddress } from '../../lib/newpage-mail.js'
-import { memoryEmail } from '../../lib/newpage-emails.js'
+import { memoryEmail, brandOf, brandFrom } from '../../lib/newpage-emails.js'
 import { signMemory } from '../../lib/newpage-auth.js'
 import { retentionStep, trashOn, RETENTION } from '../../lib/newpage-retention.js'
 import { eraseMemory, restoreMemoryAccess } from '../../lib/newpage-memory-store.js'
@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   if (!cronAuthorised(req)) return res.status(401).json({ error: 'Unauthorized' })
 
   const { data: members, error } = await supabase.from('newpage_members')
-    .select('id, email, name, status, access_until, access_ended_at, memory_state, memory_trashed_at, memory_reminder').neq('memory_state', 'purged').neq('source', 'demo')
+    .select('*').neq('memory_state', 'purged').neq('source', 'demo')
   if (error) return res.status(500).json({ error: error.message })
 
   const out = { restored: 0, marked: 0, reminded: 0, trashed: 0, purged: 0, failed: 0 }
@@ -39,9 +39,10 @@ export default async function handler(req, res) {
           await supabase.from('newpage_members').update({ memory_state: 'trash', memory_trashed_at: new Date(now).toISOString() }).eq('id', m.id)
           out.trashed++
         }
-        const link = `${BASE()}/memory?t=${encodeURIComponent(signMemory(m.id, step === 'remind' ? '45d' : '400d'))}`
-        const mail = memoryEmail({ name: m.name, day, trashDate: trashOn(ended), link, rejoinUrl: `${BASE()}/join` })
-        await sendMail({ from: fromAddress(), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html })
+        const site = brandOf(m.brand).base()
+        const link = `${site}/memory?t=${encodeURIComponent(signMemory(m.id, step === 'remind' ? '45d' : '400d'))}`
+        const mail = memoryEmail({ name: m.name, day, trashDate: trashOn(ended), link, rejoinUrl: `${site}/join`, brand: m.brand })
+        await sendMail({ from: brandFrom(m.brand), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html })
         await supabase.from('newpage_members').update({ memory_reminder: day }).eq('id', m.id)
         if (step === 'remind') out.reminded++
       }

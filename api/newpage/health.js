@@ -39,7 +39,7 @@ export default async function handler(req, res) {
       for (const t of TABLES) { const { error } = await supabase.from(t).select('*', { head: true, count: 'exact' }).limit(1); if (error) missing.push(t) }
       if (missing.length) return { ok: false, detail: `These tables are missing or unreadable: ${missing.join(', ')}. Run the AI Career Coach SQL in Supabase${where()}.` }
       // Newer columns the code writes. Each one that is missing means a block of the SQL has not been run.
-      const cols = ['access_until', 'sessions_included', 'coach_notes', 'data_key', 'privacy', 'learn', 'memory_state', 'program_emails', 'demo_messages', 'demo_code', 'message_credits']
+      const cols = ['access_until', 'sessions_included', 'coach_notes', 'data_key', 'privacy', 'learn', 'memory_state', 'program_emails', 'demo_messages', 'demo_code', 'message_credits', 'brand']
       const gone = []
       for (const c of cols) { const { error } = await supabase.from('newpage_members').select(c, { head: true }).limit(1); if (error) gone.push(c) }
       if (gone.length) return { ok: false, detail: `The members table is missing these columns: ${gone.join(', ')}. Run the AI Career Coach SQL (the combined file) in Supabase${where()}, then try again. Until then members can't be created and the demo won't start.` }

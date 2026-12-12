@@ -95,20 +95,28 @@ test('the DWL pages offer exploration and decisions only, and post as the DWL br
   for (const q of Object.values(QUADRANTS)) assert.ok(!/\bpage\b/i.test(q.tag), q.tag)
 })
 
-test('dowithlife.com serves its own home and quiz, and sends sign-up and the app to aicareercoach.net', async () => {
+test('dowithlife.com serves its own home, quiz, sign-up and app; only the admin goes to aicareercoach.net', async () => {
   const { route, config } = await import('../middleware.js')
   const at = u => route(new URL(u))
   assert.deepEqual(at('https://dowithlife.com/'), { rewrite: '/dwl' })
   assert.deepEqual(at('https://www.dowithlife.com/quiz'), { rewrite: '/dwl/quiz' })
-  for (const p of ['/join', '/demo', '/app', '/memory', '/admin', '/app/x']) {
-    assert.ok(at(`https://dowithlife.com${p}`).redirect.startsWith(`https://aicareercoach.net${p}?`), p)
-  }
-  assert.equal(at('https://dowithlife.com/join?ref=ad').redirect, 'https://aicareercoach.net/join?ref=ad', 'keeps an existing ref')
-  for (const u of ['https://aicareercoach.net/', 'https://aicareercoach.net/quiz', 'https://aicareercoach.net/join', 'https://dowithlife.com/privacy', 'https://notdowithlife.com/']) assert.equal(at(u), null, u)
-  for (const p of ['/', '/quiz', '/join/:path*', '/app/:path*']) assert.ok(config.matcher.includes(p), p)
+  for (const p of ['/join', '/demo', '/app', '/memory', '/app/x', '/privacy']) assert.equal(at(`https://dowithlife.com${p}`), null, p)
+  assert.ok(at('https://dowithlife.com/admin').redirect.startsWith('https://aicareercoach.net/admin?'))
+  for (const u of ['https://aicareercoach.net/', 'https://aicareercoach.net/quiz', 'https://aicareercoach.net/join', 'https://notdowithlife.com/']) assert.equal(at(u), null, u)
+  for (const p of ['/', '/quiz', '/admin/:path*']) assert.ok(config.matcher.includes(p), p)
   const v = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
   assert.ok(!v.rewrites && !v.redirects, 'the domain switch lives only in middleware.js')
   assert.ok(v.crons.some(c => c.path === '/api/newpage/followups'))
+})
+
+test('the shared sign-up, sign-in and app pages load the brand switch first', () => {
+  for (const f of ['app', 'join', 'demo', 'memory', 'privacy', 'terms']) {
+    const html = readFileSync(new URL(`../${f}/index.html`, import.meta.url), 'utf8')
+    const b = html.indexOf('src="/brand.js"'), css = html.indexOf('href="/styles.css"')
+    assert.ok(b > 0 && (css < 0 || b < css), f)
+  }
+  const quiz = readFileSync(new URL('../dwl/quiz.js', import.meta.url), 'utf8')
+  assert.ok(!quiz.includes('aicareercoach.net'), 'the Do With Life quiz keeps people on dowithlife.com')
 })
 test('Do With Life sends from DWL_FROM_EMAIL when it is set, and from FROM_EMAIL until then', async () => {
   const { brandFrom } = await import('../lib/newpage-emails.js')
@@ -128,4 +136,55 @@ test('the quiz asks about work, not about life in general', async () => {
   assert.ok(!/in life|overall\?/i.test(text), text)
   assert.match(qs.find(q => q.key === 'feel').text, /your work or career/)
   assert.match(qs.find(q => q.key === 's4').text, /burnt out by my work/)
+})
+
+// ── Signing in and joining on dowithlife.com ──
+test('a sign-in requested on dowithlife.com is a Do With Life email with a dowithlife.com link', async () => {
+  process.env.JWT_SECRET = 'test-secret'
+  db.rows('newpage_members').push({ id: 'dwl-m1', email: 'sam@example.com', name: 'Sam Lee', status: 'active', source: 'tools', brand: 'dwl' })
+  const { default: auth } = await import('../api/newpage/auth.js')
+  const call = async host => {
+    const r = { code: 200, body: null, status(c) { r.code = c; return r }, json(b) { r.body = b; return r }, end() { return r } }
+    await auth({ method: 'POST', headers: { 'x-forwarded-for': `10.9.${sent.length}.1`, host }, socket: {}, body: { action: 'request', email: 'sam@example.com' } }, r)
+    return r
+  }
+  assert.equal((await call('dowithlife.com')).body.ok, true)
+  let mail = sent.at(-1)
+  assert.match(mail.from, /^Do With Life </)
+  assert.match(mail.subject, /Do With Life/)
+  assert.match(mail.html, /https:\/\/dowithlife\.com\/app\?t=/)
+  assert.ok(!/AI Career Coach|aicareercoach\.net/.test(mail.html))
+  await call('aicareercoach.net')
+  mail = sent.at(-1)
+  assert.match(mail.subject, /AI Career Coach/)
+  assert.ok(!/dowithlife\.com/.test(mail.html))
+})
+
+test('joining on dowithlife.com: Stripe returns people to dowithlife.com and the brand reaches the welcome email', async () => {
+  process.env.STRIPE_SECRET_KEY = 'sk_test_x'
+  const { toolsSessionParams, creditsSessionParams } = await import('../lib/newpage-stripe.js')
+  const p = toolsSessionParams({ email: 'a@b.co', name: 'A', brand: 'dwl' })
+  assert.match(p.success_url, /^https:\/\/dowithlife\.com\/join\?done=1/)
+  assert.match(p.cancel_url, /^https:\/\/dowithlife\.com\//)
+  assert.equal(p.metadata.brand, 'dwl')
+  assert.match(p.line_items[0].price_data.product_data.name, /Do With Life/)
+  assert.ok(!toolsSessionParams({ email: 'a@b.co', name: 'A' }).success_url.includes('dowithlife'))
+  assert.match(creditsSessionParams({ member: { id: 'x', email: 'a@b.co', brand: 'dwl' } }).success_url, /^https:\/\/dowithlife\.com\/app/)
+
+  const { grantMember } = await import('../lib/newpage-grant.js')
+  const before = sent.length
+  const r = await grantMember({ email: 'new@example.com', name: 'New Person', source: 'tools', access: '1m', sessionsIncluded: 0, plan: 'tools', trialDays: 7, brand: 'dwl' })
+  assert.equal(r.ok, true)
+  assert.equal(db.rows('newpage_members').find(m => m.email === 'new@example.com').brand, 'dwl')
+  const mail = sent.slice(before).at(-1)
+  assert.match(mail.from, /^Do With Life </)
+  assert.match(mail.subject, /Welcome to Do With Life/)
+  assert.match(mail.html, /https:\/\/dowithlife\.com\/app\?t=/)
+})
+
+test('brand.js shows the shared pages as Do With Life only on dowithlife.com', () => {
+  const js = readFileSync(new URL('../brand.js', import.meta.url), 'utf8')
+  assert.match(js, /dowithlife\\\.com/)
+  assert.match(js, /\/dwl\/app-theme\.css/)
+  assert.match(js, /Do With Life/)
 })

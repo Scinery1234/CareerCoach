@@ -483,3 +483,8 @@ ALTER TABLE newpage_extension_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS message_credits integer NOT NULL DEFAULT 0;
 ALTER TABLE newpage_payments DROP CONSTRAINT IF EXISTS newpage_payments_kind_check;
 ALTER TABLE newpage_payments ADD CONSTRAINT newpage_payments_kind_check CHECK (kind IN ('join','renew','hours','tools','tools_month','credits'));
+
+-- ── Do With Life members ──
+-- Which site a member joined on: 'dwl' (dowithlife.com) or 'aicc' (aicareercoach.net).
+-- Their emails and links use that site's name, colours and address.
+ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS brand text NOT NULL DEFAULT 'aicc' CHECK (brand IN ('aicc','dwl'));

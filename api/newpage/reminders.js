@@ -1,6 +1,6 @@
 import { sendMail } from '../../lib/newpage-mail.js'
 import { supabase } from '../../lib/supabase.js'
-import { reminderEmail } from '../../lib/newpage-emails.js'
+import { reminderEmail, brandFrom } from '../../lib/newpage-emails.js'
 import { cronAuthorised } from '../../lib/security.js'
 
 const sydneyDate = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney' }).format(now)
@@ -24,12 +24,12 @@ export default async function handler(req, res) {
 
   const sent = { total: 0, skipped: 0, failed: 0 }
   for (const [memberId, items] of byMember) {
-    const { data: m } = await supabase.from('newpage_members').select('id, email, name, status, source, reminders, last_reminder_on').eq('id', memberId).maybeSingle()
+    const { data: m } = await supabase.from('newpage_members').select('*').eq('id', memberId).maybeSingle()
     if (!m || m.status !== 'active' || m.source === 'demo' || m.reminders === false || m.last_reminder_on === today) { sent.skipped++; continue }
     items.sort((a, b) => Number(a.overdue) - Number(b.overdue) || (a.start || '99').localeCompare(b.start || '99'))
-    const mail = reminderEmail({ name: m.name, items: items.slice(0, 8) })
+    const mail = reminderEmail({ name: m.name, items: items.slice(0, 8), brand: m.brand })
     try {
-      await sendMail({ from: `${process.env.FROM_NAME} <${process.env.FROM_EMAIL}>`, to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html })
+      await sendMail({ from: brandFrom(m.brand), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html })
       await supabase.from('newpage_members').update({ last_reminder_on: today }).eq('id', m.id)
       sent.total++
     } catch (err) {

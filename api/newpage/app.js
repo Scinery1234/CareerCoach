@@ -182,7 +182,7 @@ export default async function handler(req, res) {
     }
     if (b.action === 'billing_portal') {
       if (!member.stripe_customer_id) return res.status(400).json({ error: 'We can’t find your billing details. Reply to any email from us and we’ll sort it out.' })
-      try { return res.json({ url: await billingPortalUrl(member.stripe_customer_id) }) } catch (err) { console.error('Billing portal failed:', err); return res.status(502).json({ error: 'Billing isn’t available just now. Please try again in a minute.' }) }
+      try { return res.json({ url: await billingPortalUrl(member.stripe_customer_id, member.brand) }) } catch (err) { console.error('Billing portal failed:', err); return res.status(502).json({ error: 'Billing isn’t available just now. Please try again in a minute.' }) }
     }
   }
 

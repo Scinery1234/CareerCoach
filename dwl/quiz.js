@@ -7,7 +7,7 @@ import {
 } from '/quiz-logic.js'
 
 const BRAND = 'dwl'
-const JOIN_URL = 'https://aicareercoach.net/join?ref=dowithlife'
+const JOIN_URL = '/join?ref=dowithlife'
 const STORE_KEY = 'dwl_quiz_v1'
 
 // Quadrant colours from the Do With Life palette. Names and words come from quiz-logic.

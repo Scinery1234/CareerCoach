@@ -1,5 +1,6 @@
 // Do With Life: one codebase, switched by domain. On dowithlife.com, the homepage and the
-// quiz are the Do With Life pages in dwl/, and sign-up and the app live on aicareercoach.net.
+// quiz are the Do With Life pages in dwl/. Sign-up, sign-in and the app are the shared pages,
+// shown in Do With Life colours by /brand.js. Only the admin lives on aicareercoach.net.
 // Every other domain (aicareercoach.net) passes straight through.
 //
 // This is Routing Middleware rather than vercel.json rewrites because it runs before files
@@ -9,14 +10,14 @@ import { rewrite, next } from '@vercel/functions'
 const DWL_HOST = /^(www\.)?dowithlife\.com$/i
 const APP = 'https://aicareercoach.net'
 const PAGES = { '/': '/dwl', '/quiz': '/dwl/quiz' }
-const TO_APP = /^\/(join|demo|app|memory|admin)(\/.*)?$/
+const TO_APP = /^\/admin(\/.*)?$/
 
 export const config = {
-  matcher: ['/', '/quiz', '/join/:path*', '/demo/:path*', '/app/:path*', '/memory/:path*', '/admin/:path*']
+  matcher: ['/', '/quiz', '/admin/:path*']
 }
 
 // Where a request should go: { rewrite: path } for a DWL page, { redirect: url } for the
-// app on aicareercoach.net, or null to leave it alone. Separate from the handler so it can be tested.
+// admin on aicareercoach.net, or null to leave it alone. Separate from the handler so it can be tested.
 export function route(url) {
   if (!DWL_HOST.test(url.hostname)) return null
   if (PAGES[url.pathname]) return { rewrite: PAGES[url.pathname] }

@@ -1,0 +1,33 @@
+/* Do With Life skin for the shared app pages (sign-up, sign-in, the app, the demo).
+   Loaded by /brand.js on dowithlife.com, after the AI Career Coach styles, so it only
+   swaps colours, fonts and a few accents. Same colours as dwl/dwl.css. */
+html[data-brand="dwl"] {
+  --ink: #141210;
+  --muted: #574F47;
+  --paper: #FFFFFF;
+  --paper-2: #FBF6F1;
+  --rule: #ECE6DF;
+  --rule-line: #F4EFE9;
+  --margin: #FF6A13;
+  --note: #C2410C;
+  --hl: #FFE2C9;
+  --link: #C2410C;
+  --btn-shadow: #C2410C;
+  --display: 'Archivo', Inter, ui-sans-serif, system-ui, sans-serif;
+  --body: Inter, ui-sans-serif, system-ui, sans-serif;
+  --hand: 'Archivo', Inter, ui-sans-serif, system-ui, sans-serif;
+}
+html[data-brand="dwl"] body { font-size: 16.5px; }
+html[data-brand="dwl"] h1, html[data-brand="dwl"] h2, html[data-brand="dwl"] .brand span { font-weight: 800; letter-spacing: -.5px; }
+
+/* No notebook margin; the handwritten labels become small caps eyebrows. */
+html[data-brand="dwl"] .margin-line { display: none; }
+html[data-brand="dwl"] .note { font-size: 12.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; transform: none; color: var(--note); margin: 6px 0 0; }
+
+/* The one spark of orange: primary buttons. */
+html[data-brand="dwl"] .btn-primary { background: #FF6A13; color: #141210; box-shadow: 0 4px 0 var(--btn-shadow); }
+html[data-brand="dwl"] .btn-primary:hover { background: #FF7C30; color: #141210; }
+html[data-brand="dwl"] .btn-primary:active { box-shadow: 0 2px 0 var(--btn-shadow); }
+html[data-brand="dwl"] .btn-primary:disabled { background: #FFC9A6; color: #574F47; }
+html[data-brand="dwl"] .hl { background: linear-gradient(transparent 58%, #FFE2C9 58%, #FFE2C9 92%, transparent 92%); }
+html[data-brand="dwl"] .top { border-bottom: 3px solid #FF6A13; }

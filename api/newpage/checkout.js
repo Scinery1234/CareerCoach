@@ -2,6 +2,7 @@ import { supabase } from '../../lib/supabase.js'
 import { rateLimit, isBot } from '../../lib/security.js'
 import { PRICE, TRIAL_DAYS } from '../../lib/newpage-pricing.js'
 import { stripe, toolsSessionParams } from '../../lib/newpage-stripe.js'
+import { brandOfReq } from '../../lib/newpage-emails.js'
 import { applyCheckout } from '../../lib/newpage-payments.js'
 import { signSession, readToken } from '../../lib/newpage-auth.js'
 import { keepDemoAlive } from '../../lib/newpage-demo.js'
@@ -63,7 +64,7 @@ export default async function handler(req, res) {
     demoMember = live.id
   }
   try {
-    const session = await stripe().checkout.sessions.create(toolsSessionParams({ email, name, demoMember }))
+    const session = await stripe().checkout.sessions.create(toolsSessionParams({ email, name, demoMember, brand: brandOfReq(req) }))
     return res.json({ url: session.url })
   } catch (err) {
     console.error('Checkout failed:', err)
