@@ -17,7 +17,7 @@ test('every program week, task, template, reading, guide, plan week and follow-u
       w.tasks.forEach((_, ti) => assert.ok(keys.has(`p/${q}/${wi}/t/${ti}`)))
       w.templates.forEach((_, ti) => assert.ok(keys.has(`p/${q}/${wi}/tp/${ti}`)))
       w.lessons.forEach(l => assert.ok(keys.has(`p/${q}/${wi}/l/${l.id}`)))
-      assert.ok(keys.has(`f/${q}/${wi}`))
+      assert.ok(keys.has(`f2/${q}/${wi}`))
     })
   }
   assert.equal(items.filter(i => i.group === 'library').length, 18)
@@ -52,9 +52,9 @@ test('editing a reading re-works its minutes, and a guide too', () => {
 test('edits reach the emailed plan and the follow-up emails', () => {
   resetContentForTests()
   applyRows([
-    { key: 'f/launch/0', value: { steps: ['Brand new first step.', 'Second.'], title: 'A new week title' } },
-    { key: 'e/launch/2', value: { subject: 'A fresh subject', paras: ['A fresh paragraph.'] } },
-    { key: 'e/shared/28', value: { paras: ['New shared words {retake}.'] } }
+    { key: 'f2/launch/0', value: { steps: ['Brand new first step.', 'Second.'], title: 'A new week title' } },
+    { key: 'e2/launch/2', value: { subject: 'A fresh subject', paras: ['A fresh paragraph.'] } },
+    { key: 'e2/shared/28', value: { paras: ['New shared words {retake}.'] } }
   ])
   const plan = planEmail({ name: 'Jo', quadrant: 'launch', answers: {}, personal: {}, introCall: false, token: 't', struggling: false })
   assert.ok(plan.html.includes('Brand new first step.') && plan.html.includes('A new week title'))

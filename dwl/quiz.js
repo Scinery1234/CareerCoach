@@ -143,7 +143,7 @@ function safetyScreen() {
   return h('section', { class: 'screen' },
     h('h2', {}, fromQuiz ? 'Thanks for being honest' : 'Support, any time'),
     h('p', { class: 'lead' }, fromQuiz
-      ? 'It sounds like things are really hard right now. Your career can wait. Talking to someone today matters more.'
+      ? 'It sounds like work is weighing on you a lot right now. Your career plans can wait. If it’s affecting how you feel day to day, talking to someone today matters more.'
       : 'If you’re going through a hard time, these services are free and confidential.'),
     h('div', { class: 'services' }, services.map(([name, desc, num, href]) =>
       h('div', { class: 'service' }, h('div', {}, h('b', {}, name), h('span', {}, desc)), h('a', { href }, num)))),
@@ -180,8 +180,8 @@ function resultScreen() {
     h('div', { class: 'card' },
       h('span', { class: 'label' }, 'Your first week'),
       h('p', {}, Q.week1),
-      r.burnout && h('p', { class: 'small muted' }, 'You mentioned feeling burnt out, so your full plan keeps every step small and puts rest first.')),
-    r.lowMood && h('p', {}, 'You mentioned you’ve been feeling low. Go easy on yourself with this plan, and if things get heavier, Lifeline is there on 13 11 14, any time.'),
+      r.burnout && h('p', { class: 'small muted' }, 'You mentioned feeling burnt out by work, so your full plan keeps every step small and puts rest first.')),
+    r.lowMood && h('p', {}, 'You mentioned work has been getting you down. Go easy on yourself with this plan, and if things get heavier, Lifeline is there on 13 11 14, any time.'),
     h('button', { class: 'btn btn-main', type: 'button', onclick: () => { track('personalise_open'); go('email', { intent: 'plan' }) } }, 'Email me my 4-week plan'),
     !r.struggling && pipCard('result'),
     h('button', { class: 'link-btn', type: 'button', onclick: () => go('start', fresh()) }, 'Retake the quiz')

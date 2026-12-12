@@ -29,7 +29,7 @@ const { default: lead } = await import('../api/newpage/lead.js')
 const { followupEmail, planEmail, FOLLOWUP_DAYS } = await import('../lib/newpage-emails.js')
 const { QUADRANTS } = await import('../quiz-logic.js')
 
-const HIDDEN = /resume|cover letter|interview|linkedin|chrome extension|job alert|scholarship|new page|\$500/i
+const HIDDEN = /resume|cover letter|interview|linkedin|chrome extension|job alert|scholarship|new page|\$500|1:1/i
 const ANSWERS = { s1: 3, s2: 3, s3: 3, s4: 3, s5: 3, s6: 3, s7: 3, s8: 3, sit: 'between', feel: 2 }
 
 async function post(body, ip = '10.0.0.1') {
@@ -119,4 +119,13 @@ test('Do With Life sends from DWL_FROM_EMAIL when it is set, and from FROM_EMAIL
     assert.equal(brandFrom('dwl'), 'Do With Life <hello@dowithlife.example>')
     assert.equal(brandFrom('aicc'), 'AI Career Coach <hello@example.com>', 'AI Career Coach is unchanged')
   } finally { delete process.env.DWL_FROM_EMAIL }
+})
+
+test('the quiz asks about work, not about life in general', async () => {
+  const { buildQuestions } = await import('../quiz-logic.js')
+  const qs = buildQuestions({ sit: 'employed' })
+  const text = qs.map(q => q.text).join(' ')
+  assert.ok(!/in life|overall\?/i.test(text), text)
+  assert.match(qs.find(q => q.key === 'feel').text, /your work or career/)
+  assert.match(qs.find(q => q.key === 's4').text, /burnt out by my work/)
 })

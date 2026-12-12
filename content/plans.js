@@ -48,7 +48,7 @@ export const PLANS = {
         'Your North Star: write a short paragraph picturing your number one value fully lived by your number one “I am”, in an ordinary week. Don’t worry about jobs. Then write what work would need to be like for you to have energy left over: the most hours a week, how much stress is okay, and where you’d like to work.',
         'Choose your next small step. If you feel steadier, try the Explore plan. If you’re still low on energy, repeat weeks 1 and 2 and be kind to yourself. That’s pacing, not failing. If you’ve felt flat or exhausted for more than a few weeks, it’s worth talking to your GP or a counsellor.'
       ],
-      withNewPage: 'The Compass takes you through your values, who you are, your North Star and what you need from work, in small pieces at your own pace. It saves to your account, and Pip knows what you find. Pip helps you choose the next step, and the 1:1 session with your coach is a good place to talk it through.',
+      withNewPage: 'The Compass takes you through your values, who you are, your North Star and what you need from work, in small pieces at your own pace. It saves to your account, and Pip knows what you find. Pip helps you choose the next step.',
       tool: 'compass'
     }
   ],
@@ -96,7 +96,7 @@ export const PLANS = {
         'Write a simple plan: Now (what you’ll do in the next month), Building (skills or contacts to build over 3 to 6 months) and Making the move (what the move itself looks like). Put your first three steps in your calendar with dates.',
         'Retake the quiz. You may well be in Launch.'
       ],
-      withNewPage: 'Pip helps you make sense of what you learned and turns your plan into goals and tasks in your planner, and the 1:1 session with your coach is a good place to test your direction.'
+      withNewPage: 'Pip helps you make sense of what you learned and turns your plan into goals and tasks in your planner. Pip’s Clarity compass focus is there if you’re torn.'
     }
   ],
 
@@ -191,7 +191,7 @@ export const PLANS = {
         'Decide what you’ll do if it stalls: who you’ll talk to, and the smallest step you’ll take to get going again.',
         'Do your weekly review: what’s moving, what’s stuck, and what’s next? Then retake the quiz.'
       ],
-      withNewPage: 'The Compass ends with a plan and first steps in your planner, the Career Direction Report puts it all on one page, and the 1:1 session with your coach is a good place to test your plan.'
+      withNewPage: 'The Compass ends with a plan and first steps in your planner, and the Career Direction Report puts it all on one page. Pip can help you pressure-test your plan before you start.'
     }
   ]
 }

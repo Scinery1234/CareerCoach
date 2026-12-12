@@ -9,10 +9,10 @@ export const SCALE = ['Not like me', 'A little like me', 'Mostly like me', 'Very
 // Clarity: statements 1, 3, 5, 7. Capacity: 2, 4, 6, 8. Statement 4 is reversed.
 export const STATEMENTS = [
   { key: 's1', axis: 'clarity', text: 'I can describe the kind of work I want next in one sentence.' },
-  { key: 's2', axis: 'capacity', text: 'I have some energy left at the end of most days.' },
+  { key: 's2', axis: 'capacity', text: 'After a normal week, I have some energy left for my career.' },
   { key: 's3', axis: 'clarity', text: 'I know what matters most to me in a job.' },
-  { key: 's4', axis: 'capacity', reverse: true, text: 'I feel burnt out, at work or in life.' },
-  { key: 's5', axis: 'clarity', text: 'I feel a sense of purpose in life.' },
+  { key: 's4', axis: 'capacity', reverse: true, text: 'I feel burnt out by my work, or by looking for work.' },
+  { key: 's5', axis: 'clarity', text: 'I know what I want my work to give me, beyond the pay.' },
   { key: 's6', axis: 'capacity', text: 'When I decide to do something, I usually get started.' },
   { key: 's7', axis: 'clarity', text: 'I’m clear on my next steps.' },
   { key: 's8', axis: 'capacity', text: 'Thinking about my career feels more hopeful than heavy.' }
@@ -29,7 +29,7 @@ export const SITUATIONS = [
 
 // Value 4 adds a gentle support line to the result; 5 shows the support
 // screen first and turns off all sales prompts and emails.
-export const FEELINGS = ['Really good', 'Mostly good', 'Up and down', 'Mostly low', 'I’m really struggling']
+export const FEELINGS = ['Really good', 'Mostly good', 'Up and down', 'Mostly low', 'I’m really struggling with it']
 export const FEEL_LOW = 4
 export const FEEL_STRUGGLING = 5
 
@@ -72,8 +72,8 @@ export function buildQuestions(answers = {}) {
     })
   }
   list.push({
-    key: 'feel', section: 'How you’re going', prompt: '',
-    text: 'Over the last couple of weeks, how have you been feeling overall?',
+    key: 'feel', section: 'How work is going', prompt: '',
+    text: 'Over the last couple of weeks, how have you been feeling about your work or career?',
     opts: FEELINGS.map((l, i) => ({ l, v: i + 1 }))
   })
   return list
@@ -204,7 +204,7 @@ export function planTweaks(answers, personal = {}, result = score(answers)) {
   const bySituation = {
     between: 'Set yourself a simple daily routine in week one. Structure helps a lot between jobs, and check what income support you can access.',
     returning: 'In week one, list the skills you gained during your break. They count, and they’re part of what you bring.',
-    change: 'Add a list of your transferable skills, and plan one informational interview with someone already in the field.',
+    change: 'Add a list of your transferable skills, and plan one coffee chat with someone already doing the work.',
     study: 'Where you can, test ideas with real experience: volunteering, projects or an internship.'
   }
   if (bySituation[answers.sit]) tweaks.push(bySituation[answers.sit])
@@ -214,6 +214,6 @@ export function planTweaks(answers, personal = {}, result = score(answers)) {
 
   // Burnout gets its own line below.
   if (personal.block !== 'energy' && BLOCKER_TIPS[personal.block]) tweaks.push(BLOCKER_TIPS[personal.block])
-  if (result.burnout || personal.block === 'energy') tweaks.push('You mentioned feeling burnt out, so put rest first and keep every step small. If it’s been going on for weeks, it’s worth talking to your GP or a counsellor.')
+  if (result.burnout || personal.block === 'energy') tweaks.push('You mentioned feeling burnt out by work, so put rest first and keep every step small. If it’s been going on for weeks, it’s worth talking to your GP or a counsellor.')
   return tweaks
 }
