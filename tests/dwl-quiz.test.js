@@ -26,7 +26,7 @@ globalThis.fetch = async (url, opts) => {
 }
 
 const { default: lead } = await import('../api/newpage/lead.js')
-const { followupEmail, planEmail, FOLLOWUP_DAYS } = await import('../lib/newpage-emails.js')
+const { followupEmail, planEmail, FOLLOWUP_DAYS, esc } = await import('../lib/newpage-emails.js')
 const { QUADRANTS } = await import('../quiz-logic.js')
 
 const HIDDEN = /resume|cover letter|interview|linkedin|chrome extension|job alert|scholarship|new page|\$500|1:1/i
@@ -189,11 +189,11 @@ test('brand.js shows the shared pages as Do With Life only on dowithlife.com', (
   assert.match(js, /Do With Life/)
 })
 
-test('the plan email is a short letter: result, one thing this week, the four weeks once, one invitation', async () => {
+test('the plan email: result, one thing this week, the four weeks once, and the trial for non-members only', async () => {
   const m = planEmail({ name: 'Ana Lee', quadrant: 'recharge', answers: { ...ANSWERS, sit: 'change', s4: 4 }, personal: {}, token: 't', brand: 'dwl' })
   const h = m.html
   assert.equal(m.subject, 'Ana, your Recharge plan, and one thing for this week')
-  const order = ['Your result is', 'Your one thing for this week', 'Your four weeks', 'Week 1:', 'Week 4:', 'company along the way', 'a real person reads it']
+  const order = ['Your result is', 'Your one thing for this week', 'Want help with it?', 'Your four weeks', 'Week 1:', 'How Do With Life helps:', 'Week 4:', 'Recharge with someone in your corner', 'Start your free 7 days', 'a real person reads it']
   const at = order.map(t => h.indexOf(t))
   assert.ok(at.every(i => i > 0), JSON.stringify(at))
   assert.deepEqual([...at].sort((a, b) => a - b), at, 'in this order')
@@ -204,8 +204,17 @@ test('the plan email is a short letter: result, one thing this week, the four we
   assert.ok(/burnt out/.test(h), 'burnout note kept')
   assert.ok(!/coffee chat/.test(h), 'no coffee chats while recharging')
   assert.ok(!/writing-mode|linear-gradient|text-transform:uppercase/.test(h), 'nothing Gmail mangles, no shouty labels')
-  assert.equal((h.match(/dowithlife\.com\/join/g) || []).length, 1, 'one invitation, one link')
+  assert.equal((h.match(/dowithlife\.com\/join/g) || []).length, 2, 'a nudge after the first step and the invitation at the end')
   assert.ok(!/aicareercoach\.net/.test(h))
   const s = planEmail({ name: 'Ana', quadrant: 'recharge', answers: ANSWERS, personal: {}, token: 't', brand: 'dwl', struggling: true })
-  assert.ok(s.html.includes('13 11 14') && !s.html.includes('/join') && !s.html.includes('company along the way'))
+  assert.ok(s.html.includes('13 11 14') && !s.html.includes('/join') && !s.html.includes('Start your free') && !s.html.includes('How Do With Life helps'))
+  // Members get the same plan, pointing at their app, with no trial.
+  const mem = planEmail({ name: 'Ana', quadrant: 'unstick', answers: ANSWERS, personal: {}, token: 't', brand: 'dwl', member: true })
+  assert.ok(!/\/join|free 7 days|free for 7/i.test(mem.html), 'no trial for members')
+  assert.ok(mem.html.includes('dowithlife.com/app') && mem.html.includes('In your app this week:'))
+  for (const w of QUADRANTS.unstick.weeks) for (const st of w.steps) assert.ok(mem.html.includes(esc(st)), st.slice(0, 30))
+  for (const day of FOLLOWUP_DAYS) for (const q of Object.keys(QUADRANTS)) {
+    const f = followupEmail({ day, quadrant: q, name: 'Ana', token: 't', brand: 'dwl', member: true })
+    if (f) assert.ok(!/\/join|free for 7/i.test(f.html), `${q} day ${day} has no trial for members`)
+  }
 })

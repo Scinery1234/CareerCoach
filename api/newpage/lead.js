@@ -6,6 +6,7 @@ import { planEmail } from '../../lib/newpage-emails.js'
 import { refreshContent } from '../../lib/newpage-content.js'
 import { validateAnswers, score, offersIntroCall, TIMEFRAMES, BLOCKERS, COACH } from '../../quiz-logic.js'
 import { brandOf, brandFrom } from '../../lib/newpage-emails.js'
+import { isExpired } from '../../lib/newpage-members.js'
 
 // The quiz lead: scores the answers on the server, saves the lead, and emails the 4-week plan in
 // the brand the person came from (Do With Life or AI Career Coach). Calls with a coach aren't
@@ -76,7 +77,9 @@ export default async function handler(req, res) {
 
   try {
     await refreshContent()
-    const mail = planEmail({ name, quadrant: result.quadrant, answers, personal, introCall, token, struggling: result.struggling, brand: B.id })
+    // Members already have the tools, so their plan comes without the trial pitch.
+    const member = await isMember(email)
+    const mail = planEmail({ name, quadrant: result.quadrant, answers, personal, introCall, token, struggling: result.struggling, member, brand: B.id })
     await sendMail({
       from: brandFrom(B),
       to: email,
@@ -92,6 +95,12 @@ export default async function handler(req, res) {
   }
 
   res.json({ ok: true, introCall, leadId: lead.id })
+}
+
+// An active member with this email (a free trial counts).
+export async function isMember(email) {
+  const { data } = await supabase.from('newpage_members').select('status, access_until').eq('email', email).maybeSingle()
+  return !!data && data.status === 'active' && !isExpired(data)
 }
 
 function cleanPersonal(p) {
