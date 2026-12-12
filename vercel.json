@@ -25,6 +25,10 @@
     {
       "path": "/api/newpage/alerts",
       "schedule": "20 * * * *"
+    },
+    {
+      "path": "/api/newpage/followups",
+      "schedule": "40 22 * * *"
     }
   ],
   "functions": {
@@ -49,6 +53,140 @@
       "maxDuration": 60
     }
   },
+  "redirects": [
+    {
+      "source": "/join",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?dowithlife\\.com"
+        }
+      ],
+      "destination": "https://aicareercoach.net/join?ref=dowithlife",
+      "permanent": false
+    },
+    {
+      "source": "/join/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?dowithlife\\.com"
+        }
+      ],
+      "destination": "https://aicareercoach.net/join/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/demo",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?dowithlife\\.com"
+        }
+      ],
+      "destination": "https://aicareercoach.net/demo?ref=dowithlife",
+      "permanent": false
+    },
+    {
+      "source": "/demo/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?dowithlife\\.com"
+        }
+      ],
+      "destination": "https://aicareercoach.net/demo/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/app",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?dowithlife\\.com"
+        }
+      ],
+      "destination": "https://aicareercoach.net/app?ref=dowithlife",
+      "permanent": false
+    },
+    {
+      "source": "/app/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?dowithlife\\.com"
+        }
+      ],
+      "destination": "https://aicareercoach.net/app/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/memory",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?dowithlife\\.com"
+        }
+      ],
+      "destination": "https://aicareercoach.net/memory?ref=dowithlife",
+      "permanent": false
+    },
+    {
+      "source": "/memory/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?dowithlife\\.com"
+        }
+      ],
+      "destination": "https://aicareercoach.net/memory/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/admin",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?dowithlife\\.com"
+        }
+      ],
+      "destination": "https://aicareercoach.net/admin?ref=dowithlife",
+      "permanent": false
+    },
+    {
+      "source": "/admin/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?dowithlife\\.com"
+        }
+      ],
+      "destination": "https://aicareercoach.net/admin/:path*",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?dowithlife\\.com"
+        }
+      ],
+      "destination": "/dwl/index.html"
+    },
+    {
+      "source": "/quiz",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?dowithlife\\.com"
+        }
+      ],
+      "destination": "/dwl/quiz/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/api/(.*)",

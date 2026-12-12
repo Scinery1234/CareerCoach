@@ -1,5 +1,5 @@
 // AI Career Coach quiz: questions, scoring and plan content.
-// Shared by the browser (newpage/quiz.js) and the API (api/newpage/*), so the
+// Shared by the browser (dwl/quiz.js) and the API (api/newpage/*), so the
 // server can re-score answers itself instead of trusting the client.
 
 import { PLANS } from './content/plans.js'
@@ -44,7 +44,7 @@ export const BLOCKERS = [
   { v: 'time', l: 'Time' },
   { v: 'options', l: 'Not knowing my options' },
   { v: 'energy', l: 'Low energy or burnout' },
-  { v: 'apps', l: 'My applications aren’t landing' }
+  { v: 'decide', l: 'Choosing between options' }
 ]
 
 export const COACH = [
@@ -146,7 +146,7 @@ export const QUADRANTS = {
     name: 'Recharge',
     color: '#CDBDFF',
     tint: '#EFEAFF',
-    tag: 'Rest first, then the next page.',
+    tag: 'Rest first, then the next step.',
     meaning: 'You’re running low on energy and the way forward isn’t clear yet. That’s a really common place to be, and it’s not a sign you’re doing anything wrong. When you’re depleted, pushing for big decisions usually backfires. Rest and steadiness come first. Clarity tends to follow.',
     oneLine: 'running low on energy, with the way forward not clear yet',
     week1: 'Pick one small daily reset that takes 10 minutes or less, like a walk, a proper lunch break or an earlier night, and keep it for seven days. That’s it. That’s week one.',
@@ -156,8 +156,8 @@ export const QUADRANTS = {
     name: 'Explore',
     color: '#A8DBFF',
     tint: '#E4F4FF',
-    tag: 'Energy, ideas, and a new page to fill.',
-    meaning: 'You’ve got energy to put into a change. What’s missing is a clear direction to point it at. That’s a good problem to have. The risk is spending that energy on scattered applications or endless research. The next step is getting clear on what you value and what you’re good at, then testing a few ideas in the real world.',
+    tag: 'Energy, ideas, and room to explore.',
+    meaning: 'You’ve got energy to put into a change. What’s missing is a clear direction to point it at. That’s a good problem to have. The risk is spending that energy on scattered ideas or endless research. The next step is getting clear on what you value and what you’re good at, then testing a few ideas in the real world.',
     oneLine: 'full of energy for a change, but without a clear direction yet',
     week1: 'Write down the five things that matter most to you in work, in order. Then list three things you know, three things you can do well, and three things you love. Keep them somewhere you’ll see them.',
     weeks: PLANS.explore,
@@ -169,17 +169,17 @@ export const QUADRANTS = {
     tag: 'One small step, then the next.',
     meaning: 'You have a fair idea of where you want to go, but getting started feels harder than it should. That’s not laziness. It’s usually a mix of low energy, too many moving parts and something underneath that makes the first step feel heavy. The way through is smaller steps than you think, and some support with what’s in the way.',
     oneLine: 'fairly clear on where you want to go, but finding it hard to get started',
-    week1: 'Name the one career task you keep putting off. Then shrink it until it takes 15 minutes, like “open my resume and fix the first section”. Do that one thing this week.',
+    week1: 'Name the one career task you keep putting off. Then shrink it until it takes 15 minutes, like “open a new email and write the first line”. Do that one thing this week.',
     weeks: PLANS.unstick,
   },
   launch: {
     name: 'Launch',
     color: '#C9EF6E',
     tint: '#EEF9D3',
-    tag: 'Ready to turn the page.',
-    meaning: 'You know where you’re heading and you’ve got the energy to go for it. Now it’s about doing it well: applications that are tailored, not sprayed, a steady weekly rhythm, and good preparation for interviews. A system beats bursts of effort.',
+    tag: 'Ready to make the move.',
+    meaning: 'You know where you’re heading and you’ve got the energy to go for it. Now it’s about making sure it’s the right move: test it in the real world, weigh it against what matters to you, and turn it into a plan with first steps you’ll actually take.',
     oneLine: 'clear on where you’re heading and ready to go for it',
-    week1: 'Write your target role in one line. Then write your top five values and your must-haves: the lowest pay you’d accept, the most hours a week and where you’ll work. Does the role fit your life? That’s week one.',
+    week1: 'Write your direction in one line. Then write your top five values and your must-haves: the lowest pay you’d accept, the most hours a week and where you’ll work. Does it fit your life? That’s week one.',
     weeks: PLANS.launch,
   }
 }
@@ -190,7 +190,7 @@ export const BLOCKER_TIPS = {
   time: 'Keep every step to 30 minutes or less, and book the time in your calendar first.',
   options: 'Do the week-two options exercise early: ten ideas in 20 minutes, with no filtering.',
   energy: 'Go gently: keep each step to its smallest version and put rest first.',
-  apps: 'Check your resume against three job ads, and write a tailored cover letter for your next application.'
+  decide: 'Score each option out of 5 against your top five values. The one you keep hoping scores well is worth noticing.'
 }
 
 // Extra lines added to the plan from the situation and personalise answers.
@@ -203,9 +203,9 @@ export function planTweaks(answers, personal = {}, result = score(answers)) {
   }
   const bySituation = {
     between: 'Set yourself a simple daily routine in week one. Structure helps a lot between jobs, and check what income support you can access.',
-    returning: 'In week one, list the skills you gained during your break. When you update your resume, include a short, confident line about the gap.',
+    returning: 'In week one, list the skills you gained during your break. They count, and they’re part of what you bring.',
     change: 'Add a list of your transferable skills, and plan one informational interview with someone already in the field.',
-    study: 'Where the plan says “apply”, build experience instead: volunteering, projects or an internship.'
+    study: 'Where you can, test ideas with real experience: volunteering, projects or an internship.'
   }
   if (bySituation[answers.sit]) tweaks.push(bySituation[answers.sit])
 

@@ -1,0 +1,107 @@
+// Do With Life: the quiz lead in the DWL brand, the call list, the follow-up emails,
+// the pages themselves, and the dowithlife.com routing in vercel.json.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { fakeSupabase } from './helpers/fake-supabase.js'
+
+process.env.SUPABASE_URL = 'http://supabase.test'
+process.env.SUPABASE_SERVICE_KEY = 'k'
+process.env.SUPABASE_ANON_KEY = 'k'
+process.env.RESEND_API_KEY = 're_test'
+process.env.FROM_EMAIL = 'hello@example.com'
+process.env.FROM_NAME = 'AI Career Coach'
+
+const db = fakeSupabase({ newpage_leads: [], clients: [], subscribers: [], newpage_content: [] })
+globalThis.__fakeSupabase = db
+
+const sent = []
+const realFetch = globalThis.fetch
+globalThis.fetch = async (url, opts) => {
+  if (String(url).startsWith('https://api.resend.com')) {
+    sent.push(JSON.parse(opts.body))
+    return new Response(JSON.stringify({ id: 'em_1' }), { status: 200, headers: { 'content-type': 'application/json' } })
+  }
+  return realFetch(url, opts)
+}
+
+const { default: lead } = await import('../api/newpage/lead.js')
+const { followupEmail, planEmail, FOLLOWUP_DAYS } = await import('../lib/newpage-emails.js')
+const { QUADRANTS } = await import('../quiz-logic.js')
+
+const HIDDEN = /resume|cover letter|interview|linkedin|chrome extension|job alert|scholarship|new page|\$500/i
+const ANSWERS = { s1: 3, s2: 3, s3: 3, s4: 3, s5: 3, s6: 3, s7: 3, s8: 3, sit: 'between', feel: 2 }
+
+async function post(body, ip = '10.0.0.1') {
+  const r = { code: 200, body: null, status(c) { r.code = c; return r }, json(b) { r.body = b; return r }, end() { return r } }
+  await lead({ method: 'POST', headers: { 'x-forwarded-for': ip }, socket: {}, body }, r)
+  return r
+}
+
+test('a DWL quiz lead is saved with its brand and gets the plan from Do With Life', async () => {
+  const r = await post({ brand: 'dwl', answers: ANSWERS, name: 'Ana Lee', email: 'Ana@Example.com', optIn: true, intent: 'plan', source: { ref: 'x' } })
+  assert.equal(r.code, 200, JSON.stringify(r.body))
+  const row = db.rows("newpage_leads").at(-1)
+  assert.equal(row.email, 'ana@example.com')
+  assert.equal(row.source.brand, 'dwl')
+  assert.equal(row.intent, 'plan')
+  const client = db.rows("clients").find(c => c.email === 'ana@example.com')
+  assert.ok(client.tags.includes('dwl-quiz') && !client.tags.includes('call-waitlist'))
+  assert.equal(client.primary_service, 'Do With Life')
+  const mail = sent.at(-1)
+  assert.match(mail.from, /^Do With Life </)
+  assert.match(mail.html, /dowithlife\.com/)
+  assert.ok(!HIDDEN.test(mail.html.replace(/<[^>]+>/g, ' ')), 'no hidden features or old program in the plan email')
+})
+
+test('asking for a coach puts the person on the call list, then and later', async () => {
+  const r = await post({ brand: 'dwl', answers: ANSWERS, email: 'jo@example.com', optIn: true, personal: { coach: 'yes' } }, '10.0.0.2')
+  assert.equal(r.code, 200)
+  const row = db.rows("newpage_leads").at(-1)
+  assert.equal(row.intent, 'waitlist')
+  assert.equal(row.wants_program, true)
+  assert.ok(db.rows("clients").find(c => c.email === 'jo@example.com').tags.includes('call-waitlist'))
+  assert.match(sent.at(-1).html, /on the list/)
+
+  const u = await post({ update: 'waitlist', leadId: db.rows("newpage_leads")[0].id, email: 'ana@example.com' }, '10.0.0.3')
+  assert.equal(u.code, 200)
+  assert.equal(db.rows("newpage_leads")[0].wants_program, true)
+  assert.ok(db.rows("clients").find(c => c.email === 'ana@example.com').tags.includes('call-waitlist'))
+})
+
+test('every DWL follow-up is in the DWL brand, with no hidden features', () => {
+  for (const quadrant of Object.keys(QUADRANTS)) {
+    for (const day of FOLLOWUP_DAYS) {
+      const m = followupEmail({ day, quadrant, name: 'Ana', token: 't', brand: 'dwl', personal: { block: 'decide' } })
+      if (!m) continue
+      const text = m.html.replace(/<[^>]+>/g, ' ')
+      assert.ok(!HIDDEN.test(text) && !HIDDEN.test(m.subject), `${quadrant} day ${day}`)
+      assert.ok(!/\{(retake|join|product|stay)\}/.test(m.html), `${quadrant} day ${day} has no raw tokens`)
+      assert.match(m.html, /Do With Life/)
+    }
+  }
+  const aicc = planEmail({ name: 'Ana', quadrant: 'explore', answers: ANSWERS, personal: {}, token: 't' })
+  assert.match(aicc.html, /AI Career Coach/, 'the default brand is still AI Career Coach')
+})
+
+test('the DWL pages offer exploration and decisions only, and post as the DWL brand', () => {
+  for (const f of ['dwl/index.html', 'dwl/quiz/index.html', 'dwl/quiz.js']) {
+    const text = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+    assert.ok(!HIDDEN.test(text), f)
+  }
+  const quiz = readFileSync(new URL('../dwl/quiz.js', import.meta.url), 'utf8')
+  assert.match(quiz, /brand: BRAND/)
+  assert.match(quiz, /const BRAND = 'dwl'/)
+  for (const q of Object.values(QUADRANTS)) assert.ok(!/\bpage\b/i.test(q.tag), q.tag)
+})
+
+test('dowithlife.com serves its own home and quiz, and sends sign-up and the app to aicareercoach.net', () => {
+  const v = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
+  const onDwl = r => r.has?.some(h => h.type === 'host' && new RegExp(`^${h.value}$`).test('dowithlife.com') && new RegExp(`^${h.value}$`).test('www.dowithlife.com') && !new RegExp(`^${h.value}$`).test('aicareercoach.net'))
+  assert.ok(v.rewrites.some(r => r.source === '/' && r.destination === '/dwl/index.html' && onDwl(r)))
+  assert.ok(v.rewrites.some(r => r.source === '/quiz' && r.destination === '/dwl/quiz/index.html' && onDwl(r)))
+  for (const p of ['/join', '/demo', '/app', '/memory', '/admin']) {
+    assert.ok(v.redirects.some(r => r.source === p && onDwl(r) && r.destination.startsWith(`https://aicareercoach.net${p}`)), p)
+  }
+  assert.ok(v.crons.some(c => c.path === '/api/newpage/followups'))
+})

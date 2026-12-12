@@ -105,8 +105,8 @@ export const PLANS = {
       title: 'Find what’s in the way',
       why: 'When you know what to do but can’t start, it’s usually not about willpower. Something makes the first step feel heavy. Next week you’ll find what it’s for.',
       steps: [
-        'Name the one career task you keep putting off: updating your resume, emailing someone, applying for a role.',
-        'Shrink it until it takes 15 minutes or less. Ask: what is the very first physical action? “Open the document and fix the first section” is a first action. “Work on my resume” isn’t. Do it this week, at a set time.',
+        'Name the one career task you keep putting off: messaging someone who does work you’re curious about, reading up on a course, booking a conversation with your manager.',
+        'Shrink it until it takes 15 minutes or less. Ask: what is the very first physical action? “Open a new email and write the first line” is a first action. “Sort out my career” isn’t. Do it this week, at a set time.',
         'Afterwards, notice what made starting hard. Fear of getting it wrong? Too many steps? Low energy? Not knowing where to begin? Write one line.'
       ],
       withNewPage: 'Pip’s Action focus helps you work out what’s underneath the avoidance, without judgement.'
@@ -139,58 +139,59 @@ export const PLANS = {
       title: 'Finish something you can see',
       why: 'One finished thing builds more confidence than a lot of half-started ones.',
       steps: [
-        'Finish one visible thing this week: an updated resume, a refreshed LinkedIn profile, or one application sent.',
+        'Finish one visible thing this week: one conversation with someone in a field you’re curious about, one short course enrolment, or one page that sets out your plan.',
         'Write down your wins from the month, including the small ones. Reread your North Star paragraph, then pick your next milestone and book its blocks.',
         'Retake the quiz and see where you are.'
       ],
-      withNewPage: 'The resume writer tailors a resume to a job ad in minutes.'
+      withNewPage: 'Your planner holds the steps and the Progress Report shows how far you’ve come, and Pip helps you choose the next milestone.'
     }
   ],
 
   launch: [
     {
       title: 'Confirm your direction',
-      why: 'You’re clear and you have energy. Before you spend it on applications, check that the role really fits your life, so the next three weeks are aimed at the right target.',
+      why: 'You’re clear and you have energy. Before you put it all into one direction, check that it really fits your life, so the next three weeks are aimed at the right target.',
       steps: [
-        'Write your target role in one line: “I’m looking for … roles in …”. Add two other roles you’d also be happy with.',
+        'Write your direction in one line: “I want to move into … because …”. Add two other options you’d also be happy with.',
         'Check it against your life. Circle the ten values that matter most to you, narrow them to five, and put those in order. Autonomy, Balance, Challenge, Community, Creativity, Fairness, Flexibility, Growth, Helping others, Income, Leadership, Learning, Mastery, Meaning, Recognition, Security, Stability, Teamwork, Variety, Adventure. Write three “I am…” statements about the whole of you, not just work. Then write your must-haves: the lowest pay you’d accept, the most hours a week, how much stress is okay, and where you’ll work.',
-        'Your North Star: write a short paragraph picturing your number one value fully lived by your number one “I am”. Does your target role fit that picture? If it’s close, keep it. If something’s off, switch to one of your other two roles, or write what you’d change.',
-        'Write your plan in three lines: Now (the next month), Building (the next 3 to 6 months) and Making the move. The “Now” line is the rest of this program: your resume, your applications, and getting ready for interviews.'
+        'Your North Star: write a short paragraph picturing your number one value fully lived by your number one “I am”. Does your direction fit that picture? If it’s close, keep it. If something’s off, switch to one of your other two roles, or write what you’d change.',
+        'Write your plan in three lines: Now (the next month), Building (the next 3 to 6 months) and Making the move. The “Now” line is the rest of this plan: test it in the real world, weigh it up, and decide.'
       ],
       withNewPage: 'The Compass takes you through all of this in ten short steps: values, who you are, your North Star, what you need from work, strengths, mixing and sorting ideas, choosing, a plan and first steps. It saves to your account, and Pip knows what you find. Pip can help you pressure-test your choice.',
       tool: 'compass'
     },
     {
-      title: 'Sharpen your story',
-      why: 'Tailored applications get far more replies than mass ones.',
+      title: 'Test it in the real world',
+      why: 'An idea on paper is a guess. A few small, real tests tell you more than weeks of thinking about it.',
       steps: [
-        'Find three real job ads for your target role. Highlight the words and skills that appear in all three. Those are what screeners look for.',
-        'Update your resume so each of those words appears honestly, with a specific example behind it: what you did, and the result.',
-        'Write a one-paragraph answer to “Why this role, and why now?” Use your North Star from last week as the “why”. It becomes the base of your cover letters and interview answers.'
+        'Talk to two people who do the work you’re considering. Ask for 20 minutes about their work, not for a job: what a normal week looks like, what they wish they’d known, what surprised them.',
+        'Read three real role outlines or course descriptions for your direction. Highlight what excites you and circle what worries you.',
+        'Try one small taster if you can: a short course, a volunteer shift, a side project, or a day shadowing someone.',
+        'After each test, write two lines: what gave you energy, and what drained it.'
       ],
-      withNewPage: 'The resume writer tailors your resume to each ad, and Pip helps you sharpen your “why”.'
+      withNewPage: 'Pip helps you plan who to talk to and what to ask, and makes sense of what you learn. Your planner holds the steps.'
     },
     {
-      title: 'Build your pipeline and apply',
-      why: 'A steady rhythm beats bursts of effort, and following up is where many people stop too soon.',
+      title: 'Weigh it up and decide',
+      why: 'Most people go back and forth because they’re weighing everything at once. Weighing each option against what matters to you makes the choice clearer, and yours.',
       steps: [
-        'Find ten roles worth applying for. Cross off any that break your must-haves from week 1, then pick your best five and note the closing date for each.',
-        'For the first two, write a short cover letter, half a page at most: why this role, one example of relevant results, and why this organisation. Put two application slots a week in your calendar.',
-        'Send your five applications.',
-        'Follow up on any older ones with a short, polite email a week after the closing date. Reach out to two people at organisations you’d like to work for, and ask for a 15-minute conversation about their work, not for a job.'
+        'Put your direction and your two other options side by side. Score each one out of 5 against your top five values and your must-haves from week 1.',
+        'For the top option, write the worst realistic outcome and what you’d do if it happened. For the bottom option, write what you’d miss.',
+        'Notice the option you keep hoping scores well. That’s information too.',
+        'Choose one to go with for the next three months. It doesn’t have to be forever, just your best bet for now.'
       ],
-      withNewPage: 'The cover letter writer drafts a tailored letter from the job ad and your background, and your planner holds the application slots and tracks what needs a follow-up.'
+      withNewPage: 'Pip’s Clarity compass focus takes you through a hard decision one question at a time, and never tells you what to choose.'
     },
     {
-      title: 'Prepare to say yes',
-      why: 'The best preparation is practising out loud, with real examples, and knowing in advance what a yes looks like.',
+      title: 'Plan the move and take the first step',
+      why: 'A decision only becomes real when the first step is in your calendar. Small, dated steps beat a big plan you never start.',
       steps: [
-        'Practise your answers to these five questions out loud, using a real example for each (the situation, what you did, the result): Tell me about yourself. Why this role? Tell me about a time you handled a difficult situation. Tell me about a time you learned something fast. What questions do you have for us?',
-        'Decide what would make an offer a yes. Reread your must-haves and your top five values from week 1, and write the three things an offer would need to have, and one thing that would make you say no.',
-        'Do your weekly review: what’s moving, what’s stuck, and what’s next?',
-        'Retake the quiz.'
+        'Break the move into three to five milestones: skills or study, people to meet, money and timing, and the move itself.',
+        'Put your first three steps in your calendar with dates, each small enough to start this week.',
+        'Decide what you’ll do if it stalls: who you’ll talk to, and the smallest step you’ll take to get going again.',
+        'Do your weekly review: what’s moving, what’s stuck, and what’s next? Then retake the quiz.'
       ],
-      withNewPage: 'Pip runs mock interviews, and the 1:1 session with your coach is often used for interview preparation.'
+      withNewPage: 'The Compass ends with a plan and first steps in your planner, the Career Direction Report puts it all on one page, and the 1:1 session with your coach is a good place to test your plan.'
     }
   ]
 }
