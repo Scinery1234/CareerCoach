@@ -58,14 +58,14 @@
         <button class="btn btn-primary" type="submit">Give access</button>
         <p id="g-status" role="status"></p>
       </form>
-      <p class="soft" id="enc-warn" role="alert" hidden><b>Private storage isn’t set up.</b> Add <code>NEWPAGE_MEMORY_KEY</code> in Vercel (see the setup notes) and redeploy. Until then Sky can’t keep notes, members can’t save their answers or share anything with you, and resumes are stored as plain text.</p>
+      <p class="soft" id="enc-warn" role="alert" hidden><b>Private storage isn’t set up.</b> Add <code>NEWPAGE_MEMORY_KEY</code> in Vercel (see the setup notes) and redeploy. Until then Pip can’t keep notes, members can’t save their answers or share anything with you, and resumes are stored as plain text.</p>
       <div class="card" id="brief-view" hidden></div>
       <div class="card"><span class="label">Everyone with access</span><div id="member-list"><p class="muted small">Loading…</p></div></div>
     </section>
 
     <section class="screen" id="demo" hidden>
       <h2>Demo and feedback</h2>
-      <p>Anyone with the link <b>/demo</b> can try AI Career Coach for 24 hours: Sky opens the conversation, gets to know them and saves notes they can see, and joining keeps it. Add an invite code below to make it invitation-only; remove all codes to open it again.</p>
+      <p>Anyone with the link <b>/demo</b> can try AI Career Coach for 24 hours: Pip opens the conversation, gets to know them and saves notes they can see, and joining keeps it. Add an invite code below to make it invitation-only; remove all codes to open it again.</p>
       <div class="card"><div id="demo-stats" class="small muted">Loading…</div>
         <div class="row" style="margin-top:8px"><input id="dc-code" type="text" placeholder="New invite code, e.g. FRIENDS" maxlength="40" style="min-height:44px;border:1.5px solid #C9D3E3;border-radius:10px;padding:6px 10px;font:inherit;font-size:15px"><input id="dc-max" type="number" min="1" placeholder="Max uses (optional)" style="min-height:44px;border:1.5px solid #C9D3E3;border-radius:10px;padding:6px 10px;font:inherit;font-size:15px;width:170px"><button class="btn btn-secondary" type="button" id="dc-add" style="min-height:44px;font-size:14px;padding:6px 12px">Add code</button></div>
         <div id="demo-codes"></div></div>

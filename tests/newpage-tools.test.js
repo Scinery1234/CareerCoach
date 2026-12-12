@@ -24,10 +24,10 @@ test('specialist coaches share the member context, memory and safety line', () =
     assert.ok(sys.includes(COACHES[id].prompt.slice(0, 40)), id)
     assert.ok(sys.includes('Wants a policy role.') && sys.includes('Call Jo'), id)
     assert.ok(sys.includes('Lifeline 13 11 14'), id)
-    assert.ok(sys.includes('You are Sky, the AI Coach') && sys.includes(`"${COACHES[id].name}" focus`) && !sys.includes('The member has chosen the "Career" focus'), id)
+    assert.ok(sys.includes('You are Pip, the AI Coach') && sys.includes(`"${COACHES[id].name}" focus`) && !sys.includes('The member has chosen the "Career" focus'), id)
   }
   const career = coachSystem({ member, tasks: [], memory: [], coach: 'career' })
-  assert.ok(career.includes('You are Sky, the AI Coach') && career.includes('never pretend to be the human coach'))
+  assert.ok(career.includes('You are Pip, the AI Coach') && career.includes('never pretend to be the human coach'))
 })
 
 test('the coach is told the Compass when there is one', () => {
@@ -342,7 +342,7 @@ test('a mix suggestion avoids the angles the browser says it used recently, and 
   assert.equal(new Set(pickLenses(11)).size, 11)
 })
 
-test('Sky sees the whole Compass, the step open beside the chat, and can add ideas', async () => {
+test('Pip sees the whole Compass, the step open beside the chat, and can add ideas', async () => {
   const { coachSystem } = await import('../lib/newpage-coach.js')
   const { COMPASS_STEP_NAMES, compassForSky, addCompassIdeas } = await import('../lib/newpage-tools.js')
   const { COMPASS_STEPS } = await import('../app/compass.js')
@@ -363,7 +363,7 @@ test('Sky sees the whole Compass, the step open beside the chat, and can add ide
   assert.deepEqual(addCompassIdeas(c, ['New']), [], 'the list stops at 30')
 })
 
-test('on the Strengths step Sky asks one question at a time and can add to the three lists', async () => {
+test('on the Strengths step Pip asks one question at a time and can add to the three lists', async () => {
   const { coachSystem } = await import('../lib/newpage-coach.js')
   const { addCompassStrengths, STRENGTH_QUESTIONS } = await import('../lib/newpage-tools.js')
   const compass = cleanCompass({ v: 3, step: 4, strengths: { know: ['Dogs'], do: [], love: [] } })
@@ -388,7 +388,7 @@ test('every focus asks one question at a time, keeps it short, and checks what i
   assert.match(CONVERSATION_RULES.join(' '), /Is that still the case\?/)
 })
 
-test('where to start today: each feeling maps to a real focus, a step sized to the time, and a message for Sky', async () => {
+test('where to start today: each feeling maps to a real focus, a step sized to the time, and a message for Pip', async () => {
   const { FEELINGS, TIMES, suggestStart } = await import('../app/triage.js')
   for (const f of FEELINGS) {
     assert.ok(COACH_IDS.includes(f.coach), f.id)

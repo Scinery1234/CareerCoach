@@ -1,5 +1,5 @@
-// "Meet Sky": a panel that slides in from the right (up from the bottom on a
-// phone) explaining Sky, the AI Coach, and its ten focus areas. It is also the
+// "Meet Pip": a panel that slides in from the right (up from the bottom on a
+// phone) explaining Pip, the AI Coach, and its ten focus areas. It is also the
 // focus picker, so the chat itself stays uncluttered. Opens on its own the
 // first time someone visits the Coach tab.
 import { h } from './ui.js'
@@ -36,17 +36,17 @@ export function openSky(ctx) {
     h('button', { class: c.id === current ? 'btn btn-secondary' : 'btn btn-primary', type: 'button', onclick: () => { close(); ctx.setFocus(c.id) } }, c.id === current ? 'Keep this focus' : `Talk about ${c.name.toLowerCase()}`))
   const panel = h('div', { class: 'drawer', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sky-title' },
     h('div', { class: 'drawer-head' },
-      h('div', {}, h('span', { class: 'note' }, 'your AI Coach'), h('h2', { id: 'sky-title' }, 'Meet Sky')),
+      h('div', {}, h('span', { class: 'note' }, 'your AI Coach'), h('h2', { id: 'sky-title' }, 'Meet Pip')),
       h('button', { class: 'x', type: 'button', 'aria-label': 'Close', id: 'sky-close', onclick: close }, '×')),
     h('div', { class: 'drawer-body' },
-      h('p', {}, 'Sky is an AI coach. Pick a focus below for the kind of conversation you need. Sky keeps one memory and one task list across all of them, so you never have to repeat yourself.'),
+      h('p', {}, 'Pip is an AI coach. Pick a focus below for the kind of conversation you need. Pip keeps one memory and one task list across all of them, so you never have to repeat yourself.'),
       !ctx.S.me.member.privacy && h('div', { class: 'tool-callout' },
-        h('div', {}, h('b', {}, 'Set up Sky (2 minutes)'), h('p', { class: 'small' }, 'Choose what a human coach could see, add your resume and tell Sky about you. Sky keeps notes as you chat, so you never repeat yourself.')),
-        h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { close(); ctx.go('tools', 'context') } }, 'Set up Sky')),
+        h('div', {}, h('b', {}, 'Set up Pip (2 minutes)'), h('p', { class: 'small' }, 'Choose what a human coach could see, add your resume and tell Pip about you. Pip keeps notes as you chat, so you never repeat yourself.')),
+        h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { close(); ctx.go('tools', 'context') } }, 'Set up Pip')),
       h('ul', { class: 'sky-facts' },
-        h('li', {}, 'Sky is an AI. It isn’t a human coach, and it doesn’t replace one. You can book a session with a person under Tools whenever you want one.'),
+        h('li', {}, 'Pip is an AI. It isn’t a human coach, and it doesn’t replace one. You can book a session with a person under Tools whenever you want one.'),
         h('li', {}, 'It’s coaching, not therapy. If things get heavy, a helpline near you is at findahelpline.com, any time.'),
-        h('li', {}, 'Sky keeps notes as you chat, without asking. You can see, edit and delete them in Your context, and you choose what a human coach can see.')),
+        h('li', {}, 'Pip keeps notes as you chat, without asking. You can see, edit and delete them in Your context, and you choose what a human coach can see.')),
       h('ul', { class: 'focus-list' }, coaches.map(focusCard))))
   back = back || document.body
   const opener = back

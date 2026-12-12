@@ -155,7 +155,7 @@ test('the Monday-morning count is zero even with applications on Sunday night', 
   assert.equal(p.lastWeek, 1)
 })
 
-test('one line for Sky, facts only, and nothing when there is nothing', () => {
+test('one line for Pip, facts only, and nothing when there is nothing', () => {
   assert.equal(pipelineLine(pipelineSummary([], { now })), '')
   const line = pipelineLine(pipelineSummary(apps, { now, target: 3 }))
   assert.match(line, /2 applications this week \(their target is 3\)/)

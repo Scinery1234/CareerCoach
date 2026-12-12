@@ -5,7 +5,7 @@ let token = null
 try { token = sessionStorage.getItem('np_admin_token') } catch {}
 
 const QNAME = { launch: 'Launch', unstick: 'Unstick', explore: 'Explore', recharge: 'Recharge' }
-const TABS = [['launch', 'Launch'], ['unstick', 'Unstick'], ['explore', 'Explore'], ['recharge', 'Recharge'], ['library', 'Library'], ['plan', 'Emails'], ['sky', 'Sky']]
+const TABS = [['launch', 'Launch'], ['unstick', 'Unstick'], ['explore', 'Explore'], ['recharge', 'Recharge'], ['library', 'Library'], ['plan', 'Emails'], ['sky', 'Pip']]
 const S = { items: [], tab: 'launch', q: '' }
 
 const el = (tag, text, attrs = {}, ...kids) => {
@@ -99,7 +99,7 @@ function render() {
   if (!items.length) { list.append(el('p', q ? 'Nothing matches that search.' : 'Nothing here.', { class: 'muted' })); return }
 
   if (S.tab === 'sky') {
-    list.append(el('div', null, { class: 'ce-group' }, el('h3', 'How Sky coaches'), el('p', 'Sky reads the short version on every message, and checks itself against the full principles every 10 messages (and against the week’s objective and the member’s own goals every 5). Changes apply to the next message anyone sends.', { class: 'small muted' }), el('div', null, { class: 'ce-sub' }, items.map(card))))
+    list.append(el('div', null, { class: 'ce-group' }, el('h3', 'How Pip coaches'), el('p', 'Pip reads the short version on every message, and checks itself against the full principles every 10 messages (and against the week’s objective and the member’s own goals every 5). Changes apply to the next message anyone sends.', { class: 'small muted' }), el('div', null, { class: 'ce-sub' }, items.map(card))))
     return
   }
   if (S.tab === 'library') {

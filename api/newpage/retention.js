@@ -9,7 +9,7 @@ import { cronAuthorised } from '../../lib/security.js'
 
 const BASE = () => process.env.NEXT_PUBLIC_URL || 'https://aicareercoach.net'
 
-// Daily cron (vercel.json). Looks after Sky's memory once a membership ends:
+// Daily cron (vercel.json). Looks after Pip's memory once a membership ends:
 // reminders at day 7 and 14, the Trash at day 30, and permanent deletion 12 months later.
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end()

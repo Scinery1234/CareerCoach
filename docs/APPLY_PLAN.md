@@ -1,15 +1,15 @@
 # Apply: plan in four phases
 
-What this adds to AI Career Coach: an application log that Sky can see and offer to coach on, early alerts for new Seek and Indeed jobs that fit, and a browser extension that carries the tailored resume and cover letter into Seek Quick Apply and Indeed Apply with the member clicking Submit.
+What this adds to AI Career Coach: an application log that Pip can see and offer to coach on, early alerts for new Seek and Indeed jobs that fit, and a browser extension that carries the tailored resume and cover letter into Seek Quick Apply and Indeed Apply with the member clicking Submit.
 
-The product already has the hard parts: the resume agent (`api/_py/resume_agent`), the tailor step (`lib/newpage-tailor.js`, `resume_tailor` in `api/newpage/app.js`), the two-pass cover letter writer (`lib/newpage-cover.js`) and Sky with memory and tools (`lib/newpage-coach.js`). Every phase below builds on those patterns and nothing here changes how they write.
+The product already has the hard parts: the resume agent (`api/_py/resume_agent`), the tailor step (`lib/newpage-tailor.js`, `resume_tailor` in `api/newpage/app.js`), the two-pass cover letter writer (`lib/newpage-cover.js`) and Pip with memory and tools (`lib/newpage-coach.js`). Every phase below builds on those patterns and nothing here changes how they write.
 
 Principles that hold through all four phases:
 
 - Nothing is submitted to an employer by software. A person clicks Apply or Submit every time.
 - Indeed and LinkedIn get autofill only, ever. Seek gets pre-fill with the member on the page. No unattended mode on any board.
 - The server never fetches a Seek, Indeed, Jora or LinkedIn page. Discovery is the licensed Adzuna feed plus what the member sees in their own browser.
-- Fewer, better applications. Sky coaches toward fit and follow-through, not volume. It offers the help; the member decides.
+- Fewer, better applications. Pip coaches toward fit and follow-through, not volume. It offers the help; the member decides.
 - Member data stays under the member's key where it is personal (same as the resume and "about you" today).
 
 ---
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS newpage_applications (
   company text,
   board text CHECK (board IN ('seek','indeed','linkedin','jora','employer','other')),
   url text,                            -- the ad, if there is one
-  job_description text,                -- the ad text (so Sky and the fit score can read it later)
+  job_description text,                -- the ad text (so Pip and the fit score can read it later)
   resume_doc_id uuid REFERENCES newpage_docs(id) ON DELETE SET NULL,
   cover_doc_id uuid REFERENCES newpage_docs(id) ON DELETE SET NULL,
   fit jsonb,                           -- {score, strong, partial, missing} copied from the tailor match table
@@ -69,9 +69,9 @@ New actions, same shape as the task actions:
 - **New tool screen** `apply` under "Get hired" in `TOOL_GROUPS` (`app/app.js`): "Applications". A list grouped by status with one-tap status changes (Viewed, Interview, Rejected, No reply), a manual "Add one I applied for elsewhere" form, and the weekly target setting.
 - **Today tab** (`toolsToday` in `app/app.js`): a Pipeline card. "2 of 3 this week. 1 interview coming up. 4 waiting to hear." Links to the Applications tool.
 
-### Sky
+### Pip
 
-Minimal in Phase 1: `coachSystem` gets one line when `pipeline` exists: applications this week against target and the open count, so Sky can refer to it. Full coaching behaviour is Phase 2.
+Minimal in Phase 1: `coachSystem` gets one line when `pipeline` exists: applications this week against target and the open count, so Pip can refer to it. Full coaching behaviour is Phase 2.
 
 ### Tests
 
@@ -80,13 +80,13 @@ Minimal in Phase 1: `coachSystem` gets one line when `pipeline` exists: applicat
 
 ### Done when
 
-A member tailors a resume, writes the letter, marks it applied, sees it on Today, and a week later marks it "Interview". Sky mentions it unprompted.
+A member tailors a resume, writes the letter, marks it applied, sees it on Today, and a week later marks it "Interview". Pip mentions it unprompted.
 
 ---
 
-## Phase 2: Sky offers help with applying (about 1 week)
+## Phase 2: Pip offers help with applying (about 1 week)
 
-**Goal.** Sky notices when a member is at the applying stage, offers to help with it, and coaches them through it if they say yes. Members rarely know Sky can do this, so Sky brings it up. A no is respected, and Sky may return to it later when the pipeline shows something worth naming. The help itself is person-centred in the Action focus style, never a scorecard.
+**Goal.** Pip notices when a member is at the applying stage, offers to help with it, and coaches them through it if they say yes. Members rarely know Pip can do this, so Pip brings it up. A no is respected, and Pip may return to it later when the pipeline shows something worth naming. The help itself is person-centred in the Action focus style, never a scorecard.
 
 ### Stage detection (code, not the model)
 
@@ -104,7 +104,7 @@ The stage and a short pipeline line (this week's count, target if set, open coun
 
 ### The offer
 
-Sky's prompt, Career focus and the other general focuses, gains:
+Pip's prompt, Career focus and the other general focuses, gains:
 
 - When the stage is `ready`, `applying`, `stalled` or `waiting` and you have not yet offered, bring it up once, briefly, in your own voice, and ask whether they would like help with the applying side: finding the right ads, getting a tailored resume and letter out the door, or keeping going when it is hard. Tell them in one sentence what you can do (see their applications, help them log and track, talk through what gets in the way, set a weekly rhythm if they want one). Then follow their answer.
 - If they say no, let it go. Save that with `save_memory` ("Does not want help with applying for now, said on <date>").
@@ -115,32 +115,32 @@ Whether an offer has been made, and the answer, lives in memory (the existing en
 
 ### Discoverability outside the chat
 
-- A one-time card on Today when the stage first becomes `ready`: "Sky can help with applying. Track what you send, see what comes back, and talk it through." Buttons: Talk to Sky, Not now.
+- A one-time card on Today when the stage first becomes `ready`: "Pip can help with applying. Track what you send, see what comes back, and talk it through." Buttons: Talk to Pip, Not now.
 - The Applying focus appears in the focus list with the others, so it can be found without being offered.
-- The "Did you apply?" card at the end of the tailor and cover flows (Phase 1) has a line: "Logged applications show up for Sky, so you can talk them through."
+- The "Did you apply?" card at the end of the tailor and cover flows (Phase 1) has a line: "Logged applications show up for Pip, so you can talk them through."
 
 ### The Applying focus
 
 A new entry in `COACHES` (`lib/newpage-coaches.js`), next to Action and in the same register:
 
 - **name** Applying. **blurb** "Getting applications out, and keeping going." **when** "You have the resume and the ad and still haven't pressed Apply, you've gone quiet after a rejection, or you want a rhythm." **how** "Looks at your applications with you, asks what's getting in the way, and helps you find your own next step."
-- **prompt**, modelled on Action: person-centred, grounded in self-determination theory, ACT and solution-focused coaching. Avoid advice; listen, reflect, ask one question. The pipeline is shared ground: Sky may name what it shows in one plain sentence and ask how that sits with them. The work is the resistance: fear of rejection, imposter feelings about a stretch role, perfectionism on the letter, avoidance after a bad interview, and the practical side of a weekly rhythm when the member wants one. When they find their own next step, offer to add it to the list. If nothing is being viewed after eight or ten applications, Sky may say so and wonder aloud with them whether the targeting, the Seek Profile or the base resume is the thing to look at, rather than more applications.
+- **prompt**, modelled on Action: person-centred, grounded in self-determination theory, ACT and solution-focused coaching. Avoid advice; listen, reflect, ask one question. The pipeline is shared ground: Pip may name what it shows in one plain sentence and ask how that sits with them. The work is the resistance: fear of rejection, imposter feelings about a stretch role, perfectionism on the letter, avoidance after a bad interview, and the practical side of a weekly rhythm when the member wants one. When they find their own next step, offer to add it to the list. If nothing is being viewed after eight or ten applications, Pip may say so and wonder aloud with them whether the targeting, the Seek Profile or the base resume is the thing to look at, rather than more applications.
 - **Pattern lines**, computed in code and available in every focus (they are also re-offer triggers): silence for N days after a rejection, the same "missing" requirement across several tailor match tables, saved jobs never moved to applied, several alerts dismissed for the same reason, many applications and nothing viewed.
 - **Tools**: `log_application` and `update_application` (after the member says it happened), `set_weekly_target` (after they choose one). Added to `COACH_TOOLS` and run through `tools.run` in the `coach` action. Available in every focus.
 
 ### Check-in email
 
-Offered by Sky in the Applying focus when the member wants something to keep them going, and a switch in the Applications tool. Off until chosen. One line from Sky in the Applying voice from the pipeline line, a button to continue the conversation. New cron `api/newpage/applycheck.js`, Sundays around 5pm Sydney.
+Offered by Pip in the Applying focus when the member wants something to keep them going, and a switch in the Applications tool. Off until chosen. One line from Pip in the Applying voice from the pipeline line, a button to continue the conversation. New cron `api/newpage/applycheck.js`, Sundays around 5pm Sydney.
 
 ### Tests
 
 - `tests/newpage-apply.test.js`: `applyStage` for each stage with fixture data; pipeline line; pattern detectors.
 - `tests/newpage-coach.test.js`: the offer rules are in the general prompts; the Applying focus carries the never-propose-a-target-unasked rule; tools present.
-- Persona eval (the script on `claude/keen-sagan-rh269f`): (a) `ready` member talking about something else, Sky offers once and follows their answer; (b) member who said no last week, now `stalled`, Sky names what changed and asks once; (c) `applying` member who accepts, Sky reflects the pipeline once and asks one question.
+- Persona eval (the script on `claude/keen-sagan-rh269f`): (a) `ready` member talking about something else, Pip offers once and follows their answer; (b) member who said no last week, now `stalled`, Pip names what changed and asks once; (c) `applying` member who accepts, Pip reflects the pipeline once and asks one question.
 
 ### Done when
 
-A member who has just approved a resume hears from Sky, once, that it can help with applying. If they decline, the next conversation is about whatever they bring. If they later go quiet after a rejection, Sky mentions it once more and asks. If they accept at any point, they leave the conversation with their own next step on the list.
+A member who has just approved a resume hears from Pip, once, that it can help with applying. If they decline, the next conversation is about whatever they bring. If they later go quiet after a rejection, Pip mentions it once more and asks. If they accept at any point, they leave the conversation with their own next step on the list.
 
 ## Phase 3: early alerts (about 2 weeks)
 
@@ -191,7 +191,7 @@ Adzuna gives a snippet, not the full ad. Scoring uses the snippet. When the memb
 
 - **Today**: an Alerts card above the Pipeline card. "3 new fits since yesterday." Each row: title, company, board, posted-ago, fit verdict in one line. Buttons: Open (the listing in a new tab, state `opened`), Tailor (jumps to the Resume writer in tailor mode with role and company filled and a prompt to paste the ad; state stays `opened` until logged), Dismiss with a one-tap reason.
 - **Applications tool** gains a "Search preferences" section: roles, locations, salary floor, hours, fit floor, alert emails on or off.
-- Dismiss reasons feed `pipelineLines` in Phase 2 so Sky can say "you dismissed five for pay this week; is the floor right?"
+- Dismiss reasons feed `pipelineLines` in Phase 2 so Pip can say "you dismissed five for pay this week; is the floor right?"
 
 ### Email
 
@@ -254,7 +254,7 @@ Seek Quick Apply is a signed-in, mostly pre-filled flow: choose resume, choose o
 2. On the Quick Apply steps, when the member picks "Upload" for the resume or cover letter, offers the chosen tailored `.docx` from `ext_docx` through a file input injection (user gesture required; the panel button triggers it). Where Seek offers "write a cover letter", it pastes the cover text instead.
 3. On employer questions, fills from standard answers by label match, drafts the rest via `ext_answers` (the cover letter writer's evidence and the member's resume as context, in the member's voice, hard rule: no claim not in the resume), and marks each drafted answer for the member to read.
 4. On the review step, the panel says "Everything is filled. Check it and press Submit." The adapter never clicks Submit.
-5. On the confirmation page, `ext_log` creates the application (`source: 'extension'`, board `seek`, status `applied`, with doc ids) and the panel shows "Logged. Sky will see it."
+5. On the confirmation page, `ext_log` creates the application (`source: 'extension'`, board `seek`, status `applied`, with doc ids) and the panel shows "Logged. Pip will see it."
 6. "Apply with SEEK" link-outs to an employer ATS: the panel keeps the documents available for drag-and-drop and standard answers for copy. Generic ATS adapters are out of scope for this phase.
 
 ### Indeed adapter
@@ -289,14 +289,14 @@ Compact and calm, in the app's visual language (`BRAND.md`): fit verdict in two 
 
 ### Done when
 
-A member on a Seek job page sees the fit verdict, picks their tailored resume and letter, has every employer question filled or drafted, reads them, presses Submit, and finds the application logged in the app with Sky aware of it, without having typed anything twice.
+A member on a Seek job page sees the fit verdict, picks their tailored resume and letter, has every employer question filled or drafted, reads them, presses Submit, and finds the application logged in the app with Pip aware of it, without having typed anything twice.
 
 ---
 
 ## Order and dependencies
 
 ```
-Phase 1 (log)  ──►  Phase 2 (Sky offers)  ──►  Phase 3 (alerts)  ──►  Phase 4 (extension)
+Phase 1 (log)  ──►  Phase 2 (Pip offers)  ──►  Phase 3 (alerts)  ──►  Phase 4 (extension)
                           ▲                     │
                           └── dismiss reasons ──┘
 ```
@@ -359,13 +359,13 @@ Written before the code, from reading the branch. Each item is a failure that is
 | **Pipeline card shows stale counts after logging.** The app re-renders from `me` after an action; the tailor flow calls `resume_save` and the card is a separate call. | `apply_add` returns the fresh `pipeline`; the client patches `S.me.pipeline` before re-render. | Client-side: a small test of the state patch in `tests/` using the pure `pipelineSummary` on the returned list. |
 | **A deleted document leaves a dangling link.** `resume_doc_id` has `ON DELETE SET NULL`, but the UI tries to open it. | UI shows "Document removed" when the id is null; the row survives. | Render test of the row with `resume_doc_id: null`. |
 
-## Phase 2: Sky offers help
+## Phase 2: Pip offers help
 
 | Likely bug | Decision | Test |
 |---|---|---|
-| **Sky offers every conversation.** The model cannot remember an offer across sessions unless told. | The offer state lives in memory as a structured note (`apply_offer: declined 2026-11-09`) written by code in the `coach` action when Sky calls `save_memory` with the apply tag, and read by `applyStage` to set `offered` and `declinedAt`. The prompt gets "You offered on <date>, they said <answer>" as a fact, not a hope. | `coachSystem` test: with `offered: true` the prompt carries the "do not offer again unless" rule; without it, the offer rule. |
+| **Pip offers every conversation.** The model cannot remember an offer across sessions unless told. | The offer state lives in memory as a structured note (`apply_offer: declined 2026-11-09`) written by code in the `coach` action when Pip calls `save_memory` with the apply tag, and read by `applyStage` to set `offered` and `declinedAt`. The prompt gets "You offered on <date>, they said <answer>" as a fact, not a hope. | `coachSystem` test: with `offered: true` the prompt carries the "do not offer again unless" rule; without it, the offer rule. |
 | **Re-offer loops.** Each stall re-triggers. | At most one re-offer per 14 days and only on a change of stage or a new pattern that was not present at the last offer; patterns carry a stable key and the last offer stores which keys it saw. | `shouldReoffer(state, now)` unit tests: same pattern twice does not re-offer; new pattern does; 13 days does not, 15 does. |
-| **Sky logs an application the member did not make.** "I'm going to apply tomorrow" read as applied. | Tool description: only after they say it has happened; `log_application` requires `applied_at` and the handler rejects a future date. The reply shows "Logged: X at Y" so a wrong log is visible and undoable. | Persona eval (c) checks Sky asks "did you send it?" before logging; handler rejects future dates. |
+| **Pip logs an application the member did not make.** "I'm going to apply tomorrow" read as applied. | Tool description: only after they say it has happened; `log_application` requires `applied_at` and the handler rejects a future date. The reply shows "Logged: X at Y" so a wrong log is visible and undoable. | Persona eval (c) checks Pip asks "did you send it?" before logging; handler rejects future dates. |
 | **Memory duplicates.** `isDuplicateNote` exists for free-text notes; structured offer notes need the same. | Offer notes replace by key, not append. | Memory store test. |
 | **Pattern detectors fire on thin data.** One rejection and one quiet day is not a pattern. | Minimums in code: rejection then ≥ 7 days silence; ≥ 3 tailor tables sharing a missing requirement; ≥ 3 dismissals for one reason in 14 days; ≥ 8 applied and 0 viewed. | Fixture pipelines just under and just over each threshold. |
 | **Prompt length.** Pipeline lines plus patterns plus memory plus the resume can push the system prompt past what is sensible. | `pipelineLines` capped at 600 characters, patterns at 3, oldest dropped. | Length assertion with a large fixture. |
@@ -413,7 +413,7 @@ Written before the code, from reading the branch. Each item is a failure that is
 - **Fake Anthropic** for `askJson` and `runCoach`: an environment switch that routes `callApi` to a local stub returning canned JSON per schema, as the Python tests already do with `FakeClaude`.
 - **Fixtures**: a recorded Adzuna response (Phase 3); saved Seek job, Quick Apply steps and confirmation pages, saved Indeed Apply modal and results pages (Phase 4), refreshed on a schedule.
 - **Playwright** for the extension against fixture pages served locally, trace off by default.
-- **Persona evals** for Sky, extending the live persona script on `claude/keen-sagan-rh269f`, run manually before each release of Phase 2 and recorded in `tests/reports/`.
+- **Persona evals** for Pip, extending the live persona script on `claude/keen-sagan-rh269f`, run manually before each release of Phase 2 and recorded in `tests/reports/`.
 - **CI**: `npm test` and the Python tests already exist; add `extension/tests` to the Node run and a fixture-staleness check that fails if a Seek or Indeed fixture is older than 60 days.
 
 ## Release checklists

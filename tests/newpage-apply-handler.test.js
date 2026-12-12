@@ -101,7 +101,7 @@ test('me() carries the pipeline summary, not the full list', async () => {
   assert.ok(!('applications' in r.body), 'the full list is fetched on demand')
 })
 
-test('Sky’s prompt gets one line about applications and where they live', () => {
+test('Pip’s prompt gets one line about applications and where they live', () => {
   const sys = coachSystem({ member: ME, tasks: [], memory: [], pipeline: { total: 1, thisWeek: 1, lastWeek: 0, open: 1, waiting: 0, interviews: 1, byStatus: { interview: 1 }, last30: { viewed: 0, interview: 1, rejected: 0, offer: 0 } } })
   assert.match(sys, /Their applications \(logged in the app\): 1 application this week/)
   assert.match(sys, /Tools, Applications/)
@@ -128,7 +128,7 @@ test('delete removes an entry, and the pipeline goes with it', async () => {
 })
 
 // ── Phase 2 ──
-test('me() says where they are and whether Sky should offer; the Today card’s answers are kept', async () => {
+test('me() says where they are and whether Pip should offer; the Today card’s answers are kept', async () => {
   await act({ action: 'apply_add', title: 'Cook', company: 'Cafe' })
   let r = await act({ action: 'me' })
   assert.equal(r.body.apply.stage, 'applying')
@@ -150,7 +150,7 @@ test('me() says where they are and whether Sky should offer; the Today card’s 
   assert.equal(r.body.apply.emails, true)
 })
 
-test('Sky’s tools log, update, set the target and record the offer', async () => {
+test('Pip’s tools log, update, set the target and record the offer', async () => {
   // Drive the coach action's tool runner directly, the way runCoach would, with the model stubbed.
   const { runCoach } = await import('../lib/newpage-coach.js')
   assert.equal(typeof runCoach, 'function')

@@ -91,7 +91,7 @@ test('titles, stored shape and the match summary', () => {
   assert.equal(matchSummary([]).thin, false)
 })
 
-test('Sky is told about recent tailoring and the tailor-or-rebuild rule', () => {
+test('Pip is told about recent tailoring and the tailor-or-rebuild rule', () => {
   const docs = [
     { kind: 'resume', content: { tailored: { role: 'Ops Lead', company: 'Acme', match: [{ status: 'missing' }, { status: 'missing' }, { status: 'strong' }] } } },
     { kind: 'resume', content: { tailored: { role: 'Coordinator', company: '', match: [{ status: 'strong' }] } } },

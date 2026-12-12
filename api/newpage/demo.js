@@ -56,7 +56,7 @@ export default async function handler(req, res) {
   if (b.action === 'info') return res.json({ needsCode, available, caps: DEMO.caps, hours: DEMO.hours })
 
   if (b.action === 'start') {
-    if (!available) return res.status(503).json({ error: 'The demo is being set up and Sky isn’t switched on yet. Please check back soon.', code: 'unavailable' })
+    if (!available) return res.status(503).json({ error: 'The demo is being set up and Pip isn’t switched on yet. Please check back soon.', code: 'unavailable' })
     if (!rateLimit(req, res, { max: 5, windowMs: 60 * 60 * 1000, key: 'np-demo-start' })) return
     let code = null
     if (needsCode) {
@@ -67,7 +67,7 @@ export default async function handler(req, res) {
       await supabase.from('newpage_demo_codes').update({ uses: row.uses + 1 }).eq('code', code)
     }
     try {
-      // Sky's opening message is encrypted like a real member's, when encryption is on.
+      // Pip's opening message is encrypted like a real member's, when encryption is on.
       const made = await createDemoMember({ code, seal: null })
       const { data: m } = await supabase.from('newpage_members').select('*').eq('id', made.id).maybeSingle()
       const vault = m ? await openVault(m, { create: true }) : null

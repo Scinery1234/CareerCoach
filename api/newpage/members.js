@@ -18,7 +18,7 @@ const ID_RE = /^[0-9a-f-]{36}$/i
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 
-// What your coach may see of a member's chats and what Sky has learned, decided by the
+// What your coach may see of a member's chats and what Pip has learned, decided by the
 // member's own privacy choice. Reading it is logged where the member can see it.
 async function memberPrivacyView(row) {
   const level = row.privacy || null
@@ -50,7 +50,7 @@ async function memberPrivacyView(row) {
       resume: (openJson(v, 'tool:profile', profile.data?.data)?.text || '').slice(0, 12000)
     }
   }
-  const what = out.chats ? 'chats and what Sky has learned' : out.shares.length ? 'what you shared' : null
+  const what = out.chats ? 'chats and what Pip has learned' : out.shares.length ? 'what you shared' : null
   if (what) {
     // One line in the member's log per ten minutes, however often the panel is refreshed.
     const { data: last } = await supabase.from('newpage_access_log').select('what, created_at').eq('member_id', row.id).order('created_at', { ascending: false }).limit(1)

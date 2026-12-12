@@ -39,7 +39,7 @@ test('one note to the member who asked; off, demo and paused members hear nothin
   assert.equal(sent[0].to, 'on@example.com')
   assert.equal(sent[0].subject, 'Your week in applications')
   assert.match(sent[0].html, /Hi On\. 1 of 2 this week\./)
-  assert.match(sent[0].html, /Talk to Sky about this week/)
+  assert.match(sent[0].html, /Talk to Pip about this week/)
   assert.match(sent[0].html, /Turn it off any time under Tools, Applications/)
   globalThis.fetch = origFetch
 })

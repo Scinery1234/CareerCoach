@@ -305,8 +305,8 @@ CREATE TABLE IF NOT EXISTS newpage_content (
 );
 ALTER TABLE newpage_content ENABLE ROW LEVEL SECURITY;
 
--- ── Sky's memory: privacy, encryption, retention ──
--- Chats, notes Sky keeps, resume, "about me" answers, private notes and shares are
+-- ── Pip's memory: privacy, encryption, retention ──
+-- Chats, notes Pip keeps, resume, "about me" answers, private notes and shares are
 -- stored encrypted (see lib/newpage-crypto.js). data_key is each member's own key,
 -- itself encrypted with a master key that lives in Vercel, never here. Deleting it
 -- makes that member's encrypted data permanently unreadable.
@@ -314,7 +314,7 @@ ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS data_key text;
 ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS privacy text;           -- null until they choose
 ALTER TABLE newpage_members DROP CONSTRAINT IF EXISTS newpage_members_privacy_check;
 ALTER TABLE newpage_members ADD CONSTRAINT newpage_members_privacy_check CHECK (privacy IS NULL OR privacy IN ('private','share','all'));
-ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS learn boolean DEFAULT true;  -- lets Sky keep notes between chats
+ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS learn boolean DEFAULT true;  -- lets Pip keep notes between chats
 ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS access_ended_at timestamptz;  -- when membership ceased
 ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS memory_state text DEFAULT 'active';
 ALTER TABLE newpage_members DROP CONSTRAINT IF EXISTS newpage_members_memory_state_check;
@@ -387,7 +387,7 @@ CREATE TABLE IF NOT EXISTS newpage_demo_codes (
 );
 ALTER TABLE newpage_demo_codes ENABLE ROW LEVEL SECURITY;
 
--- ── Sky and the tools: the $25-a-month membership ──
+-- ── Pip and the tools: the $25-a-month membership ──
 ALTER TABLE newpage_members DROP CONSTRAINT IF EXISTS newpage_members_source_check;
 ALTER TABLE newpage_members ADD CONSTRAINT newpage_members_source_check CHECK (source IN ('purchase','scholarship','manual','demo','tools'));
 ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS stripe_customer_id text;
@@ -396,7 +396,7 @@ ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS cancel_at timestamptz;   --
 ALTER TABLE newpage_payments DROP CONSTRAINT IF EXISTS newpage_payments_kind_check;
 ALTER TABLE newpage_payments ADD CONSTRAINT newpage_payments_kind_check CHECK (kind IN ('join','renew','hours','tools','tools_month'));
 
--- Monthly use of Sky, the resume writer and the cover letter writer (fair-use limits for tools members).
+-- Monthly use of Pip, the resume writer and the cover letter writer (fair-use limits for tools members).
 CREATE TABLE IF NOT EXISTS newpage_usage (
   member_id uuid REFERENCES newpage_members(id) ON DELETE CASCADE,
   month text NOT NULL,          -- 'YYYY-MM', Sydney time

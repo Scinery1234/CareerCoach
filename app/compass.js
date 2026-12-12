@@ -45,14 +45,14 @@ function hook(ctx) {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })
 }
 
-// For Sky: send anything typed but not yet saved, so Sky sees the Compass as it is on screen.
+// For Pip: send anything typed but not yet saved, so Pip sees the Compass as it is on screen.
 export async function compassFlush(ctx) {
   if (dirty && T.C) await send(ctx, false)
 }
 // Where they are in the Compass, when it's on screen beside the chat.
 export const compassWhere = () => (T.C ? { compassStep: T.C.step } : null)
-// Sky added ideas: bring them in without touching anything else on screen. They come with
-// Sky's reply, so a save made while Sky was answering can't lose them.
+// Pip added ideas: bring them in without touching anything else on screen. They come with
+// Pip's reply, so a save made while Pip was answering can't lose them.
 export function compassMerge(ctx, ideas = [], strengths = {}) {
   if (!T.C) return
   const said = []
@@ -62,7 +62,7 @@ export function compassMerge(ctx, ideas = [], strengths = {}) {
   let s = 0
   for (const k of ['know', 'do', 'love']) for (const v of Array.isArray(strengths?.[k]) ? strengths[k] : []) if (!T.C.strengths[k].includes(v) && T.C.strengths[k].length < 20) { T.C.strengths[k].push(v); s++ }
   if (s) said.push(`${s} strength${s === 1 ? '' : 's'}`)
-  if (said.length) { T.notice = `Sky added ${said.join(' and ')} to your Compass.`; syncBoard(T.C); save(ctx); ctx.render() }
+  if (said.length) { T.notice = `Pip added ${said.join(' and ')} to your Compass.`; syncBoard(T.C); save(ctx); ctx.render() }
 }
 
 export async function compassStatus(ctx) {
@@ -209,7 +209,7 @@ export function compassScreen(ctx) {
     const G = C.strengths
     const cats = [['know', 'Things I know', 'Topics, places, cultures, industries, life experience', 'e.g. Gardening, NDIS'], ['do', 'Things I can do', 'Skills, practical or people-based', 'e.g. Fix bikes, write'], ['love', 'Things I care about', 'What makes your heart sing, or your blood boil', 'e.g. Live music, fairness'], ['other', 'Other things I bring (optional)', 'People you know, places you can access, things you own', 'e.g. A ute, a big network']]
     body.push(h('h3', {}, 'Your strengths'), h('p', { class: 'muted' }, 'Three groups: what you know, what you can do, and what you care about. At least three in each. More is better.'),
-      h('div', { class: 'tool-callout' }, h('div', {}, h('b', {}, 'Talk it through with Sky'), h('p', { class: 'small' }, 'Sky asks you one question at a time (what you’ve studied, taught yourself, been asked to help with, what you care about) and adds what you agree to straight into your lists.')),
+      h('div', { class: 'tool-callout' }, h('div', {}, h('b', {}, 'Talk it through with Pip'), h('p', { class: 'small' }, 'Pip asks you one question at a time (what you’ve studied, taught yourself, been asked to help with, what you care about) and adds what you agree to straight into your lists.')),
         h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => ctx.askCoach(null, 'Help me find my strengths for the Compass, one question at a time.', true) }, 'Ask me questions')),
       h('div', { class: 'mixgrid' }, cats.map(([k, label, hint, ph]) => h('div', { class: 'card' }, h('span', { class: 'label' }, label, k !== 'other' && h('small', {}, ` ${G[k].length}/3`)), h('p', { class: 'small muted' }, hint), tagList(G[k], rr), addRow(ctx, 'cp-s-' + k, ph, v => { if (G[k].length < 20 && !G[k].includes(v)) G[k].push(v); save(ctx) })))))
   } else if (step === 5) {
@@ -275,7 +275,7 @@ export function compassScreen(ctx) {
   const footer = h('div', { class: 'cp-footer' }, h('p', { class: 'small muted', id: 'cp-hint', 'aria-live': 'polite' }),
     h('div', { class: 'row' },
       (step > 0 || ordering) && h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { if (ordering) { T.phase = 'pick'; ctx.render(); window.scrollTo({ top: 0 }) } else go(step - 1) } }, 'Back'),
-      step === LAST && h('button', { class: 'btn btn-primary', type: 'button', onclick: () => ctx.go(ctx.S.me?.member?.demo ? 'coach' : 'today') }, ctx.S.me?.member?.demo ? 'Back to Sky' : 'Back to your dashboard'),
+      step === LAST && h('button', { class: 'btn btn-primary', type: 'button', onclick: () => ctx.go(ctx.S.me?.member?.demo ? 'coach' : 'today') }, ctx.S.me?.member?.demo ? 'Back to Pip' : 'Back to your dashboard'),
       step < LAST && h('button', { id: 'cp-next', class: 'btn btn-primary', type: 'button', onclick: () => { if (missing(C, step).length) { refreshFooter(true); return } if ((step === 0 || step === 1) && !ordering) { T.phase = 'rank'; ctx.render(); window.scrollTo({ top: 0 }); return } go(step + 1) } }, ordering || (step !== 0 && step !== 1) ? 'Next' : 'Next: put them in order')))
   function refreshFooter(force) {
     const m = missing(C, step)
@@ -432,5 +432,5 @@ function summary(ctx, C, go) {
     h('div', { class: 'row' },
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: e => copyText(text, e.currentTarget) }, 'Copy my Compass'),
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'my-compass.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) } }, 'Download as text')),
-    h('p', { class: 'small muted' }, 'Sky knows your direction and values. If you book a session with a human coach, bring this along.'))
+    h('p', { class: 'small muted' }, 'Pip knows your direction and values. If you book a session with a human coach, bring this along.'))
 }

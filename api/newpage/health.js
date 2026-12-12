@@ -41,7 +41,7 @@ export default async function handler(req, res) {
       if (u.error) return { ok: false, detail: `The usage table doesn't accept tailored resumes yet: ${u.error.message}. Run the "tailored resumes" SQL block in Supabase.` }
       return { detail: 'All AI Career Coach tables and columns are there, and a demo member can be created.' }
     }),
-    check('AI (Sky, writers, Compass)', async () => {
+    check('AI (Pip, writers, Compass)', async () => {
       if (!process.env.ANTHROPIC_API_KEY) return { ok: false, detail: 'ANTHROPIC_API_KEY is not set in Vercel.' }
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: COACH_MODEL(), max_tokens: 16, messages: [{ role: 'user', content: 'Say OK.' }] }) })
       if (!r.ok) { const j = await r.json().catch(() => ({})); return { ok: false, detail: `The AI service refused the test (HTTP ${r.status}): ${j?.error?.message || 'no reason given'}. Model: ${COACH_MODEL()}.` } }
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
       const miss = ['RESEND_API_KEY', 'FROM_EMAIL', 'ADMIN_EMAIL'].filter(k => !process.env[k])
       return miss.length ? { ok: false, detail: `Not set in Vercel: ${miss.join(', ')}.` } : { detail: `Settings are present, sending from ${process.env.FROM_EMAIL}. (A test email isn’t sent here. Use “Send a test to me” below.)` }
     }),
-    check('Private storage (encryption key)', async () => (cryptoReady() ? { detail: 'NEWPAGE_MEMORY_KEY is set.' } : { ok: false, detail: 'NEWPAGE_MEMORY_KEY is not set (or isn’t 32 bytes in base64). Sky can’t keep notes until it is.' })),
+    check('Private storage (encryption key)', async () => (cryptoReady() ? { detail: 'NEWPAGE_MEMORY_KEY is set.' } : { ok: false, detail: 'NEWPAGE_MEMORY_KEY is not set (or isn’t 32 bytes in base64). Pip can’t keep notes until it is.' })),
     check('Payments (Stripe)', async () => {
       const miss = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'].filter(k => !process.env[k])
       return miss.length ? { ok: false, detail: `Not set in Vercel: ${miss.join(', ')}.` } : { detail: 'Keys are present.' }

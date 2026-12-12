@@ -158,30 +158,30 @@ async function renderMember(aside, id, msg = '') {
 
   where.append(el('p', d.programEmails ? `Program emails sent: ${d.emails.length ? d.emails.map(x => `${x.kind} (${fmtD(x.sent_at)})`).join(', ') : 'none yet'}.` : 'They have turned program emails off.', { class: 'small muted' }))
 
-  // Sky's memory: only what the member has let Coach see
+  // Pip's memory: only what the member has let Coach see
   const pv = d.privacy
   const LEVEL = { private: 'Nothing: they keep their chats private', share: 'Only what they choose to share', all: 'All their chats' }
   const mem = el('div', null, { class: 'card' })
-  mem.append(el('span', 'Sky memory and privacy', { class: 'label' }),
+  mem.append(el('span', 'Pip memory and privacy', { class: 'label' }),
     el('p', `They let you see: ${pv.level ? LEVEL[pv.level] : 'nothing yet (they haven’t chosen)'}.`),
     el('p', pv.encryption ? 'Stored encrypted.' : 'Private storage isn’t set up, so nothing can be shared with you yet.', { class: 'small muted' }))
   if (pv.memoryState === 'trash') mem.append(el('p', `Their memory is in the Trash${pv.deleteOn ? ` and is permanently deleted on ${fmtD(pv.deleteOn)}` : ''}. You can’t see it.`, { class: 'small' }))
   else if (pv.trashOn) mem.append(el('p', `Their membership ended. Their memory moves to the Trash on ${fmtD(pv.trashOn)}.`, { class: 'small' }))
-  const msgs = (arr, who) => { const ul = el('div', null, { class: 'mp-chat' }); for (const x of arr) ul.append(el('p', `${x.role === 'user' ? who : 'Sky'}${x.focus ? ' (' + x.focus + ')' : ''}: ${x.content}`, { class: x.role === 'user' ? 'me' : '' })); return ul }
+  const msgs = (arr, who) => { const ul = el('div', null, { class: 'mp-chat' }); for (const x of arr) ul.append(el('p', `${x.role === 'user' ? who : 'Pip'}${x.focus ? ' (' + x.focus + ')' : ''}: ${x.content}`, { class: x.role === 'user' ? 'me' : '' })); return ul }
   for (const sh of pv.shares) {
     const det = el('details', null, { class: 'mp-share' }, el('summary', `${sh.kind === 'chat' ? 'A chat' : 'Their context'} · shared ${fmtD(sh.at)}${sh.content.note ? ' · “' + sh.content.note.slice(0, 60) + '”' : ''}`))
     if (sh.kind === 'chat') det.append(msgs(sh.content.messages || [], m.name || 'Them'))
     else {
       for (const [k, v] of Object.entries(sh.content.about || {})) det.append(el('p', `${k}: ${v}`, { class: 'small' }))
-      if ((sh.content.notes || []).length) { det.append(el('b', 'Notes Sky keeps')); const ul = el('ul'); for (const n of sh.content.notes) ul.append(el('li', n)); det.append(ul) }
+      if ((sh.content.notes || []).length) { det.append(el('b', 'Notes Pip keeps')); const ul = el('ul'); for (const n of sh.content.notes) ul.append(el('li', n)); det.append(ul) }
       if (sh.content.resume) det.append(el('details', null, {}, el('summary', 'Their resume'), el('pre', sh.content.resume, { class: 'mp-pre' })))
     }
     mem.append(det)
   }
   if (pv.chats) {
-    const det = el('details', null, { class: 'mp-share' }, el('summary', `Their chats and what Sky has learned (${pv.chats.messages.length} messages)`))
+    const det = el('details', null, { class: 'mp-share' }, el('summary', `Their chats and what Pip has learned (${pv.chats.messages.length} messages)`))
     det.append(msgs(pv.chats.messages, m.name || 'Them'))
-    if (pv.chats.notes.length) { det.append(el('b', 'Notes Sky keeps')); const ul = el('ul'); for (const n of pv.chats.notes) ul.append(el('li', n)); det.append(ul) }
+    if (pv.chats.notes.length) { det.append(el('b', 'Notes Pip keeps')); const ul = el('ul'); for (const n of pv.chats.notes) ul.append(el('li', n)); det.append(ul) }
     for (const [k, v] of Object.entries(pv.chats.about)) det.append(el('p', `${k}: ${v}`, { class: 'small' }))
     if (pv.chats.resume) det.append(el('details', null, {}, el('summary', 'Their resume'), el('pre', pv.chats.resume, { class: 'mp-pre' })))
     mem.append(det)
@@ -222,7 +222,7 @@ async function renderMember(aside, id, msg = '') {
   for (const t of d.tasks) {
     const r = el('div', null, { class: 'mp-task' + (t.done ? ' done' : '') })
     const when = [t.due ? fmtD(t.due) : '', t.block_start ? t.block_start.slice(0, 5) + (t.block_mins ? ` (${t.block_mins} min)` : '') : ''].filter(Boolean).join(' · ')
-    r.append(el('span', `${t.done ? '✓ ' : ''}${t.title}`), el('small', [when, t.source === 'vik' ? 'from you' : t.source === 'coach' ? 'from Sky' : t.source === 'compass' ? 'Compass' : ''].filter(Boolean).join(' · '), { class: 'muted' }))
+    r.append(el('span', `${t.done ? '✓ ' : ''}${t.title}`), el('small', [when, t.source === 'vik' ? 'from you' : t.source === 'coach' ? 'from Pip' : t.source === 'compass' ? 'Compass' : ''].filter(Boolean).join(' · '), { class: 'muted' }))
     if (t.source === 'vik') {
       const x = el('button', '×', { type: 'button', class: 'mp-x', 'aria-label': `Remove ${t.title}` })
       x.addEventListener('click', async () => { try { await api('POST', { id, deleteTask: t.id }, MEMBERS); await renderMember(aside, id) } catch (err) { alert(err.message) } })
@@ -268,8 +268,8 @@ async function renderMember(aside, id, msg = '') {
       view.hidden = false; closePanel(); view.scrollIntoView({ block: 'start' })
     } catch (e) { alert(e.message) }
   })
-  const erase = btn('Delete Sky memory now')
-  erase.addEventListener('click', async () => { if (!confirm(`Permanently delete everything Sky holds for ${m.email}: chats, notes, resume, answers and shares? This can’t be undone. Use it for a deletion request.`)) return; try { await api('POST', { id, eraseMemory: true }, MEMBERS) } catch (e) { alert(e.message) } loadMembers(); renderMember(aside, id) })
+  const erase = btn('Delete Pip memory now')
+  erase.addEventListener('click', async () => { if (!confirm(`Permanently delete everything Pip holds for ${m.email}: chats, notes, resume, answers and shares? This can’t be undone. Use it for a deletion request.`)) return; try { await api('POST', { id, eraseMemory: true }, MEMBERS) } catch (e) { alert(e.message) } loadMembers(); renderMember(aside, id) })
   const arow = el('div', null, { class: 'row' }); arow.append(sel, renew, date, more, brief, erase)
   acct.append(el('span', 'Account', { class: 'label' }), arow)
 
@@ -340,7 +340,7 @@ $('health-btn').addEventListener('click', async () => {
 async function loadDemo() {
   try {
     const d = await api('GET', null, '/api/newpage/demo')
-    $('demo-stats').textContent = `Last 30 days: ${d.stats.visitors30d} demo visitors, ${d.stats.messages30d} Sky messages, ${d.stats.docs30d} documents. ${d.stats.feedbackTotal} pieces of feedback in total. Limits per visitor: ${d.caps.messages} messages, ${d.caps.docs} documents; across everyone per day: ${d.dailyCap.messages} messages, ${d.dailyCap.docs} documents.`
+    $('demo-stats').textContent = `Last 30 days: ${d.stats.visitors30d} demo visitors, ${d.stats.messages30d} Pip messages, ${d.stats.docs30d} documents. ${d.stats.feedbackTotal} pieces of feedback in total. Limits per visitor: ${d.caps.messages} messages, ${d.caps.docs} documents; across everyone per day: ${d.dailyCap.messages} messages, ${d.dailyCap.docs} documents.`
     const cb = $('demo-codes'); cb.replaceChildren()
     const active = d.codes.filter(c => c.active)
     cb.append(el('p', active.length ? `Invitation-only. Codes: ${active.map(c => `${c.code} (${c.uses}${c.max_uses ? ' of ' + c.max_uses : ''} used)`).join(', ')}. Share as /demo?code=THECODE.` : 'Open to anyone with the link.', { class: 'small' }))
