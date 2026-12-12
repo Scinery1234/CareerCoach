@@ -95,17 +95,21 @@ test('the DWL pages offer exploration and decisions only, and post as the DWL br
   for (const q of Object.values(QUADRANTS)) assert.ok(!/\bpage\b/i.test(q.tag), q.tag)
 })
 
-test('dowithlife.com serves its own home and quiz, and sends sign-up and the app to aicareercoach.net', () => {
-  const v = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
-  const onDwl = r => r.has?.some(h => h.type === 'host' && new RegExp(`^${h.value}$`).test('dowithlife.com') && new RegExp(`^${h.value}$`).test('www.dowithlife.com') && !new RegExp(`^${h.value}$`).test('aicareercoach.net'))
-  assert.ok(v.rewrites.some(r => r.source === '/' && r.destination === '/dwl/index.html' && onDwl(r)))
-  assert.ok(v.rewrites.some(r => r.source === '/quiz' && r.destination === '/dwl/quiz/index.html' && onDwl(r)))
-  for (const p of ['/join', '/demo', '/app', '/memory', '/admin']) {
-    assert.ok(v.redirects.some(r => r.source === p && onDwl(r) && r.destination.startsWith(`https://aicareercoach.net${p}`)), p)
+test('dowithlife.com serves its own home and quiz, and sends sign-up and the app to aicareercoach.net', async () => {
+  const { route, config } = await import('../middleware.js')
+  const at = u => route(new URL(u))
+  assert.deepEqual(at('https://dowithlife.com/'), { rewrite: '/dwl' })
+  assert.deepEqual(at('https://www.dowithlife.com/quiz'), { rewrite: '/dwl/quiz' })
+  for (const p of ['/join', '/demo', '/app', '/memory', '/admin', '/app/x']) {
+    assert.ok(at(`https://dowithlife.com${p}`).redirect.startsWith(`https://aicareercoach.net${p}?`), p)
   }
+  assert.equal(at('https://dowithlife.com/join?ref=ad').redirect, 'https://aicareercoach.net/join?ref=ad', 'keeps an existing ref')
+  for (const u of ['https://aicareercoach.net/', 'https://aicareercoach.net/quiz', 'https://aicareercoach.net/join', 'https://dowithlife.com/privacy', 'https://notdowithlife.com/']) assert.equal(at(u), null, u)
+  for (const p of ['/', '/quiz', '/join/:path*', '/app/:path*']) assert.ok(config.matcher.includes(p), p)
+  const v = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
+  assert.ok(!v.rewrites && !v.redirects, 'the domain switch lives only in middleware.js')
   assert.ok(v.crons.some(c => c.path === '/api/newpage/followups'))
 })
-
 test('Do With Life sends from DWL_FROM_EMAIL when it is set, and from FROM_EMAIL until then', async () => {
   const { brandFrom } = await import('../lib/newpage-emails.js')
   delete process.env.DWL_FROM_EMAIL
