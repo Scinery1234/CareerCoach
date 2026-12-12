@@ -188,3 +188,21 @@ test('brand.js shows the shared pages as Do With Life only on dowithlife.com', (
   assert.match(js, /\/dwl\/app-theme\.css/)
   assert.match(js, /Do With Life/)
 })
+
+test('the plan email leads with the result and one first step, then the Compass, with the full plan kept', async () => {
+  const m = planEmail({ name: 'Ana', quadrant: 'recharge', answers: { ...ANSWERS, sit: 'change' }, personal: {}, token: 't', brand: 'dwl' })
+  const h = m.html
+  assert.equal(m.subject, 'You’re in Recharge: here’s your first step')
+  const order = ['Your result', 'You are here', 'Start here', 'Your next four weeks', 'Where this leads', 'The steps, week by week']
+  const at = order.map(t => h.indexOf(t))
+  assert.ok(at.every(i => i > 0), JSON.stringify(at))
+  assert.deepEqual([...at].sort((a, b) => a - b), at, 'in this order')
+  assert.ok(h.includes(QUADRANTS.recharge.week1.replace(/’/g, '’')))
+  for (const w of QUADRANTS.recharge.weeks) for (const s of w.steps) assert.ok(h.includes(s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')), s.slice(0, 40))
+  assert.ok(!/Optional, with/.test(h), 'no repeated sales boxes')
+  assert.equal((h.match(/dowithlife\.com\/join/g) || []).length, 1, 'one invitation, one link')
+  assert.ok(!/aicareercoach\.net/.test(h))
+  // Someone who is really struggling gets support, and no invitation to pay.
+  const s = planEmail({ name: 'Ana', quadrant: 'recharge', answers: ANSWERS, personal: {}, token: 't', brand: 'dwl', struggling: true })
+  assert.ok(s.html.includes('13 11 14') && !s.html.includes('/join') && !s.html.includes('Where this leads'))
+})
