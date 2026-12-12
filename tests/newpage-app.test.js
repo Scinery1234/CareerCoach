@@ -119,3 +119,13 @@ test('conversation history is sent as alternating turns starting with the member
   assert.equal(msgs[2].content, 'one\n\ntwo\n\nthree')
   assert.equal(toApiMessages([], 'hello').length, 1)
 })
+
+test('only the recent conversation is sent to Pip, with long old messages clipped', () => {
+  const long = 'x'.repeat(5000)
+  const history = Array.from({ length: 40 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: i === 39 ? long : `m${i}` }))
+  const msgs = toApiMessages(history, 'now')
+  assert.ok(msgs.length <= 17)
+  assert.ok(!msgs.some(m => m.content === 'm0'), 'the oldest messages are left out')
+  assert.ok(msgs.every(m => m.content.length < 1600))
+  assert.equal(msgs[msgs.length - 1].content, 'now')
+})

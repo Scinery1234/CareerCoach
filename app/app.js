@@ -304,6 +304,14 @@ function todayScreen() {
       h('button', { class: 'link-btn blue', type: 'button', onclick: () => go('tools', 'planner') }, 'Open your planner'))))
 }
 
+// Pip messages past the monthly allowance: a one-off top-up on a secure Stripe page.
+function topupButton(me) {
+  const u = me.usage
+  if (!u?.pack) return null
+  return h('button', { class: 'btn btn-primary', type: 'button', disabled: S.busy, onclick: () => buy('credits_checkout') }, S.busy ? 'One moment…' : `Get ${u.pack} more messages for $${u.packCents / 100}`)
+}
+const creditsText = u => (u?.credits ? ` Plus ${u.credits} extra message${u.credits === 1 ? '' : 's'} you’ve bought, which don’t expire.` : '')
+
 async function buy(action, body = {}) {
   S.busy = true; S.error = ''; render()
   try { const d = await act(action, body, true); if (d?.url) { location.href = d.url; return } } catch (e) { S.error = e.message }
@@ -377,7 +385,8 @@ function toolsToday(me, first) {
       featureOn('apply') && offerCard(ctx),
       featureOn('apply') && pipelineCard(me, go),
       u && h('div', { class: 'card' }, h('span', { class: 'label' }, 'This month'),
-        h('p', { class: 'small' }, featureOn('resume') ? `Pip: ${u.used.messages} of ${u.caps.messages} messages · resumes: ${u.used.resumes} of ${u.caps.resumes} · tailored: ${u.used.tailored || 0} of ${u.caps.tailored} · cover letters: ${u.used.covers} of ${u.caps.covers}. Everything else is unlimited. Resets on the 1st.` : `Pip: ${u.used.messages} of ${u.caps.messages} messages. Everything else is unlimited. Resets on the 1st.`)),
+        h('p', { class: 'small' }, (featureOn('resume') ? `Pip: ${u.used.messages} of ${u.caps.messages} messages · resumes: ${u.used.resumes} of ${u.caps.resumes} · tailored: ${u.used.tailored || 0} of ${u.caps.tailored} · cover letters: ${u.used.covers} of ${u.caps.covers}. Everything else is unlimited. Resets on the 1st.` : `Pip: ${u.used.messages} of ${u.caps.messages} messages. Everything else is unlimited. Resets on the 1st.`) + creditsText(u)),
+        u.used.messages >= u.caps.messages * 0.8 && topupButton(me)),
       h('div', { class: 'card' }, h('span', { class: 'label' }, 'Want a person in the loop?'),
         h('p', { class: 'small' }, me.sessions.upcoming.length ? 'Your session with a human coach is booked. The link and calendar invite are in your email.' : me.sessions.remaining ? `You have ${me.sessions.remaining} session${me.sessions.remaining === 1 ? '' : 's'} with a human coach to book.` : `Pip is here any time. When you want a human career coach: a 60-minute online session is $${me.prices.hourCents / 100}, booked for a time that suits you.`),
         h('button', { class: 'link-btn blue', type: 'button', onclick: () => go('tools', 'session') }, me.sessions.upcoming.length ? 'See your booking' : me.sessions.remaining ? 'Book it' : 'Book a session'))))
@@ -441,7 +450,7 @@ async function sendCoach(text) {
   const me = S.me
   text = String(text || '').trim()
   if (!text || S.coachSending) return
-  S.coachSending = true; S.coachError = ''; S.crisis = false; S.coachUsed = true
+  S.coachSending = true; S.coachError = ''; S.coachTopup = false; S.crisis = false; S.coachUsed = true
   me.messages = [...me.messages, { role: 'user', content: text }]
   S.coachDraft = ''
   render(); scrollChat()
@@ -455,6 +464,7 @@ async function sendCoach(text) {
     me.messages = me.messages.slice(0, -1)
     S.coachDraft = text
     S.coachError = err.code === 'demo_cap' ? err.message + ' ' : err.message
+    S.coachTopup = err.code === 'usage_cap'
   }
   S.coachSending = false
   render(); scrollChat()
@@ -486,6 +496,7 @@ function coachScreen() {
       S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Pip is typing' }, '···')),
     !me.messages.length && h('div', { class: 'starters' }, starters.map(s => h('button', { class: 'chip', type: 'button', onclick: () => send(s) }, s))),
     S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
+    S.coachTopup && topupButton(me),
     h('form', { class: 'composer', onsubmit: e => { e.preventDefault(); send(S.coachDraft) } },
       h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type a message…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const was = e.target.style.height; e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; if (e.target.style.height !== was) scrollChat(); const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending || !S.coachDraft.trim() },
         onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(S.coachDraft) } } }, S.coachDraft),
@@ -516,7 +527,8 @@ function membershipCard(me) {
   const cancelled = !!me.member.cancelAt
   return h('div', { class: 'card' }, h('span', { class: 'label' }, 'Your membership'),
     h('p', {}, 'AI Career Coach, $25 a month.', cancelled ? ` You’ve cancelled. Your access runs to ${until}.` : until ? ` Your next payment is around ${until}.` : ''),
-    me.usage && h('p', { class: 'small muted' }, `This month: ${me.usage.used.messages} of ${me.usage.caps.messages} Pip messages, ${me.usage.used.resumes} of ${me.usage.caps.resumes} resumes, ${me.usage.used.tailored || 0} of ${me.usage.caps.tailored} tailored resumes, ${me.usage.used.covers} of ${me.usage.caps.covers} cover letters.`),
+    me.usage && h('p', { class: 'small muted' }, `This month: ${me.usage.used.messages} of ${me.usage.caps.messages} Pip messages, ${me.usage.used.resumes} of ${me.usage.caps.resumes} resumes, ${me.usage.used.tailored || 0} of ${me.usage.caps.tailored} tailored resumes, ${me.usage.used.covers} of ${me.usage.caps.covers} cover letters.` + creditsText(me.usage)),
+    me.usage && topupButton(me),
     h('button', { class: 'btn btn-secondary', type: 'button', onclick: async () => { try { const d = await call('/api/newpage/app', { action: 'billing_portal' }); location.href = d.url } catch (e) { S.error = e.message; render() } } }, cancelled ? 'Billing details' : 'Change card or cancel'),
     h('p', { class: 'small muted' }, 'Cancelling keeps your access to the end of the month you’ve paid for. Pip’s memory is kept for 30 days after that, in case you come back.'),
     h('p', { class: 'small' }, `Sessions with a human career coach are $${me.prices.hourCents / 100} an hour, bought and booked under Tools.`))
@@ -562,6 +574,7 @@ function skyDock() {
       S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Pip is typing' }, '···')),
     inCompass && !S.coachSending && h('div', { class: 'starters' }, (compassWhere()?.compassStep === 4 ? ['Ask me about things I know', 'Ask me about what I can do', 'Ask me about what I care about'] : ['Help me with this step', 'Suggest some ideas from my answers']).map(t => h('button', { class: 'chip small', type: 'button', onclick: () => sendCoach(t) }, t))),
     S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
+    S.coachTopup && topupButton(me),
     !me.coachOn && h('p', { class: 'soft small' }, 'Pip isn’t switched on yet.'),
     h('form', { class: 'composer sd-composer', onsubmit: e => { e.preventDefault(); sendCoach(S.coachDraft) } },
       h('textarea', { id: 'dock-box', rows: '1', maxlength: '2000', placeholder: 'Ask Pip…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const b = document.getElementById('dock-send'); if (b) b.disabled = S.coachSending || !S.coachDraft.trim() }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCoach(S.coachDraft) } } }, S.coachDraft),
@@ -797,6 +810,7 @@ function demoCoach(me, send) {
           S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Pip is typing' }, '···'),
           firstTurn && !S.coachSending && h('div', { class: 'starters' }, DEMO_STARTERS.map(t => h('button', { class: 'chip', type: 'button', onclick: () => send(t) }, t)))),
         S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
+    S.coachTopup && topupButton(me),
         h('div', { class: 'demo-dock' },
           h('button', { class: 'demo-pill', type: 'button', 'aria-haspopup': 'dialog', onclick: () => { S.sheetOpen = true; render() } },
             h('span', {}, h('i', { class: 'dk-dot', 'aria-hidden': 'true' }), notes.length ? `Pip knows ${countText(notes.length)}` : 'Pip knows nothing yet'), h('span', { 'aria-hidden': 'true' }, '▴')),
@@ -862,7 +876,7 @@ async function start() {
     S.tool = S.tab === 'tools' && TOOLS.some(([k]) => k === sub) ? sub : null
     S.screen = 'app'
     const paid = new URL(location.href).searchParams.get('paid')
-    if (paid) { S.info = paid === 'renew' ? 'Thanks. Your renewal is being applied. If it doesn’t show within a minute, refresh this page.' : 'Thanks. Your extra hours are being added. If they don’t show within a minute, refresh this page.'; history.replaceState(null, '', location.pathname + location.hash) }
+    if (paid) { S.info = paid === 'credits' ? 'Thanks. Your extra Pip messages are being added. If they don’t show within a minute, refresh this page.' : paid === 'renew' ? 'Thanks. Your renewal is being applied. If it doesn’t show within a minute, refresh this page.' : 'Thanks. Your extra hours are being added. If they don’t show within a minute, refresh this page.'; history.replaceState(null, '', location.pathname + location.hash) }
   } catch (e) {
     S.screen = 'login'; S.info = e.message
   }

@@ -8,7 +8,6 @@ import {
 
 const BRAND = 'dwl'
 const JOIN_URL = 'https://aicareercoach.net/join?ref=dowithlife'
-const PRICE = '$25 a month'
 const STORE_KEY = 'dwl_quiz_v1'
 
 // Quadrant colours from the Do With Life palette. Names and words come from quiz-logic.
@@ -198,8 +197,8 @@ function pipCard(where) {
       h('li', {}, 'Talk through a decision until it feels like yours. Pip never chooses for you'),
       h('li', {}, 'Remembers your goals and what’s in the way, so you never start from scratch'),
       h('li', {}, 'A planner and notes for the small next steps')),
-    h('p', { class: 'small muted' }, `Free for 7 days, then ${PRICE}. Cancel in two taps.`),
-    h('a', { class: 'btn btn-quiet', href: JOIN_URL, onclick: () => track('buy_click', { where }) }, 'Try Pip free for 7 days')
+    h('p', { class: 'small muted' }, '7 days free, then $25/month. Cancel anytime.'),
+    h('a', { class: 'btn btn-quiet', href: JOIN_URL, onclick: () => track('buy_click', { where }) }, 'Try for free')
   )
 }
 

@@ -4,7 +4,7 @@ import { requireMember } from '../../lib/newpage-auth.js'
 import { QUADRANTS, score } from '../../quiz-logic.js'
 import { PROGRAM } from '../../content/program-content.js'
 import { buildMe, cleanCheckin, detectCrisis, CRISIS_REPLY, PROGRAM_WEEKS, programPosition } from '../../lib/newpage-app.js'
-import { coachSystem, toApiMessages, runCoach, askJson, aiMessage, WRITER_MODEL } from '../../lib/newpage-coach.js'
+import { coachSystem, toApiMessages, runCoach, askJson, aiMessage, WRITER_MODEL, IDEAS_MODEL } from '../../lib/newpage-coach.js'
 import { isCoach } from '../../lib/newpage-coaches.js'
 import { refreshContent } from '../../lib/newpage-content.js'
 import { exportMemory, eraseMemory } from '../../lib/newpage-memory-store.js'
@@ -12,14 +12,14 @@ import { openVault, sealText, openText, sealJson, openJson, memoryUsable } from 
 import { cryptoReady } from '../../lib/newpage-crypto.js'
 import { checkDue, checkPrompt, CHECK_SCHEMA, cleanCheck } from '../../lib/newpage-principles.js'
 import { isDemo, demoAllowance, demoSpend } from '../../lib/newpage-demo.js'
-import { isTools, usageAllowance, usageSpend, usageFor, TOOLS_CAPS } from '../../lib/newpage-usage.js'
+import { isTools, usageAllowance, usageSpend, usageFor, TOOLS_CAPS, creditsOf } from '../../lib/newpage-usage.js'
 import { billingPortalUrl } from '../../lib/newpage-stripe.js'
 import { PRIVACY_TEXT, cleanPrivacy, ABOUT, cleanAbout, aboutLines, cleanNote, MEMORY_LIMIT, isDuplicateNote, CHAT_SHARE_LIMIT } from '../../lib/newpage-context.js'
 import { getAvailableSlots } from '../../lib/availability.js'
 import { sessionState, bookingProblem } from '../../lib/newpage-members.js'
 import { sendConfirmation } from '../../lib/resend.js'
-import { stripe, renewSessionParams, hoursSessionParams } from '../../lib/newpage-stripe.js'
-import { cleanHours, PRICE } from '../../lib/newpage-pricing.js'
+import { stripe, renewSessionParams, hoursSessionParams, creditsSessionParams } from '../../lib/newpage-stripe.js'
+import { cleanHours, PRICE, CREDITS_PACK } from '../../lib/newpage-pricing.js'
 import { featureOn } from '../../features.js'
 import { createOutlookEvent } from '../../lib/outlook.js'
 import { createGoogleCalendarEvent } from '../../lib/google-calendar.js'
@@ -131,7 +131,7 @@ async function memberResume(member, pasted, resumeId = '') {
 
 async function me(member, coach = 'career') {
   const [data, used] = await Promise.all([load(member, coach), isTools(member) ? usageFor(member.id) : null])
-  const usage = isTools(member) ? { used, caps: TOOLS_CAPS } : null
+  const usage = isTools(member) ? { used, caps: TOOLS_CAPS, credits: creditsOf(member), pack: CREDITS_PACK, packCents: PRICE.creditsCents } : null
   return { ...buildMe({ member, ...data, sessions: sessionState(member.sessions_included, data.bookings), coachOn: !!process.env.ANTHROPIC_API_KEY }), coach, usage }
 }
 
@@ -167,7 +167,7 @@ export default async function handler(req, res) {
     const kind = b.action === 'coach' ? 'messages' : b.action === 'resume_tailor' ? 'tailored' : (b.action === 'doc_generate' && b.kind === 'cover') ? 'covers' : null
     if (kind) {
       const a = await usageAllowance(member, kind)
-      if (!a.ok) return res.status(429).json({ error: a.why, code: 'usage_cap', used: a.used, cap: a.cap })
+      if (!a.ok) return res.status(429).json({ error: a.why, code: 'usage_cap', used: a.used, cap: a.cap, ...(a.topup ? { topup: true, pack: CREDITS_PACK, priceCents: PRICE.creditsCents } : {}) })
       // Spend only when a successful reply goes out, so a failed, filtered or rejected request costs nothing.
       const sendJson = res.json.bind(res)
       res.json = async body => {
@@ -175,6 +175,10 @@ export default async function handler(req, res) {
         if (res.statusCode < 400 && body && !body.error && !body.crisis) await usageSpend(member, kind).catch(err => console.error('Usage spend failed:', err))
         return sendJson(body)
       }
+    }
+    if (b.action === 'credits_checkout') {
+      if (!rateLimit(req, res, { max: 10, windowMs: 60 * 60 * 1000, key: `np-buy-${member.id}` })) return
+      try { return res.json({ url: (await stripe().checkout.sessions.create(creditsSessionParams({ member }))).url }) } catch (err) { console.error('Top-up checkout failed:', err); return res.status(502).json({ error: 'We couldn’t start the payment. Please try again in a minute.' }) }
     }
     if (b.action === 'billing_portal') {
       if (!member.stripe_customer_id) return res.status(400).json({ error: 'We can’t find your billing details. Reply to any email from us and we’ll sort it out.' })
@@ -295,7 +299,7 @@ export default async function handler(req, res) {
       const notReady = task.ready(compass, data)
       if (notReady) return res.status(400).json({ error: notReady })
       try {
-        const run = async () => task.read(await askJson({ system: COMPASS_SYSTEM, prompt: task.prompt(compass, data), schema: task.schema }), compass, data)
+        const run = async () => task.read(await askJson({ system: COMPASS_SYSTEM, prompt: task.prompt(compass, data), schema: task.schema, model: IDEAS_MODEL(), effort: 'low', think: false, maxTokens: task.maxTokens || 800 }), compass, data)
         let result = await run()
         // Everything came back as a repeat (or short): ask once more before giving up.
         if (task.empty?.(result)) result = await run()

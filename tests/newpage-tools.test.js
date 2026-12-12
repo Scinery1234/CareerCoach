@@ -404,3 +404,18 @@ test('where to start today: each feeling maps to a real focus, a step sized to t
   assert.equal(suggestStart('empty', 'more', { programTask: 'Write three values' }).programTask, '', 'not pushed on someone running on empty')
   assert.equal(suggestStart('nope', 'short'), null)
 })
+
+test('askJson with think: false turns thinking off and asks for only the answer’s tokens', async () => {
+  const real = globalThis.fetch
+  let sent
+  globalThis.fetch = async (url, opts) => { sent = JSON.parse(opts.body); return new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"idea":"x","how":"y"}' }] }), { status: 200 }) }
+  try {
+    const { IDEAS_MODEL } = await import('../lib/newpage-coach.js')
+    await askJson({ system: 's', prompt: 'p', schema: { type: 'object' }, model: IDEAS_MODEL(), effort: 'low', think: false, maxTokens: 300 })
+    assert.equal(sent.model, 'claude-haiku-5-5')
+    assert.deepEqual(sent.thinking, { type: 'disabled' })
+    assert.equal(sent.max_tokens, 300)
+    assert.equal(sent.output_config.effort, 'low')
+    assert.equal(sent.fallbacks, undefined, 'the small model has no server-side fallback')
+  } finally { globalThis.fetch = real }
+})

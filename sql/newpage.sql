@@ -477,3 +477,9 @@ CREATE TABLE IF NOT EXISTS newpage_extension_tokens (
 );
 CREATE INDEX IF NOT EXISTS newpage_extension_tokens_member_idx ON newpage_extension_tokens (member_id);
 ALTER TABLE newpage_extension_tokens ENABLE ROW LEVEL SECURITY;
+
+-- ── Pip message top-ups ($10 for 100 messages, one-off) ──
+-- Bought credits don't expire and are spent only once the month's allowance is used.
+ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS message_credits integer NOT NULL DEFAULT 0;
+ALTER TABLE newpage_payments DROP CONSTRAINT IF EXISTS newpage_payments_kind_check;
+ALTER TABLE newpage_payments ADD CONSTRAINT newpage_payments_kind_check CHECK (kind IN ('join','renew','hours','tools','tools_month','credits'));

@@ -35,7 +35,7 @@ function renderTools() {
   const row = (l, r, cls) => { const d = document.createElement('div'); d.className = 'sum ' + (cls || ''); const a = document.createElement('span'), b = document.createElement('span'); a.textContent = l; b.textContent = r; d.append(a, b); box.append(d) }
   if (t) { row(`First ${t} days`, 'free'); row('Then, each month', '$25'); row('Today', '$0', 'total') }
   else { row('AI Career Coach membership, monthly', '$25 / month'); row('Today', '$25', 'total') }
-  text($('j-submit'), S.busy ? 'One moment…' : t ? 'Start my free ' + (t === 7 ? 'week' : 'trial') : 'Pay $25 and start')
+  text($('j-submit'), S.busy ? 'One moment…' : t ? 'Try for free' : 'Pay $25 and start')
   $('j-submit').disabled = S.busy
   text($('j-fine'), (t ? `Card details on the next page, nothing charged today. We email you three days before the trial ends. After it, $25 a month until you cancel, which you can do any time from the app. ` : 'Pay by card on the next page. Renews each month at $25 until you cancel, which you can do any time from the app. You keep access to the end of the month you’ve paid for. ') + 'Each month includes 300 messages to Pip; everything else is unlimited. Coaching, not therapy. For people 18 and over.')
 }

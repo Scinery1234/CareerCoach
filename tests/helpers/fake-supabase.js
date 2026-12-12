@@ -20,7 +20,7 @@ export function fakeSupabase(seed = {}) {
       select(cols = '*', opts = {}) { if (q.op === 'select') { q.columns = cols; q.head = !!opts.head } else q.returning = true; return api },
       insert(payload) { q.op = 'insert'; q.payload = payload; return api },
       update(payload) { q.op = 'update'; q.payload = payload; return api },
-      upsert(payload, opts = {}) { q.op = 'upsert'; q.payload = payload; q.onConflict = opts.onConflict || null; return api },
+      upsert(payload, opts = {}) { q.op = 'upsert'; q.payload = payload; q.onConflict = opts.onConflict || null; q.ignoreDuplicates = !!opts.ignoreDuplicates; return api },
       delete() { q.op = 'delete'; return api },
       eq(k, v) { q.filters.push(r => r[k] === v); return api },
       neq(k, v) { q.filters.push(r => r[k] !== v); return api },
@@ -59,6 +59,7 @@ export function fakeSupabase(seed = {}) {
               const keys = (q.onConflict || 'id').split(',').map(s => s.trim())
               existing = rows(table).find(r => keys.every(k => r[k] === p[k]))
             }
+            if (existing && q.ignoreDuplicates) continue  // like Postgres ON CONFLICT DO NOTHING: nothing returned
             if (existing) { Object.assign(existing, p); out.push(existing) } else { const row = { id: IDENTITY.has(table) ? ++nextId : randomUUID(), created_at: new Date().toISOString(), ...p }; rows(table).push(row); out.push(row) }
           }
           return { data: q.returning ? shape(out) : null, error: null }
