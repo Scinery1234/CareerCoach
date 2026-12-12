@@ -207,10 +207,12 @@ export function planTweaks(answers, personal = {}, result = score(answers)) {
     change: 'Add a list of your transferable skills, and plan one coffee chat with someone already doing the work.',
     study: 'Where you can, test ideas with real experience: volunteering, projects or an internship.'
   }
-  if (bySituation[answers.sit]) tweaks.push(bySituation[answers.sit])
+  // In Recharge, rest comes first: no coffee chats or fast-tracking yet.
+  const resting = result.quadrant === 'recharge'
+  if (bySituation[answers.sit] && !(resting && answers.sit === 'change')) tweaks.push(bySituation[answers.sit])
 
   if (personal.time === 'exploring') tweaks.push('Take this at a softer pace. One step a week is plenty.')
-  if (personal.time === 'asap') tweaks.push('Want to move fast? Do each week’s steps in the first three days, then use the rest of the week to start on the next one.')
+  if (personal.time === 'asap' && !resting) tweaks.push('Want to move fast? Do each week’s steps in the first three days, then use the rest of the week to start on the next one.')
 
   // Burnout gets its own line below.
   if (personal.block !== 'energy' && BLOCKER_TIPS[personal.block]) tweaks.push(BLOCKER_TIPS[personal.block])
