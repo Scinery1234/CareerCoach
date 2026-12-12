@@ -1,5 +1,5 @@
 // "Meet Pip": a panel that slides in from the right (up from the bottom on a
-// phone) explaining Pip, the AI Coach, and its ten focus areas. It is also the
+// phone) explaining Pip, the AI Coach, and its focus areas. It is also the
 // focus picker, so the chat itself stays uncluttered. Opens on its own the
 // first time someone visits the Coach tab.
 import { h } from './ui.js'
@@ -41,7 +41,7 @@ export function openSky(ctx) {
     h('div', { class: 'drawer-body' },
       h('p', {}, 'Pip is an AI coach. Pick a focus below for the kind of conversation you need. Pip keeps one memory and one task list across all of them, so you never have to repeat yourself.'),
       !ctx.S.me.member.privacy && h('div', { class: 'tool-callout' },
-        h('div', {}, h('b', {}, 'Set up Pip (2 minutes)'), h('p', { class: 'small' }, 'Choose what a human coach could see, add your resume and tell Pip about you. Pip keeps notes as you chat, so you never repeat yourself.')),
+        h('div', {}, h('b', {}, 'Set up Pip (2 minutes)'), h('p', { class: 'small' }, 'Choose what a human coach could see, add your work history and tell Pip about you. Pip keeps notes as you chat, so you never repeat yourself.')),
         h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { close(); ctx.go('tools', 'context') } }, 'Set up Pip')),
       h('ul', { class: 'sky-facts' },
         h('li', {}, 'Pip is an AI. It isn’t a human coach, and it doesn’t replace one. You can book a session with a person under Tools whenever you want one.'),

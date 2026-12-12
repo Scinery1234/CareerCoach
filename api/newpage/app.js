@@ -20,6 +20,7 @@ import { sessionState, bookingProblem } from '../../lib/newpage-members.js'
 import { sendConfirmation } from '../../lib/resend.js'
 import { stripe, renewSessionParams, hoursSessionParams } from '../../lib/newpage-stripe.js'
 import { cleanHours, PRICE } from '../../lib/newpage-pricing.js'
+import { featureOn } from '../../features.js'
 import { createOutlookEvent } from '../../lib/outlook.js'
 import { createGoogleCalendarEvent } from '../../lib/google-calendar.js'
 import {
@@ -196,6 +197,18 @@ export default async function handler(req, res) {
       member[kind === 'docs' ? 'demo_docs' : 'demo_messages'] = (member[kind === 'docs' ? 'demo_docs' : 'demo_messages'] || 0) + 1
     }
   }
+
+  // Features switched off in features.js answer as if they weren't there.
+  const FEATURE_OF = {
+    resume_tailor: 'resume', resume_save: 'resume', doc_template: 'resume', doc_save: 'resume',
+    cover_analyse: 'cover', cover_draft: 'cover', cover_revise: 'cover', cover_review: 'cover', cover_gaps: 'cover',
+    apply_list: 'apply', apply_add: 'apply', apply_update: 'apply', apply_delete: 'apply', apply_settings_set: 'apply', apply_answers_set: 'apply',
+    alert_list: 'apply', alert_state: 'apply', alerts_seen: 'apply', apply_offer_set: 'apply',
+    extension_pair: 'extension', extension_list: 'extension', extension_revoke: 'extension'
+  }
+  const DOC_FEATURE = { resume: 'resume', cover: 'cover', linkedin: 'linkedin', outreach: 'outreach' }
+  const gate = FEATURE_OF[b.action] || (b.action === 'doc_generate' && DOC_FEATURE[b.kind])
+  if (gate && !featureOn(gate)) return res.status(404).json({ error: 'That tool isn’t available.', code: 'feature_off' })
 
   try {
   switch (b.action) {

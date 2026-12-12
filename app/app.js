@@ -11,6 +11,7 @@ import { focusIcon } from './icons.js'
 import { notesScreen, noteFrom, flushNotes } from './notes.js'
 import { contextScreen, markContextStale } from './context.js'
 import { copyText } from './ui.js'
+import { featureOn } from '/features.js'
 import { FEELINGS as DAY_FEELINGS, TIMES as DAY_TIMES, suggestStart } from './triage.js'
 
 const KEY = 'np_app_session'
@@ -131,7 +132,7 @@ const COACH_NAMES = c => { const n = (S.me.coaches.find(x => x.id === c) || {}).
 // One task in the program: a tick-box, how long it takes, and a button that takes them to the right tool or coach.
 function taskRow(week, i, task) {
   const action = task.tool
-    ? h('button', { class: 'link-btn blue', type: 'button', onclick: () => go('tools', task.tool) }, TOOL_LABELS[task.tool] || 'Open')
+    ? featureOn(task.tool) && h('button', { class: 'link-btn blue', type: 'button', onclick: () => go('tools', task.tool) }, TOOL_LABELS[task.tool] || 'Open')
     : task.coach
       ? h('button', { class: 'link-btn blue', type: 'button', onclick: () => askCoach(task.prompt || '', task.coach) }, `Talk to ${COACH_NAMES(task.coach)}`)
       : null
@@ -280,9 +281,9 @@ function todayScreen() {
     h('div', { class: 'today-grid' },
     gettingStarted(me),
     startToday(me),
-    alertsCard(ctx),
-    offerCard(ctx),
-    pipelineCard(me, go),
+    featureOn('apply') && alertsCard(ctx),
+    featureOn('apply') && offerCard(ctx),
+    featureOn('apply') && pipelineCard(me, go),
     h('div', { class: 'week-card' },
       h('div', { class: 'week-head' }, h('h2', {}, `Week ${p.week}: ${week.title}`), h('span', { class: 'pill' }, `${p.doneThisWeek} of ${p.totalThisWeek} done`)),
       h('p', { class: 'muted' }, week.goal),
@@ -372,11 +373,11 @@ function toolsToday(me, first) {
           h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('tools', 'compass') }, 'Not sure where you’re heading?'))),
       startToday(me),
       gettingStarted(me),
-      alertsCard(ctx),
-      offerCard(ctx),
-      pipelineCard(me, go),
+      featureOn('apply') && alertsCard(ctx),
+      featureOn('apply') && offerCard(ctx),
+      featureOn('apply') && pipelineCard(me, go),
       u && h('div', { class: 'card' }, h('span', { class: 'label' }, 'This month'),
-        h('p', { class: 'small' }, `Pip: ${u.used.messages} of ${u.caps.messages} messages · resumes: ${u.used.resumes} of ${u.caps.resumes} · tailored: ${u.used.tailored || 0} of ${u.caps.tailored} · cover letters: ${u.used.covers} of ${u.caps.covers}. Everything else is unlimited. Resets on the 1st.`)),
+        h('p', { class: 'small' }, featureOn('resume') ? `Pip: ${u.used.messages} of ${u.caps.messages} messages · resumes: ${u.used.resumes} of ${u.caps.resumes} · tailored: ${u.used.tailored || 0} of ${u.caps.tailored} · cover letters: ${u.used.covers} of ${u.caps.covers}. Everything else is unlimited. Resets on the 1st.` : `Pip: ${u.used.messages} of ${u.caps.messages} messages. Everything else is unlimited. Resets on the 1st.`)),
       h('div', { class: 'card' }, h('span', { class: 'label' }, 'Want a person in the loop?'),
         h('p', { class: 'small' }, me.sessions.upcoming.length ? 'Your session with a human coach is booked. The link and calendar invite are in your email.' : me.sessions.remaining ? `You have ${me.sessions.remaining} session${me.sessions.remaining === 1 ? '' : 's'} with a human coach to book.` : `Pip is here any time. When you want a human career coach: a 60-minute online session is $${me.prices.hourCents / 100}, booked for a time that suits you.`),
         h('button', { class: 'link-btn blue', type: 'button', onclick: () => go('tools', 'session') }, me.sessions.upcoming.length ? 'See your booking' : me.sessions.remaining ? 'Book it' : 'Book a session'))))
@@ -588,9 +589,12 @@ const TOOL_GROUPS = [
     ['notes', 'Notes', 'A private place to type and work things out.'],
     ['progress', 'Progress Report', 'What you did, what changed, and your next 30 days.']]]
 ]
-const TOOLS = TOOL_GROUPS.flatMap(([, items]) => items)
+// Tools switched off in features.js are left out, and a group with nothing left is dropped.
+const SHOWN_GROUPS = TOOL_GROUPS.map(([group, items]) => [group, items.filter(([id]) => featureOn(id))]).filter(([, items]) => items.length)
+const TOOLS = SHOWN_GROUPS.flatMap(([, items]) => items)
 let compassNote = ''
 function toolsScreen() {
+  if (S.tool && !featureOn(S.tool)) S.tool = null
   if (S.tool === 'session') return sessionScreen(ctx)
   if (S.tool === 'planner') return plannerScreen(ctx)
   if (S.tool === 'notes') return notesScreen(ctx)
@@ -606,14 +610,14 @@ function toolsScreen() {
   const status = { session: me.sessions.upcoming.length ? 'Booked' : me.sessions.remaining ? `${me.sessions.remaining} paid for` : `$${me.prices.hourCents / 100} an hour`, planner: due ? `${due} due today` : open ? `${open} open` : '', compass: compassNote, resume: '', cover: '', apply: me.pipeline?.total ? `${me.pipeline.thisWeek} this week` : '', report: '', linkedin: '', outreach: '', brief: '', progress: '' }
   return h('section', { class: 'screen' },
     h('div', {}, h('span', { class: 'note' }, 'your toolkit'), h('h2', {}, 'Tools'), h('p', { class: 'muted' }, 'These save to your account, and Pip knows about your tasks.')),
-    TOOL_GROUPS.map(([group, items]) => [h('h3', { class: 'group' }, group), h('div', { class: 'toolgrid' }, items.map(([id, name, blurb]) => {
+    SHOWN_GROUPS.map(([group, items]) => [h('h3', { class: 'group' }, group), h('div', { class: 'toolgrid' }, items.map(([id, name, blurb]) => {
       // The report is written from the Compass and check-ins: until there is something there, it points at the Compass.
       const held = id === 'report' && !me.checkins.length && !compassNote
       return h('button', { class: 'toolcard' + (held ? ' held' : ''), type: 'button', onclick: () => go('tools', held ? 'compass' : id) },
         h('b', {}, name), h('span', {}, blurb), held ? h('small', {}, 'Start the Compass first') : status[id] && h('small', {}, status[id]))
     }))]),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'Need to talk something through?'),
-      h('p', { class: 'small' }, 'Pip, your AI Coach, is in the Coach tab, with ten focus areas: career, recovery, action, applying, interview, decisions and more.'),
+      h('p', { class: 'small' }, `Pip, your AI Coach, is in the Coach tab, with ${me.coaches.length} focus areas: ${me.coaches.map(c => c.name.toLowerCase()).join(', ')}.`),
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('coach') }, 'Talk to Pip')))
 }
 
@@ -651,7 +655,7 @@ function meScreen() {
         h('button', { class: 'x', type: 'button', 'aria-label': `Forget: ${m.note}`, onclick: async () => { try { await act('memory_delete', { id: m.id }) } catch (err) { S.error = err.message } render() } }, '×'))),
         h('button', { class: 'link-btn', type: 'button', onclick: async () => { try { await act('memory_delete', { all: true }) } catch (err) { S.error = err.message } render() } }, 'Forget everything')]
         : h('p', { class: 'muted small' }, 'Nothing yet. Pip keeps short notes as you chat, without asking. They appear here, and you can delete any of them, any time.'),
-      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('tools', 'context') }, 'Your context: resume, about you, privacy'),
+      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('tools', 'context') }, 'Your context: about you, work history, privacy'),
       h('p', { class: 'small muted' }, 'Your coach can also see your plan, progress and check-ins to prepare for your session. What they can see of your chats is up to you.')),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'Your account'),
       h('dl', { class: 'kv' }, h('dt', {}, 'Name'), h('dd', {}, me.member.name || '—'), h('dt', {}, 'Email'), h('dd', {}, me.member.email),

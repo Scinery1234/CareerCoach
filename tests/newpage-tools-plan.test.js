@@ -47,7 +47,7 @@ test('the app payload marks the plan, lets members buy sessions, and the welcome
   assert.equal(p.member.plan, 'program'); assert.equal(p.member.canBuy, true)
   const mail = toolsWelcomeEmail({ name: 'Ana Reyes', link: 'https://x/app?t=1' })
   assert.match(mail.subject, /Welcome to AI Career Coach/)
-  assert.ok(mail.html.includes('300 messages') && mail.html.includes('3 resumes') && mail.html.includes('100 cover letters') && mail.html.includes('150 resumes tailored') && /human career coach/.test(mail.html))
+  assert.ok(mail.html.includes('300 messages') && !/resume|cover letter/i.test(mail.html) && /human career coach/.test(mail.html))
   assert.ok(!/Vik/.test(mail.html), 'the tools welcome email does not name Vik')
 })
 

@@ -1,5 +1,6 @@
 // With a memory key set, the personal fields of an application are stored sealed
 // and come back readable; status and dates stay plain so the pipeline can filter.
+import './helpers/all-features.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'

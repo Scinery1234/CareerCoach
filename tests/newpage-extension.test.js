@@ -1,5 +1,6 @@
 // The browser helper's endpoint: pairing, token rotation, the narrow set of actions,
 // the hourly limit, and the answer matcher.
+import './helpers/all-features.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'

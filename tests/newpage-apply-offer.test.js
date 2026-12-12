@@ -1,5 +1,6 @@
 // Phase 2: where a member is with applying, the patterns worth naming, and whether
 // Pip should offer help. All in code, so Pip is told facts rather than asked to guess.
+import './helpers/all-features.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 

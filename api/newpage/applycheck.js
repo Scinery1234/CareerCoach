@@ -5,6 +5,7 @@ import { openVault, openJson, openText } from '../../lib/newpage-vault.js'
 import { cleanApplySettings, pipelineSummary, pipelineLine, SEALED_FIELDS } from '../../lib/newpage-apply.js'
 import { askJson, COACH_MODEL } from '../../lib/newpage-coach.js'
 import { COACHES } from '../../lib/newpage-coaches.js'
+import { featureOn } from '../../features.js'
 
 // Weekly cron (vercel.json), Sunday evening Sydney time. For members who switched on
 // the Sunday note under Tools, Applications: one short line from Pip in the Applying
@@ -21,6 +22,7 @@ export async function skyLine(summary, name) {
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).json({ error: 'Unauthorized' })
+  if (!featureOn('apply')) return res.json({ ok: false, skipped: 'applications are switched off in features.js' })
 
   const { data: rows, error } = await supabase.from('newpage_tools').select('member_id, data').eq('tool', 'apply').limit(5000)
   if (error) return res.status(500).json({ error: error.message })

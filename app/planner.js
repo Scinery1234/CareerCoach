@@ -80,7 +80,7 @@ export function plannerScreen(ctx) {
         linked.length > 0 && h('span', { class: 'due' }, `${n}/${linked.length} tasks`),
         g.target && h('span', { class: 'due' }, `by ${fmtDay(g.target)}`),
         h('button', { class: 'x', type: 'button', 'aria-label': `Delete goal ${g.title}`, onclick: () => run('goal_delete', { id: g.id }) }, '×'))
-    }) : h('p', { class: 'muted small' }, 'A goal is something bigger than a task, like “Apply for 5 roles”. Add one, then link tasks to it.'),
+    }) : h('p', { class: 'muted small' }, 'A goal is something bigger than a task, like “Talk to 3 people in fields I’m curious about”. Add one, then link tasks to it.'),
     h('form', { class: 'add-row goal-row', onsubmit: ev => { ev.preventDefault(); const title = L.newGoal.trim(); if (!title) return; const body = { title, target: L.goalDate || null }; Object.assign(L, { newGoal: '', goalDate: '' }); run('goal_add', body) } },
       h('input', { id: 'pl-goal', type: 'text', maxlength: '200', placeholder: 'Add a goal…', 'aria-label': 'New goal', value: L.newGoal, oninput: e => { L.newGoal = e.target.value } }),
       h('input', { type: 'date', 'aria-label': 'Target date (optional)', value: L.goalDate, oninput: e => { L.goalDate = e.target.value }, class: 'goal-date' }),

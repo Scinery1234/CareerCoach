@@ -12,6 +12,7 @@ import { cleanCompass } from '../../lib/newpage-tools.js'
 import { cleanAbout } from '../../lib/newpage-context.js'
 import { isTools, usageAllowance, usageSpend } from '../../lib/newpage-usage.js'
 import { STANDARD_ANSWERS } from '../../lib/newpage-apply.js'
+import { featureOn } from '../../features.js'
 
 // The browser helper's endpoint. POST { action, ... } with a short-lived access token,
 // minted here from a pairing token the member created in the app. The helper can read
@@ -64,6 +65,7 @@ async function fitContext(member, vault) {
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return res.status(405).end()
+  if (!featureOn('extension')) return res.status(404).json({ error: 'The Apply helper isn’t available.', code: 'feature_off' })
   const b = req.body || {}
   if (b.action === 'ext_refresh') return refresh(b, res)
 

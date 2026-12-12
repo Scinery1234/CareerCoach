@@ -1,3 +1,4 @@
+import './helpers/all-features.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { COACHES, COACH_IDS, isCoach, coachList } from '../lib/newpage-coaches.js'

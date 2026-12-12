@@ -1,5 +1,6 @@
 // Phase 3: Adzuna parsing, the fit pre-filter, and the hourly run end to end against
 // the in-memory Supabase with a fake feed and a fake model.
+import './helpers/all-features.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

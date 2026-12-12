@@ -1,4 +1,5 @@
 // The Sunday note: only members who switched it on, never demos, one line about the week.
+import './helpers/all-features.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fakeSupabase } from './helpers/fake-supabase.js'

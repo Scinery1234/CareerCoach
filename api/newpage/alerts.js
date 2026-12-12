@@ -10,6 +10,7 @@ import { resumeText } from '../../lib/newpage-resume.js'
 import { cleanCompass } from '../../lib/newpage-tools.js'
 import { cleanAbout } from '../../lib/newpage-context.js'
 import { isTools, usageAllowance, usageSpend } from '../../lib/newpage-usage.js'
+import { featureOn } from '../../features.js'
 
 // Hourly cron (vercel.json). For every member who set roles under Tools, Applications:
 // ask Adzuna for listings posted in the last day, one call per distinct role-and-place
@@ -155,6 +156,7 @@ async function saveSettings(m, vault, settings) {
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).json({ error: 'Unauthorized' })
+  if (!featureOn('apply')) return res.json({ ok: false, skipped: 'applications are switched off in features.js' })
   if (!adzunaReady()) return res.json({ ok: false, skipped: 'ADZUNA_APP_ID and ADZUNA_APP_KEY are not set' })
   try { res.json({ ok: true, ...(await runAlerts()) }) } catch (err) { console.error('Alerts cron failed:', err); res.status(500).json({ error: err.message }) }
 }

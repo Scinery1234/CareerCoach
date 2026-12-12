@@ -1,4 +1,5 @@
 // The apply_* actions of the member endpoint, run against the in-memory Supabase.
+import './helpers/all-features.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
