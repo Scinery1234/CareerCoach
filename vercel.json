@@ -51,6 +51,9 @@
     },
     "api/newpage/extension.js": {
       "maxDuration": 60
+    },
+    "api/newpage/followups.js": {
+      "maxDuration": 300
     }
   },
   "headers": [

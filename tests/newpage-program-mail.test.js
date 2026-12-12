@@ -12,18 +12,10 @@ const row = (kind, n) => ({ kind, sent_at: new Date(at(n)).toISOString() })
 // someone who keeps logging in, so the "quiet" rule stays out of the way
 const active = n => ({ last_login_at: new Date(at(n)).toISOString() })
 
-test('weekly nudges go out at the start of weeks 2, 3 and 4, once each', () => {
-  assert.equal(due(1, active(1)), null, 'nothing in week 1: the welcome email covers it')
-  assert.deepEqual([due(7, active(7))?.kind, due(7, active(7))?.week], ['week', 2])
-  assert.equal(due(7, active(7), { sent: [row('week-2', 6)] }), null, 'never twice')
-  assert.equal(due(14, active(14), { sent: [row('week-2', 7), row('book', 9)] })?.week, 3)
-  assert.equal(due(21, active(21), { sent: [row('week-2', 7), row('week-3', 14), row('book', 9)] })?.week, 4)
-  assert.equal(due(12, active(12), { sent: [row('week-2', 7), row('book', 9)] }), null, 'mid-week: nothing')
-})
-
-test('a missed day does not cause a stale nudge, and weeks are not sent as a backlog', () => {
-  assert.equal(due(12, active(12), { sent: [row('book', 9)] }), null, 'week 2 email is not sent on day 12')
-  assert.equal(due(22, active(22), { sent: [row('week-2', 7), row('book', 9)] })?.week, 4, 'on day 22 only week 4 is due, not the missed week 3')
+test('members with a result get the daily emails instead of weekly nudges and quiet notes', () => {
+  for (const n of [7, 14, 21]) assert.notEqual(due(n, active(n))?.kind, 'week', `day ${n}`)
+  assert.equal(due(5, { last_login_at: new Date(START).toISOString() }), null, 'no quiet note: the daily emails cover it')
+  assert.equal(due(9, active(9), { sent: [row('daily-8', 8), row('daily-9', 9)] })?.kind, 'book', 'daily emails do not hold back the book-your-session email')
 })
 
 test('no plan, no week nudges; paused, ended, expired or opted-out members get nothing', () => {
@@ -49,8 +41,8 @@ test('renewal email two days before access ends; scholarship members get the no-
   assert.equal(due(26, { ...active(26), access_until: null }, { sent }), null, 'members with no end date are not asked to renew')
 })
 
-test('"gone quiet": after five days without signing in, up to three times, ten days apart, never two emails in two days', () => {
-  const stale = { last_login_at: new Date(START).toISOString() }
+test('"gone quiet" (members without a result): after five days without signing in, up to three times, ten days apart, never two emails in two days', () => {
+  const stale = { quadrant: null, last_login_at: new Date(START).toISOString() }
   assert.equal(due(4, stale), null, 'four days is not quiet yet')
   assert.deepEqual([due(5, stale)?.kind, due(5, stale)?.key], ['quiet', 'quiet-1'])
   assert.equal(due(6, stale, { sent: [row('quiet-1', 5)] }), null, 'not again straight away')

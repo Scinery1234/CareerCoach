@@ -5,12 +5,12 @@ import { readToken } from '../../lib/newpage-auth.js'
 // Receipts, booking emails and sign-in links are not affected.
 export default async function handler(req, res) {
   const p = typeof req.query.t === 'string' ? readToken(req.query.t, 'optout') : null
-  if (!p) return page(res, 400, 'That link has expired', 'Reply to any email from us and he’ll sort it out.')
+  if (!p) return page(res, 400, 'That link has expired', 'Reply to any email from us and we’ll sort it out.')
   const on = req.query.on === '1'
   await supabase.from('newpage_members').update({ program_emails: on }).eq('id', p.sub)
   return on
-    ? page(res, 200, 'Program emails are back on', 'You’ll get your coach’s nudges during your four weeks again.')
-    : page(res, 200, 'No more program emails', 'You won’t get your coach’s weekly nudges or check-ins any more. Receipts, booking emails and sign-in links still come, and you can turn these back on in the app (Tools, then Planner).', `/api/newpage/optout?t=${encodeURIComponent(req.query.t)}&on=1`)
+    ? page(res, 200, 'Program emails are back on', 'You’ll get the daily emails during your four weeks again.')
+    : page(res, 200, 'No more program emails', 'You won’t get the daily emails, nudges or check-ins any more. Receipts, booking emails and sign-in links still come, and you can turn these back on in the app (Tools, then Planner).', `/api/newpage/optout?t=${encodeURIComponent(req.query.t)}&on=1`)
 }
 
 function page(res, status, title, text, undo) {
