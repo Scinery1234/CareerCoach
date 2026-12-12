@@ -132,8 +132,9 @@ test('the cron: today’s email for leads and members, never twice, members neve
   // The member gets their day 3 from when their plan started, with progress and no trial.
   const mem = to('mem@x.co')
   assert.equal(mem.length, 1, 'a member gets one email, not the lead one too')
-  assert.equal(mem[0].subject, DAILY.explore[0][3].s)
-  assert.ok(!/\/join/.test(mem[0].html) && /step 3 of 10/.test(mem[0].html))
+  const { memberTopic } = await import('../lib/newpage-member-daily.js')
+  assert.equal(mem[0].subject, memberTopic('explore', 3).subject, 'members follow the Program in their app')
+  assert.ok(!/\/join/.test(mem[0].html))
   assert.equal(to('off@x.co').length, 0, 'opted out')
   // After the 28 days, the day 35 email.
   assert.equal(to('late@x.co').length, 1)

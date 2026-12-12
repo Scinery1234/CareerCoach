@@ -762,11 +762,13 @@ export default async function handler(req, res) {
       if (!answers) return res.status(400).json({ error: 'Please answer all eight statements.' })
       const r = score(answers)
       await supabase.from('newpage_checkins').insert({ member_id: member.id, clarity: r.clarity, capacity: r.capacity, quadrant: r.quadrant, answers })
-      // A member who joined without taking the quiz gets their plan from their first check-in.
+      // A member who joined without taking the quiz gets their plan from their first check-in,
+      // and their four weeks (and the daily emails) start that day.
       let updated = member
       if (!member.quadrant) {
-        updated = { ...member, quadrant: r.quadrant, answers }
-        await supabase.from('newpage_members').update({ quadrant: r.quadrant, answers }).eq('id', member.id)
+        const started = new Date().toISOString()
+        updated = { ...member, quadrant: r.quadrant, answers, plan_started_at: started }
+        await supabase.from('newpage_members').update({ quadrant: r.quadrant, answers, plan_started_at: started }).eq('id', member.id)
       }
       return res.json({ ...(await me(updated, coachOf(b.coach))), result: { quadrant: r.quadrant, clarity: r.clarity, capacity: r.capacity, struggling: answers.feel === 5, lowMood: answers.feel === 4 } })
     }

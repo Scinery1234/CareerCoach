@@ -5,7 +5,7 @@ import { refreshContent } from '../../lib/newpage-content.js'
 import { isExpired } from '../../lib/newpage-members.js'
 import { signOptOut } from '../../lib/newpage-auth.js'
 import { cleanCompass, compassForSky, COMPASS_LAST_STEP } from '../../lib/newpage-tools.js'
-import { PROGRAM } from '../../content/program-content.js'
+import { memberDailyEmail, memberLineFacts, memberDueDay, AFTER_DAYS } from '../../lib/newpage-member-daily.js'
 import { dailyEmail, seriesDay, SERIES_DAYS, lineFacts, writePersonalLine } from '../../lib/newpage-daily.js'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -15,8 +15,8 @@ const AFTER_SERIES = [35, 42]
 // Daily cron (vercel.json). Sends each person the email for where they are in their four weeks:
 //   - people who took the quiz and opted in: one email a day for 28 days from the quiz,
 //     then days 35 and 42, in the brand they came from;
-//   - members: one email a day for 28 days from when their plan started, shaped by their
-//     progress in the app, with no trial pitch.
+//   - members: one email a day for 28 days from when their plan started, following the Program
+//     in their app and what they've ticked off, then days 35, 42 and 56. No trial pitch.
 // A missed run never sends a backlog: only today's email goes out.
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end()
@@ -35,10 +35,10 @@ export default async function handler(req, res) {
 
   const jobs = []
 
-  // ── Members ──
+  // ── Members: their own sequence, following the Program in their app ──
   const inSeries = active.filter(m => m.quadrant && m.plan_started_at && m.program_emails !== false)
-    .map(m => ({ m, day: seriesDay(m.plan_started_at, now) }))
-    .filter(x => x.day >= 1 && x.day <= SERIES_DAYS)
+    .map(m => ({ m, days: seriesDay(m.plan_started_at, now) }))
+    .filter(x => x.days >= 1 && x.days < AFTER_DAYS[AFTER_DAYS.length - 1] + 7)
   if (inSeries.length) {
     const ids = inSeries.map(x => x.m.id)
     const [{ data: sentRows }, { data: tools }, { data: tasks }, { data: progressRows }] = await Promise.all([
@@ -48,31 +48,26 @@ export default async function handler(req, res) {
       supabase.from('newpage_progress').select('member_id, week, step').in('member_id', ids)
     ])
     const today = new Date(now).toISOString().slice(0, 10)
-    for (const { m, day } of inSeries) {
-      const kind = `daily-${day}`
-      if ((sentRows || []).some(r => r.member_id === m.id && r.kind === kind)) continue
+    for (const { m, days } of inSeries) {
+      const day = memberDueDay(days, new Set((sentRows || []).filter(r => r.member_id === m.id).map(r => r.kind)))
+      if (!day) continue
       const raw = (tools || []).find(t => t.member_id === m.id)?.data
       const c = raw ? cleanCompass(raw) : null
       const mine = (tasks || []).filter(t => t.member_id === m.id && !t.done)
-      const week = Math.min(4, Math.ceil(day / 7))
       const progress = {
+        done: new Set((progressRows || []).filter(r => r.member_id === m.id).map(r => `${r.week}:${r.step}`)),
         compassStep: c ? c.step : null,
         compassDone: !!c && (c.done || c.step >= COMPASS_LAST_STEP),
         openTasks: mine.length,
-        dueToday: mine.filter(t => t.due && t.due <= today).length,
-        weekDone: (progressRows || []).filter(r => r.member_id === m.id && r.week === week).length,
-        weekTotal: PROGRAM[m.quadrant]?.[week - 1]?.tasks?.length || 0
+        dueToday: mine.filter(t => t.due && t.due <= today).length
       }
       jobs.push(async () => {
-        const personalLine = await writePersonalLine(lineFacts({ quadrant: m.quadrant, day, answers: m.answers || {}, personal: m.personal || {}, member: true, compass: c ? compassForSky(c) : '', progress }))
+        const personalLine = await writePersonalLine(memberLineFacts({ quadrant: m.quadrant, day, answers: m.answers || {}, personal: m.personal || {}, compass: c ? compassForSky(c) : '', progress }))
         const B = brandOf(cleanBrand(m.brand))
-        const mail = dailyEmail({
-          day, quadrant: m.quadrant, name: m.name, answers: m.answers || {}, personal: m.personal || {}, member: true, progress, personalLine, brand: B.id,
-          unsubscribe: `${B.base()}/api/newpage/optout?t=${encodeURIComponent(signOptOut(m.id))}`
-        })
+        const mail = memberDailyEmail({ day, quadrant: m.quadrant, name: m.name, progress, personalLine, brand: B.id, unsubscribe: `${B.base()}/api/newpage/optout?t=${encodeURIComponent(signOptOut(m.id))}` })
         if (!mail) return 'skipped'
         await sendMail({ from: brandFrom(B), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html })
-        await supabase.from('newpage_member_emails').upsert({ member_id: m.id, kind, sent_at: new Date().toISOString() }, { onConflict: 'member_id,kind', ignoreDuplicates: true })
+        await supabase.from('newpage_member_emails').upsert({ member_id: m.id, kind: `daily-${day}`, sent_at: new Date().toISOString() }, { onConflict: 'member_id,kind', ignoreDuplicates: true })
         return 'members'
       })
     }

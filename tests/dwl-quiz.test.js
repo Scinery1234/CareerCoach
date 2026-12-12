@@ -182,6 +182,22 @@ test('joining on dowithlife.com: Stripe returns people to dowithlife.com and the
   assert.match(mail.html, /https:\/\/dowithlife\.com\/app\?t=/)
 })
 
+test('rejoining after access ended starts the four weeks again; renewing while active does not', async () => {
+  const { grantMember } = await import('../lib/newpage-grant.js')
+  const old = '2020-01-01T00:00:00.000Z'
+  db.rows('newpage_members').push(
+    { id: 'lapsed1', email: 'lapsed@example.com', status: 'ended', plan_started_at: old, quadrant: null, access_until: old },
+    { id: 'active1', email: 'active@example.com', status: 'active', plan_started_at: old, quadrant: 'explore', access_until: new Date(Date.now() + 864e5).toISOString() }
+  )
+  db.rows('newpage_leads').push({ id: 'lead-lapsed', email: 'lapsed@example.com', quadrant: 'unstick', answers: {}, personal: {}, superseded: false, created_at: new Date().toISOString() })
+  await grantMember({ email: 'lapsed@example.com', source: 'tools', access: '1m', sessionsIncluded: 0, welcome: false })
+  await grantMember({ email: 'active@example.com', source: 'tools', access: '1m', sessionsIncluded: 0, welcome: false })
+  const lapsed = db.rows('newpage_members').find(m => m.id === 'lapsed1')
+  assert.notEqual(lapsed.plan_started_at, old, 'restarted')
+  assert.equal(lapsed.quadrant, 'unstick', 'picks up their quiz result')
+  assert.equal(db.rows('newpage_members').find(m => m.id === 'active1').plan_started_at, old, 'a renewal carries on')
+})
+
 test('brand.js shows the shared pages as Do With Life only on dowithlife.com', () => {
   const js = readFileSync(new URL('../brand.js', import.meta.url), 'utf8')
   assert.match(js, /dowithlife\\\.com/)
