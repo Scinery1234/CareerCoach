@@ -74,3 +74,10 @@ test('credits only cover Pip messages, not other limits', async () => {
   assert.equal(a.ok, false)
   assert.equal(a.topup, undefined)
 })
+
+test('the health check names the Supabase project from its address, and nothing else', async () => {
+  const { supabaseProject } = await import('../api/newpage/health.js')
+  assert.equal(supabaseProject('https://abcdefghij.supabase.co'), 'abcdefghij')
+  assert.equal(supabaseProject('https://abcdefghij.supabase.co/'), 'abcdefghij')
+  for (const bad of ['', undefined, 'http://abc.supabase.co', 'https://evil.com/abc.supabase.co', 'https://abc.supabase.co/rest']) assert.equal(supabaseProject(bad), null, String(bad))
+})
