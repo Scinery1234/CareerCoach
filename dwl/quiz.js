@@ -244,9 +244,10 @@ function joinCallList() {
 }
 
 function emailScreen() {
+  const quiet = score(S.answers).struggling // no daily emails for them, so don't promise any
   return h('form', { class: 'screen', novalidate: true, onsubmit: submitLead },
     h('h2', {}, 'Where should we send your plan?'),
-    h('p', { class: 'muted' }, 'Your full 4-week plan, plus a calendar invite for your first step.'),
+    quiet ? h('p', { class: 'muted' }, 'Your free 4-week plan, plus a calendar invite for your first step.') : h('p', { class: 'muted' }, h('b', {}, 'Free: '), 'your 4-week plan, plus guided support by email over the next four weeks, with a calendar invite for your first step.'),
     h('div', { class: 'card' },
       h('div', { class: 'field' },
         h('label', { for: 'dwl-name' }, 'First name'),
@@ -256,9 +257,9 @@ function emailScreen() {
         h('input', { id: 'dwl-email', type: 'email', autocomplete: 'email', inputmode: 'email', maxlength: '200', required: true, value: S.email, oninput: e => { S.email = e.target.value } })),
       h('div', { class: 'hp', 'aria-hidden': 'true' }, h('label', { for: 'dwl-website' }, 'Leave this empty'), h('input', { id: 'dwl-website', type: 'text', tabindex: '-1', autocomplete: 'off' })),
       S.error && h('p', { class: 'error', role: 'alert' }, S.error)),
-    h('button', { class: 'btn btn-main', type: 'submit', disabled: S.sending }, S.sending ? 'Sending…' : 'Send my plan'),
+    h('button', { class: 'btn btn-main', type: 'submit', disabled: S.sending }, S.sending ? 'Sending…' : 'Send my free plan'),
     // No tick box: sending the plan includes the daily emails, said plainly here.
-    h('p', { class: 'small muted' }, 'We’ll also send you one short email a day for the four weeks, each with one small step. Unsubscribe in one click, any time.'),
+    !quiet && h('p', { class: 'small muted' }, 'Your plan comes first. Then, for four weeks, one short guided email a day, each with one small step. It’s all free. Unsubscribe in one click, any time.'),
     h('button', { class: 'link-btn', type: 'button', onclick: () => go('result') }, '← Back to my result')
   )
 }
@@ -309,12 +310,12 @@ function doneScreen() {
   return h('section', { class: 'screen', style: { '--q': Q.color } },
     h('span', { class: 'kicker' }, 'Sent'),
     h('h2', {}, 'Your plan is on its way to ', h('span', { class: 'mark' }, S.email || 'your inbox')),
-    h('p', {}, `It’s your full 4-week ${Q.name} plan, with a calendar invite for your first step. Check your junk folder if it hasn’t arrived in a few minutes.`),
+    h('p', {}, `It’s your free 4-week ${Q.name} plan, with a calendar invite for your first step. ${r.struggling ? '' : 'Your first guided email arrives in the next day or two, then one a day for four weeks. '}Check your junk folder if the plan hasn’t arrived in a few minutes.`),
     !r.struggling && [
       trialCard(Q),
       h('div', { class: 'card' },
-        h('span', { class: 'offer-title' }, 'Make your daily emails more yours'),
-        h('p', { class: 'small muted' }, 'Optional. Three quick taps, and your daily emails take them into account: your pace, what’s in the way, and whether you’d like a person to talk to.'),
+        h('span', { class: 'offer-title' }, 'Want to make your plan more yours?'),
+        h('p', { class: 'small muted' }, 'Optional. Three quick taps, and the guided emails over the next four weeks fit you better.'),
         chipGroup('When would you like things to be different?', TIMEFRAMES, 'time'),
         chipGroup('What’s most in the way?', BLOCKERS, 'block'),
         chipGroup('Would you like support from a coach?', COACH, 'coach')),
