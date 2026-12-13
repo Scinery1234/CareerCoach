@@ -79,7 +79,7 @@ export default async function handler(req, res) {
     await refreshContent()
     // Members already have the tools, so their plan comes without the trial pitch.
     const member = await isMember(email)
-    const mail = planEmail({ name, quadrant: result.quadrant, answers, personal, introCall, token, struggling: result.struggling, member, daily: optIn && !result.struggling, brand: B.id })
+    const mail = planEmail({ name, quadrant: result.quadrant, answers, personal, introCall, token, struggling: result.struggling, member, daily: optIn && !result.struggling, brand: B.id, tz: body.tz })
     await sendMail({
       from: brandFrom(B),
       to: email,

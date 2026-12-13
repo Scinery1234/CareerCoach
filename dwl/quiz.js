@@ -276,7 +276,7 @@ async function submitLead(e) {
   try {
     const res = await post('/api/newpage/lead', {
       brand: BRAND, answers: S.answers, name: S.name.trim(), email, optIn: true,
-      intent: S.intent, sessionId: SID, source, website: document.getElementById('dwl-website')?.value || ''
+      intent: S.intent, sessionId: SID, source, tz: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return '' } })(), website: document.getElementById('dwl-website')?.value || ''
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.')

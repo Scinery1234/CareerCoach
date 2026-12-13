@@ -38,3 +38,16 @@ test('receipts and program emails carry the member’s brand', () => {
   const m = buildProgramEmail({ kind: 'quiet', key: 'quiet-1' }, { member: { name: 'Jo', brand: 'dwl', quadrant: null } })
   assert.ok(/Do With Life/.test(m.html) && !/AI Career Coach/.test(m.html))
 })
+
+test('the calendar invite is 9am in the person’s own time zone, written in UTC, across daylight saving', async () => {
+  const { weekOneICS, tzLabel } = await import('../lib/newpage-emails.js')
+  const Q = { name: 'Explore', week1: 'x' }
+  const start = (tz, now) => weekOneICS(Q, new Date(now), undefined, tz).match(/DTSTART:(\d{8}T\d{6}Z)/)[1]
+  assert.equal(start('Australia/Sydney', '2026-12-12T23:00:00Z'), '20261213T220000Z') // AEDT, +11
+  assert.equal(start('Australia/Sydney', '2026-06-12T23:00:00Z'), '20260613T230000Z') // AEST, +10
+  assert.equal(start('Australia/Sydney', '2026-10-03T12:00:00Z'), '20261003T220000Z') // the morning daylight saving starts
+  assert.equal(start('Australia/Perth', '2026-12-12T23:00:00Z'), '20261214T010000Z')
+  assert.equal(start('not a zone', '2026-12-12T23:00:00Z'), '20261213T220000Z') // falls back to Sydney
+  assert.ok(!/TZID/.test(weekOneICS(Q)))
+  assert.equal(tzLabel('Australia/Perth'), 'Perth time')
+})
