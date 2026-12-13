@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase.js'
-import { sendMail, fromAddress } from '../../lib/newpage-mail.js'
-import { alertEmail } from '../../lib/newpage-emails.js'
+import { sendMail } from '../../lib/newpage-mail.js'
+import { alertEmail, brandFrom } from '../../lib/newpage-emails.js'
 import { openVault, openJson } from '../../lib/newpage-vault.js'
 import { cleanApplySettings, wantsAlerts, normaliseUrl } from '../../lib/newpage-apply.js'
 import { adzunaReady, searchAdzuna, searchKey, isStale } from '../../lib/newpage-adzuna.js'
@@ -125,8 +125,8 @@ export async function runAlerts({ now = new Date(), fetchFn = fetch, ask = askJs
       const strong = good.filter(g => g.fit.score >= EMAIL_MIN_SCORE).sort((a, b) => b.fit.score - a.fit.score)
       const recentlyMailed = settings.lastAlertEmailAt && now - new Date(settings.lastAlertEmailAt) < EMAIL_GAP_MS
       if (settings.alertEmails && settings.firstPollDone && strong.length && !recentlyMailed) {
-        const mailData = alertEmail({ name: m.name, alerts: strong.slice(0, 3) })
-        await mail({ from: fromAddress(), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mailData.subject, html: mailData.html })
+        const mailData = alertEmail({ name: m.name, alerts: strong.slice(0, 3), brand: m.brand })
+        await mail({ from: brandFrom(m.brand), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mailData.subject, html: mailData.html })
         patch.lastAlertEmailAt = now.toISOString()
         out.emailed++
       }
