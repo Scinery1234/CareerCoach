@@ -61,7 +61,7 @@ test('asking for a coach puts the person on the call list, then and later', asyn
   assert.equal(row.intent, 'waitlist')
   assert.equal(row.wants_program, true)
   assert.ok(db.rows("clients").find(c => c.email === 'jo@example.com').tags.includes('call-waitlist'))
-  assert.match(sent.at(-1).html, /book a 60-minute online session with a human career coach for \$250/)
+  assert.match(sent.at(-1).html, /dowithlife\.com\/book"/)
 
   const u = await post({ update: 'waitlist', leadId: db.rows("newpage_leads")[0].id, email: 'ana@example.com' }, '10.0.0.3')
   assert.equal(u.code, 200)

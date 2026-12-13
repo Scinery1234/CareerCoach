@@ -1,4 +1,5 @@
 import Stripe from 'stripe'
+import { confirmPublicBooking, PUBLIC_KIND } from '../../lib/public-booking.js'
 import { supabase } from '../../lib/supabase.js'
 import { sendConfirmation } from '../../lib/resend.js'
 import { createOutlookEvent } from '../../lib/outlook.js'
@@ -34,7 +35,9 @@ export default async function handler(req, res) {
   // AI Career Coach payments (join, renewal, extra hours) come through Stripe Checkout.
   if (event.type === 'checkout.session.completed') {
     try {
-      await applyCheckout(event.data.object)
+      const session = event.data.object
+      if (session.metadata?.kind === PUBLIC_KIND) await confirmPublicBooking(session)
+      else await applyCheckout(session)
     } catch (err) {
       console.error('AI Career Coach payment failed:', err)
       return res.status(500).json({ error: 'Could not apply the payment' }) // Stripe will retry
@@ -60,7 +63,7 @@ export default async function handler(req, res) {
   if (event.type === 'payment_intent.succeeded') {
     const intent = event.data.object
     // Checkout payments for AI Career Coach have no booking. Nothing to do here.
-    if (intent.metadata?.kind?.startsWith('newpage_')) return res.json({ received: true })
+    if (intent.metadata?.kind?.startsWith('newpage_') || intent.metadata?.kind === PUBLIC_KIND) return res.json({ received: true })
 
     // A package stamps the same intent on every booking in it, so there can be several rows.
     const { data: rows } = await supabase
