@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Figtree:wght@400;500;600;700&family=Caveat:wght@600&display=swap">
 <link rel="stylesheet" href="/styles.css">
-<style>.stepper{display:flex;align-items:center;gap:10px}.stepper button{width:48px;height:48px;border-radius:12px;border:2px solid var(--ink);background:#fff;font-size:24px;cursor:pointer;color:var(--ink)}.stepper button:disabled{opacity:.35;cursor:default}.stepper output{min-width:34px;text-align:center;font-weight:700;font-size:22px}.sum{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.sum.total{border-top:2px solid var(--ink);margin-top:6px;padding-top:12px;font-weight:700;font-size:20px}.code-row{display:flex;gap:8px}.code-row input{flex:1 1 auto;min-width:0}</style>
+<style>.stepper{display:flex;align-items:center;gap:10px}.stepper button{width:48px;height:48px;border-radius:12px;border:2px solid var(--ink);background:#fff;font-size:24px;cursor:pointer;color:var(--ink)}.stepper button:disabled{opacity:.35;cursor:default}.stepper output{min-width:34px;text-align:center;font-weight:700;font-size:22px}.sum{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.sum.total{border-top:2px solid var(--ink);margin-top:6px;padding-top:12px;font-weight:700;font-size:20px}.code-row{display:flex;gap:8px}.code-row input{flex:1 1 auto;min-width:0}.getwhat{display:flex;flex-direction:column;gap:14px;margin-top:8px}.getwhat h2{margin:0}.inc-grid{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:560px){.inc-grid{grid-template-columns:1fr 1fr}}.getwhat .card h3{margin:0;font-size:18px;line-height:1.3}.getwhat .card p{margin:0}.getwhat ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}.getwhat ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}.focus-list{list-style:none;padding:0!important}.focus-list li{display:flex;flex-direction:column;gap:1px;padding:8px 0;border-top:1px solid var(--rule)}.focus-list li:first-child{border-top:0;padding-top:0}.focus-list b{font-size:15px}.getwhat details{border-top:1px solid var(--rule);padding:10px 0}.getwhat summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.getwhat details p{margin:6px 0 0}</style>
 <script type="module" src="/join/join.js"></script>
 <script src="/track.js"></script>
 </head>
@@ -47,6 +47,54 @@
         <button class="btn btn-primary" type="submit" id="j-submit">Pay and start</button>
         <p class="small muted" id="j-fine">Pay by card on the next page. <b>Change your mind within 7 days? Full refund.</b> Coaching, not therapy. For people 18 and over. <a href="/">What’s included?</a></p>
       </form>
+
+      <section class="getwhat" aria-labelledby="inc-title">
+        <h2 id="inc-title">What you get</h2>
+        <div class="card">
+          <h3>The Compass</h3>
+          <p>Ten short steps from “no idea” to a direction and three first steps. Do one at a time, at your own pace. It saves as you go, and Pip knows what you find.</p>
+          <ol class="small">
+            <li>Your values, in order</li>
+            <li>Who you are, beyond work</li>
+            <li>Your North Star</li>
+            <li>What you need from work</li>
+            <li>Your strengths: what you know, can do and love</li>
+            <li>Mixing them into ideas you might not have thought of</li>
+            <li>Sorting the ideas by energy and fit</li>
+            <li>Choosing a top pick and a second</li>
+            <li>A plan: now, building, and making the move</li>
+            <li>Your first three steps, in your planner</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>Pip, your AI coach</h3>
+          <p>Talk any time of day. Pip remembers your goals and what’s in the way, so you never start from scratch, and never makes the choice for you. Pick a focus for what you need today:</p>
+          <ul class="focus-list small">
+            <li><b>Career</b><span class="muted">Gets to know you and remembers. Start here.</span></li>
+            <li><b>Clarity compass</b><span class="muted">Torn between options? A guided process to a decision that feels like yours.</span></li>
+            <li><b>Action</b><span class="muted">You know what to do but can’t start. Pip helps you find a step small enough to begin.</span></li>
+            <li><b>Recovery</b><span class="muted">For when you’re worn out and need to steady yourself first.</span></li>
+            <li><b>Executive function</b><span class="muted">Head full, energy up and down? Tip it all out and sort it into small steps.</span></li>
+            <li><b>Reducing the charge</b><span class="muted">When a step brings up dread: rate the feeling from 1 to 10, make some room for it, rate it again.</span></li>
+            <li><b>CBT</b><span class="muted">A structured ten-step conversation for when you keep thinking the worst.</span></li>
+          </ul>
+        </div>
+        <div class="inc-grid">
+          <div class="card">
+            <h3>A guided email every day</h3>
+            <p class="small">Four weeks of short daily emails built around your quiz result, each with one small step and where the app can help with it.</p>
+          </div>
+          <div class="card">
+            <h3>Planner, notes and reports</h3>
+            <p class="small">Steps in your calendar with reminders, your notes in one place, and a Career Direction Report written from your own answers.</p>
+          </div>
+        </div>
+        <div>
+          <details><summary>What happens after the free week?</summary><p class="small muted">It becomes $25 a month. We email you three days before the trial ends. Cancel in two taps from the app before then and you pay nothing.</p></details>
+          <details><summary>How many messages do I get with Pip?</summary><p class="small muted">300 a month, which is plenty for most people. Everything else is unlimited. If you run out, you can add 100 more for $10.</p></details>
+          <details><summary>Is this therapy?</summary><p class="small muted">No. It’s coaching. If things feel really hard, please talk to your GP, or in Australia call Lifeline on 13 11 14 any time.</p></details>
+        </div>
+      </section>
     </section>
     <section class="screen" id="done-screen" hidden>
       <span class="note">welcome</span>
