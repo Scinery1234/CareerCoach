@@ -53,7 +53,7 @@ function track(event, extra = {}) {
 
 const fresh = () => ({
   step: 'start', idx: 0, answers: {}, personal: { time: null, block: null, coach: null },
-  name: '', email: '', optIn: true, intent: 'plan', sending: false, error: '',
+  name: '', email: '', intent: 'plan', sending: false, error: '',
   leadId: null, onList: false, safetyFrom: 'quiz'
 })
 let S = fresh()
@@ -212,6 +212,20 @@ function pipCard(where) {
   )
 }
 
+// Straight after the plan is sent, while they're keen: the free trial, for their result.
+function trialCard(Q) {
+  if (SIGNED_IN) return pipCard('done')
+  return h('div', { class: 'pip-card' },
+    h('span', { class: 'label' }, 'Free for 7 days'),
+    h('span', { class: 'offer-title' }, `Do your ${Q.name} plan with Do With Life`),
+    h('ul', {},
+      h('li', {}, 'Pip, your AI coach, helps with every step of the plan, any time of day'),
+      h('li', {}, 'The Compass: your values, who you are and your North Star, saved as you go'),
+      h('li', {}, 'Your planner and reminders, so the steps don’t rely on willpower')),
+    h('a', { class: 'btn btn-main', href: JOIN_URL, onclick: () => track('buy_click', { where: 'sent' }) }, 'Try Do With Life free'),
+    h('p', { class: 'small muted' }, 'Nothing to pay today. Then $25 a month, cancel any time.'))
+}
+
 // "I'd like to talk to a person": calls aren't open yet, so this joins the call list.
 function callCard(Q) {
   return h('div', { class: 'call-card', style: { background: Q.tint } },
@@ -241,11 +255,10 @@ function emailScreen() {
         h('label', { for: 'dwl-email' }, 'Email'),
         h('input', { id: 'dwl-email', type: 'email', autocomplete: 'email', inputmode: 'email', maxlength: '200', required: true, value: S.email, oninput: e => { S.email = e.target.value } })),
       h('div', { class: 'hp', 'aria-hidden': 'true' }, h('label', { for: 'dwl-website' }, 'Leave this empty'), h('input', { id: 'dwl-website', type: 'text', tabindex: '-1', autocomplete: 'off' })),
-      h('label', { class: 'check', for: 'dwl-optin' },
-        h('input', { id: 'dwl-optin', type: 'checkbox', checked: S.optIn, onchange: e => { S.optIn = e.target.checked } }),
-        h('span', {}, 'Send me a few short emails to help me stick with my plan. Unsubscribe any time.')),
       S.error && h('p', { class: 'error', role: 'alert' }, S.error)),
     h('button', { class: 'btn btn-main', type: 'submit', disabled: S.sending }, S.sending ? 'Sending…' : 'Send my plan'),
+    // No tick box: sending the plan includes the daily emails, said plainly here.
+    h('p', { class: 'small muted' }, 'We’ll also send you one short email a day for the four weeks, each with one small step. Unsubscribe in one click, any time.'),
     h('button', { class: 'link-btn', type: 'button', onclick: () => go('result') }, '← Back to my result')
   )
 }
@@ -261,7 +274,7 @@ async function submitLead(e) {
   S.sending = true; render()
   try {
     const res = await post('/api/newpage/lead', {
-      brand: BRAND, answers: S.answers, name: S.name.trim(), email, optIn: S.optIn,
+      brand: BRAND, answers: S.answers, name: S.name.trim(), email, optIn: true,
       intent: S.intent, sessionId: SID, source, website: document.getElementById('dwl-website')?.value || ''
     })
     const data = await res.json().catch(() => ({}))
@@ -298,14 +311,14 @@ function doneScreen() {
     h('h2', {}, 'Your plan is on its way to ', h('span', { class: 'mark' }, S.email || 'your inbox')),
     h('p', {}, `It’s your full 4-week ${Q.name} plan, with a calendar invite for your first step. Check your junk folder if it hasn’t arrived in a few minutes.`),
     !r.struggling && [
+      trialCard(Q),
       h('div', { class: 'card' },
-        h('span', { class: 'offer-title' }, 'Want to make it even more yours?'),
-        h('p', { class: 'small muted' }, 'Optional. Three quick taps help us tailor what comes next.'),
+        h('span', { class: 'offer-title' }, 'Make your daily emails more yours'),
+        h('p', { class: 'small muted' }, 'Optional. Three quick taps, and your daily emails take them into account: your pace, what’s in the way, and whether you’d like a person to talk to.'),
         chipGroup('When would you like things to be different?', TIMEFRAMES, 'time'),
         chipGroup('What’s most in the way?', BLOCKERS, 'block'),
         chipGroup('Would you like support from a coach?', COACH, 'coach')),
-      wantsCall && callCard(Q),
-      pipCard('done')
+      wantsCall && callCard(Q)
     ],
     h('button', { class: 'link-btn', type: 'button', onclick: () => go('start', fresh()) }, 'Retake the quiz')
   )
