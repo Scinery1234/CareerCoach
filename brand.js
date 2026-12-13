@@ -28,9 +28,9 @@
     for (var c = node.firstChild; c; c = c.nextSibling) fixText(c)
   }
   // The AI Career Coach page mark becomes the Do With Life compass.
-  var MARK = '<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ff6a13"/><circle cx="16" cy="16" r="10" fill="none" stroke="#141210" stroke-width="3"/><path d="M20.5 11.5l-2.6 6.4-6.4 2.6 2.6-6.4z" fill="#141210"/></svg>'
+  var MARK = '<svg data-dwl="1" width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ff6a13"/><circle cx="16" cy="16" r="10" fill="none" stroke="#141210" stroke-width="3"/><path d="M20.5 11.5l-2.6 6.4-6.4 2.6 2.6-6.4z" fill="#141210"/></svg>'
   function fixLogo() {
-    var marks = document.querySelectorAll('a.brand > svg, span.brand > svg')
+    var marks = document.querySelectorAll('a.brand > svg:not([data-dwl]), span.brand > svg:not([data-dwl])') // already swapped marks are skipped, or the swap would set off the observer forever
     for (var i = 0; i < marks.length; i++) { var t = document.createElement('span'); t.innerHTML = MARK; marks[i].replaceWith(t.firstChild) }
   }
   function fixTitle() { if (document.title.indexOf('AI Career Coach') > -1) document.title = document.title.replace(FROM, TO) }
