@@ -226,21 +226,12 @@ function trialCard(Q) {
     h('p', { class: 'small muted' }, 'Nothing to pay today. Then $25 a month, cancel any time.'))
 }
 
-// "I'd like to talk to a person": calls aren't open yet, so this joins the call list.
+// "I'd like to talk to a person": members book a paid session with a human coach in the app.
 function callCard(Q) {
   return h('div', { class: 'call-card', style: { background: Q.tint } },
     h('span', { class: 'offer-title' }, 'Since you’d like some support'),
-    S.onList
-      ? h('p', {}, 'You’re on the list. Calls with a career coach aren’t open yet, and we’ll email you as soon as they are.')
-      : [h('p', {}, 'Calls with a career coach aren’t open yet. Want us to tell you when they are?'),
-         h('button', { class: 'btn btn-ink', type: 'button', onclick: joinCallList }, 'Put me on the list')])
-}
-
-function joinCallList() {
-  track('waitlist_click', { where: 'done' })
-  S.onList = true
-  render()
-  if (S.leadId) post('/api/newpage/lead', { update: 'waitlist', leadId: S.leadId, email: S.email.trim() }).catch(() => {})
+    h('p', {}, 'Members can book a 60-minute online session with a human career coach, a qualified career counsellor and psychotherapist, for $150, from inside the app.'),
+    h('a', { class: 'btn btn-ink', href: JOIN_URL, onclick: () => track('buy_click', { where: 'call' }) }, 'Try Do With Life free'))
 }
 
 function emailScreen() {

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Book a session with a human career coach · AI Career Coach</title>
+<meta name="description" content="A 60-minute online session with a qualified career counsellor and psychotherapist. $150, no membership needed.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/brand.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Figtree:wght@400;500;600;700&family=Caveat:wght@600&display=swap">
+<link rel="stylesheet" href="/styles.css">
+<style>.days,.times{display:flex;flex-wrap:wrap;gap:8px}.days button,.times button{min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--rule);background:#fff;color:var(--ink);font:inherit;cursor:pointer}.days button[aria-pressed=true],.times button[aria-pressed=true]{border-color:var(--ink);font-weight:700}.days button small{display:block;font-size:12px;color:var(--muted)}.sum{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.sum.total{border-top:2px solid var(--ink);margin-top:6px;padding-top:12px;font-weight:700;font-size:20px}</style>
+<script type="module" src="/book/book.js"></script>
+<script src="/track.js"></script>
+</head>
+<body>
+<div class="paper">
+  <div class="margin-line" aria-hidden="true"></div>
+  <header class="top"><div class="top-in">
+    <a class="brand" href="/" aria-label="AI Career Coach">
+      <svg width="24" height="27" viewBox="0 0 32 36" aria-hidden="true"><path d="M3 2h18l8 8v24H3z" fill="#FFFFFF" stroke="#15203B" stroke-width="2.4" stroke-linejoin="round"/><path d="M21 2v8h8" fill="none" stroke="#15203B" stroke-width="2.4" stroke-linejoin="round"/><rect x="7" y="19" width="17" height="6" rx="2" fill="#D4F36B"/><path d="M8 29h11" stroke="#15203B" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>AI Career Coach</span>
+    </a>
+    <a class="top-link" href="/app" style="border-bottom-color:transparent;color:var(--muted)">Member sign in</a>
+  </div></header>
+  <main class="col" id="main">
+    <section class="screen" id="form-screen">
+      <span class="note">book a session</span>
+      <h1>Talk it through with <span class="hl">a person</span></h1>
+      <p class="lead">A 60-minute online session with a human career coach, a qualified career counsellor and psychotherapist. $150, no membership needed.</p>
+      <form id="book-form" class="card" novalidate>
+        <div class="field"><span class="label" id="day-label">Choose a day</span>
+          <div class="days" id="days" role="group" aria-labelledby="day-label"></div></div>
+        <div class="field" id="time-field" hidden><span class="label" id="time-label">Choose a time</span>
+          <p class="small muted">Times are Sydney time.</p>
+          <div class="times" id="times" role="group" aria-labelledby="time-label"></div>
+          <p class="small muted" id="times-msg" role="status"></p></div>
+        <div class="field"><label for="b-name">Your name</label><input id="b-name" type="text" autocomplete="name" maxlength="80" required></div>
+        <div class="field"><label for="b-email">Email</label><input id="b-email" type="email" autocomplete="email" inputmode="email" maxlength="200" required>
+          <p class="small muted">We send the confirmation, the video link and a calendar invite here.</p></div>
+        <div class="hp" aria-hidden="true"><label for="b-website">Leave this empty</label><input id="b-website" type="text" tabindex="-1" autocomplete="off"></div>
+        <div id="summary" aria-live="polite"></div>
+        <p class="error" id="b-error" role="alert" hidden></p>
+        <button class="btn btn-primary" type="submit" id="b-submit">Pay $150 and book</button>
+        <p class="small muted">Pay by card on the next page. The time is held for 30 minutes while you pay. Need to change it? Reply to your confirmation email. Coaching, not therapy. For people 18 and over.</p>
+      </form>
+    </section>
+    <section class="screen" id="done-screen" hidden>
+      <span class="note">booked</span>
+      <h2>Thanks, you’re booked.</h2>
+      <p>Your payment went through. A confirmation with the time, the video link and a calendar invite is on its way to your email. If it’s not there in a few minutes, check your junk folder.</p>
+      <p class="small muted">Need to change the time? Reply to the confirmation email and it comes straight to your coach.</p>
+    </section>
+    <section class="screen" id="cancel-screen" hidden>
+      <h2>No payment was taken</h2>
+      <p>Your time isn’t booked. You can choose a time again whenever you’re ready.</p>
+      <button class="btn btn-primary" type="button" id="cancel-back">Choose a time</button>
+    </section>
+  </main>
+  <footer class="foot col"><p>AI Career Coach is by <a href="/">Purposefields</a>. Coaching, not therapy. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p></footer>
+</div>
+</body>
+</html>

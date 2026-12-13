@@ -1,7 +1,7 @@
 // Joining AI Career Coach: pay by card (Stripe) or use a scholarship code.
 // Prices shown here are only for display. The server works out what you're charged.
 const $ = id => document.getElementById(id)
-const PRICE = { program: 500, hour: 250, max: 8 }
+const PRICE = { program: 500, hour: 150, max: 8 }
 const S = { hours: 0, code: null, codeOk: false, busy: false, plan: 'tools' }
 const money = n => `$${n.toLocaleString('en-AU')}`
 const text = (el, t) => { el.textContent = t }

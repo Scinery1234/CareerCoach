@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase.js'
-import { sendMail, fromAddress } from '../../lib/newpage-mail.js'
-import { applyCheckinEmail } from '../../lib/newpage-emails.js'
+import { sendMail } from '../../lib/newpage-mail.js'
+import { applyCheckinEmail, brandFrom } from '../../lib/newpage-emails.js'
 import { openVault, openJson, openText } from '../../lib/newpage-vault.js'
 import { cleanApplySettings, pipelineSummary, pipelineLine, SEALED_FIELDS } from '../../lib/newpage-apply.js'
 import { askJson, COACH_MODEL } from '../../lib/newpage-coach.js'
@@ -38,8 +38,8 @@ export default async function handler(req, res) {
       const opened = (apps || []).map(a => { const o = { ...a }; for (const f of SEALED_FIELDS) if (typeof o[f] === 'string') o[f] = openText(vault, 'app', o[f]); return o })
       const summary = pipelineSummary(opened, { target: settings.weeklyTarget })
       const line = (process.env.ANTHROPIC_API_KEY && await skyLine(summary, m.name)) || (summary.thisWeek ? 'A week with applications out is a week that moved. What did it take?' : 'A quiet week. What would make next week feel possible?')
-      const mail = applyCheckinEmail({ name: m.name, line, thisWeek: summary.thisWeek, target: summary.target })
-      await sendMail({ from: fromAddress(), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html })
+      const mail = applyCheckinEmail({ name: m.name, line, thisWeek: summary.thisWeek, target: summary.target, brand: m.brand })
+      await sendMail({ from: brandFrom(m.brand), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html })
       out.total++
     } catch (err) {
       console.error('Apply check-in failed for', t.member_id, err.message)

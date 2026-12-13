@@ -143,3 +143,22 @@ test('the cron: today’s email for leads and members, never twice, members neve
   const again = await run()
   assert.deepEqual([again.leads, again.members], [0, 0])
 })
+
+test('an insight in roughly every second email, with its source, matched to the day', async () => {
+  const { insightFor, INSIGHTS } = await import('../content/insights.js')
+  for (const q of Object.keys(QUADRANTS)) {
+    const days = Array.from({ length: SERIES_DAYS }, (_, i) => i + 1).filter(d => insightFor(q, d))
+    assert.deepEqual(days, [2, 4, 6, 9, 11, 13, 16, 18, 20, 23, 25, 27], q)
+    const ids = days.map(d => insightFor(q, d).id)
+    assert.equal(new Set(ids).size, ids.length, `${q}: no insight twice in one series`)
+    const m = dailyEmail({ day: 4, quadrant: q, name: 'Ana', token: 't', brand: 'dwl' })
+    assert.ok(text(m.html).includes(insightFor(q, 4).source), q)
+    assert.ok(!dailyEmail({ day: 3, quadrant: q, name: 'Ana', token: 't', brand: 'dwl' }).html.includes('From the research'), `${q} day 3 has none`)
+  }
+  for (const I of Object.values(INSIGHTS)) {
+    assert.ok(I.text && I.source && ['story', 'research', 'model', 'try', 'number', 'quote'].includes(I.kind))
+    assert.ok(!/[—–] |\s[—–]\s/.test(I.text), 'no dashes as punctuation')
+    assert.ok(I.text.split(/\s+/).length <= 75, `${I.source}: short`)
+  }
+  assert.ok(insightFor('explore', 35) && insightFor('explore', 42))
+})

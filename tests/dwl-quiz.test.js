@@ -61,7 +61,7 @@ test('asking for a coach puts the person on the call list, then and later', asyn
   assert.equal(row.intent, 'waitlist')
   assert.equal(row.wants_program, true)
   assert.ok(db.rows("clients").find(c => c.email === 'jo@example.com').tags.includes('call-waitlist'))
-  assert.match(sent.at(-1).html, /on the list/)
+  assert.match(sent.at(-1).html, /dowithlife\.com\/book"/)
 
   const u = await post({ update: 'waitlist', leadId: db.rows("newpage_leads")[0].id, email: 'ana@example.com' }, '10.0.0.3')
   assert.equal(u.code, 200)
@@ -209,7 +209,8 @@ test('the plan email: result, one thing this week, the four weeks once, and the 
   const m = planEmail({ name: 'Ana Lee', quadrant: 'recharge', answers: { ...ANSWERS, sit: 'change', s4: 4 }, personal: {}, token: 't', brand: 'dwl' })
   const h = m.html
   assert.equal(m.subject, 'Ana, your Recharge plan, and one thing for this week')
-  const order = ['Your result is', 'Your one thing for this week', 'Want help with it?', 'Your four weeks', 'Week 1:', 'How Do With Life helps:', 'Week 4:', 'Recharge with someone in your corner', 'Start your free 7 days', 'a real person reads it']
+  // Recharge: the burnout note right after the result, and the membership once, at the end.
+  const order = ['Your result is', 'burnt out', 'Your one thing for this week', 'Your four weeks', 'Week 1:', 'Week 4:', 'Recharge with someone in your corner', 'Start your free 7 days', 'a real person reads it']
   const at = order.map(t => h.indexOf(t))
   assert.ok(at.every(i => i > 0), JSON.stringify(at))
   assert.deepEqual([...at].sort((a, b) => a - b), at, 'in this order')
@@ -220,7 +221,8 @@ test('the plan email: result, one thing this week, the four weeks once, and the 
   assert.ok(/burnt out/.test(h), 'burnout note kept')
   assert.ok(!/coffee chat/.test(h), 'no coffee chats while recharging')
   assert.ok(!/writing-mode|linear-gradient|text-transform:uppercase/.test(h), 'nothing Gmail mangles, no shouty labels')
-  assert.equal((h.match(/dowithlife\.com\/join/g) || []).length, 2, 'a nudge after the first step and the invitation at the end')
+  assert.equal((h.match(/dowithlife\.com\/join/g) || []).length, 1, 'only the invitation at the end')
+  assert.ok(!h.includes('Want help with it?') && !h.includes('How Do With Life helps'), 'no nudge or per-week pitches while recharging')
   assert.ok(!/aicareercoach\.net/.test(h))
   const s = planEmail({ name: 'Ana', quadrant: 'recharge', answers: ANSWERS, personal: {}, token: 't', brand: 'dwl', struggling: true })
   assert.ok(s.html.includes('13 11 14') && !s.html.includes('/join') && !s.html.includes('Start your free') && !s.html.includes('How Do With Life helps'))
