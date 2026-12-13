@@ -230,7 +230,7 @@ function trialCard(Q) {
 function callCard(Q) {
   return h('div', { class: 'call-card', style: { background: Q.tint } },
     h('span', { class: 'offer-title' }, 'Since you’d like some support'),
-    h('p', {}, 'Members can book a 60-minute online session with a human career coach, a qualified career counsellor and psychotherapist, for $250, from inside the app.'),
+    h('p', {}, 'Members can book a 60-minute online session with a human career coach, a qualified career counsellor and psychotherapist, for $150, from inside the app.'),
     h('a', { class: 'btn btn-ink', href: JOIN_URL, onclick: () => track('buy_click', { where: 'call' }) }, 'Try Do With Life free'))
 }
 

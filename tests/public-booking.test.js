@@ -1,4 +1,4 @@
-// Anyone can book a session with a human coach on /book: pick a time, pay $250 on Stripe
+// Anyone can book a session with a human coach on /book: pick a time, pay $150 on Stripe
 // Checkout, and the booking is confirmed by the webhook. Every non-member email links there.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -37,7 +37,7 @@ const call = async (req, i = 1) => {
   return r
 }
 
-test('open times, then a $250 Checkout for the time picked, on the brand it was booked on', async () => {
+test('open times, then a $150 Checkout for the time picked, on the brand it was booked on', async () => {
   const g = await call({ method: 'GET', query: { date: DATE } })
   assert.equal(g.code, 200)
   assert.deepEqual(g.body.slots.map(s => s.hour), [10, 11])
@@ -48,9 +48,9 @@ test('open times, then a $250 Checkout for the time picked, on the brand it was 
   const booking = db.rows('bookings')[0]
   assert.equal(booking.status, 'pending')
   assert.equal(booking.start_time, '10:00')
-  assert.equal(booking.amount_cents, 25000)
+  assert.equal(booking.amount_cents, 15000)
   const c = created[0]
-  assert.equal(c.line_items[0].price_data.unit_amount, 25000)
+  assert.equal(c.line_items[0].price_data.unit_amount, 15000)
   assert.equal(c.metadata.kind, 'public_session')
   assert.equal(c.metadata.bookingId, String(booking.id))
   assert.equal(c.customer_email, 'jo@example.com')

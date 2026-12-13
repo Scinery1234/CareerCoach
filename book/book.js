@@ -47,9 +47,9 @@ function render() {
   if (S.date && S.hour != null) {
     const row = (l, r, cls) => { const d = document.createElement('div'); d.className = 'sum ' + (cls || ''); const a = document.createElement('span'), b = document.createElement('span'); a.textContent = l; b.textContent = r; d.append(a, b); box.append(d) }
     row(`${fmtDay(S.date)}, ${fmtHour(S.hour)} Sydney time`, '60 minutes')
-    row('Total', '$250', 'total')
+    row('Total', '$150', 'total')
   }
-  $('b-submit').textContent = S.busy ? 'One moment…' : 'Pay $250 and book'
+  $('b-submit').textContent = S.busy ? 'One moment…' : 'Pay $150 and book'
   $('b-submit').disabled = S.busy
 }
 
