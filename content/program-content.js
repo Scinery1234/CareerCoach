@@ -583,7 +583,7 @@ export const PROGRAM = {
       tasks: [
         { text: 'Write down everything that’s weighing on you, work and life, in one messy list. Don’t organise it.', minutes: 15 },
         { text: 'Circle the career worry that takes up the most room, and write the smallest thing that would make it feel lighter.', minutes: 10 },
-        { text: 'Talk it through, gently, with Pip’s Reducing the charge focus.', minutes: 20, coach: 'charge', prompt: 'There’s a career worry that feels very heavy. Can we put it down together?' },
+        { text: 'Talk it through, gently, with Pip’s Reducing the charge focus.', minutes: 20, coach: 'charge', prompt: 'There’s a career worry that feels very heavy, and I feel a lot of dread about it.' },
         { text: 'Pick one thing on the list to drop, delay or hand to someone else this week, and do it.', minutes: 15 },
         { text: 'Keep your daily reset going.', minutes: 70, tool: 'planner' }
       ],

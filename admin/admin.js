@@ -153,7 +153,7 @@ async function renderMember(aside, id, msg = '') {
   where.append(el('span', 'Where they are', { class: 'label' }),
     el('p', m.quadrant ? `Plan: ${m.quadrant}. ${d.position.complete ? 'Finished the four weeks.' : `Week ${d.position.week}, day ${d.position.day}.`} ${d.stepsDone} program steps ticked off.` : 'No plan yet: they haven’t done the check-in.'),
     el('p', c ? `Latest check-in: clarity ${c.clarity}/16, capacity ${c.capacity}/16 (${c.quadrant}) on ${fmtD(c.created_at)}.` : 'No check-ins yet.', { class: 'small' }),
-    el('p', `Last signed in: ${m.last_login_at ? fmtD(m.last_login_at) : 'never'}. Access: ${m.access_until ? 'until ' + fmtD(m.access_until) : 'no end date'}. Sessions: ${m.sessions_included ?? 1} included.`, { class: 'small muted' }))
+    el('p', `Last signed in: ${m.last_login_at ? fmtD(m.last_login_at) : 'never'}. Access: ${m.access_until ? 'until ' + fmtD(m.access_until) : 'no end date'}. Sessions: ${m.sessions_included ?? 1} included. Bought Pip messages left: ${m.message_credits || 0}. Site: ${m.brand === 'dwl' ? 'Do With Life' : 'AI Career Coach'}.`, { class: 'small muted' }))
   if (d.goals.length) { const ul = el('ul', null, { class: 'small' }); for (const g of d.goals) ul.append(el('li', `${g.done ? '✓ ' : ''}${g.title}${g.target ? ' (by ' + g.target + ')' : ''}`)); where.append(el('span', 'Their goals', { class: 'label' }), ul) }
 
   where.append(el('p', d.programEmails ? `Program emails sent: ${d.emails.length ? d.emails.map(x => `${x.kind} (${fmtD(x.sent_at)})`).join(', ') : 'none yet'}.` : 'They have turned program emails off.', { class: 'small muted' }))
@@ -250,6 +250,8 @@ async function renderMember(aside, id, msg = '') {
   date.addEventListener('click', async () => { const v = prompt('Access ends on (YYYY-MM-DD), or leave blank for no end date:', m.access_until ? m.access_until.slice(0, 10) : ''); if (v === null) return; try { await api('POST', { id, accessUntil: v.trim() || null }, MEMBERS) } catch (e) { alert(e.message) } loadMembers(); renderMember(aside, id) })
   const more = btn('+1 session')
   more.addEventListener('click', async () => { try { await api('POST', { id, sessionsIncluded: (m.sessions_included ?? 1) + 1 }, MEMBERS) } catch (e) { alert(e.message) } loadMembers(); renderMember(aside, id) })
+  const credits = btn('Set Pip credits')
+  credits.addEventListener('click', async () => { const v = prompt(`Bought Pip messages left for ${m.email} (used after the monthly allowance):`, String(m.message_credits || 0)); if (v === null) return; try { await api('POST', { id, messageCredits: Number(v.trim()) }, MEMBERS) } catch (e) { alert(e.message) } loadMembers(); renderMember(aside, id) })
   const brief = btn('View session brief')
   brief.addEventListener('click', async () => {
     try {
@@ -270,7 +272,7 @@ async function renderMember(aside, id, msg = '') {
   })
   const erase = btn('Delete Pip memory now')
   erase.addEventListener('click', async () => { if (!confirm(`Permanently delete everything Pip holds for ${m.email}: chats, notes, resume, answers and shares? This can’t be undone. Use it for a deletion request.`)) return; try { await api('POST', { id, eraseMemory: true }, MEMBERS) } catch (e) { alert(e.message) } loadMembers(); renderMember(aside, id) })
-  const arow = el('div', null, { class: 'row' }); arow.append(sel, renew, date, more, brief, erase)
+  const arow = el('div', null, { class: 'row' }); arow.append(sel, renew, date, more, credits, brief, erase)
   acct.append(el('span', 'Account', { class: 'label' }), arow)
 
   aside.replaceChildren(head, where, mem, add, tasks, notes, acct)

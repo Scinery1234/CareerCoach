@@ -5,6 +5,7 @@ import { sessionState } from '../../lib/newpage-members.js'
 import { refreshContent } from '../../lib/newpage-content.js'
 import { dueProgramEmail, buildProgramEmail } from '../../lib/newpage-program-mail.js'
 import { cronAuthorised } from '../../lib/security.js'
+import { brandOf, brandFrom } from '../../lib/newpage-emails.js'
 
 const BASE = () => process.env.NEXT_PUBLIC_URL || 'https://aicareercoach.net'
 
@@ -17,7 +18,7 @@ export default async function handler(req, res) {
   await refreshContent()
 
   const { data: members, error } = await supabase.from('newpage_members')
-    .select('id, email, name, status, source, quadrant, plan_started_at, last_login_at, access_until, sessions_included, program_emails').eq('status', 'active').neq('source', 'demo').neq('source', 'tools')
+    .select('id, email, name, status, source, quadrant, plan_started_at, last_login_at, access_until, sessions_included, program_emails, brand').eq('status', 'active').neq('source', 'demo').neq('source', 'tools')
   if (error) return res.status(500).json({ error: error.message })
   const { data: bookings } = await supabase.from('bookings').select('newpage_member_id, date, start_time, status').not('newpage_member_id', 'is', null)
   const { data: sentRows } = await supabase.from('newpage_member_emails').select('member_id, kind, sent_at')
@@ -29,8 +30,8 @@ export default async function handler(req, res) {
     const due = dueProgramEmail({ member: m, sent, sessionsRemaining: sessions.remaining, hasUpcoming: sessions.upcoming.length > 0 })
     if (!due) { out.skipped++; continue }
     try {
-      const mail = buildProgramEmail(due, { member: m, sessionsRemaining: sessions.remaining, optOutUrl: `${BASE()}/api/newpage/optout?t=${encodeURIComponent(signOptOut(m.id))}` })
-      await sendMail({ from: fromAddress(), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html })
+      const mail = buildProgramEmail(due, { member: m, sessionsRemaining: sessions.remaining, optOutUrl: `${m.brand === 'dwl' ? brandOf('dwl').base() : BASE()}/api/newpage/optout?t=${encodeURIComponent(signOptOut(m.id))}` })
+      await sendMail({ from: m.brand === 'dwl' ? brandFrom('dwl') : fromAddress(), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html })
       await supabase.from('newpage_member_emails').upsert({ member_id: m.id, kind: due.key, sent_at: new Date().toISOString() }, { onConflict: 'member_id,kind', ignoreDuplicates: true })
       out.sent++
     } catch (err) {

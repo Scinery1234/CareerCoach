@@ -86,7 +86,7 @@ export default async function handler(req, res) {
     if (!ID_RE.test(id)) return res.status(400).json({ error: 'Unknown member.' })
     const { data: row } = await supabase.from('newpage_members').select('*').eq('id', id).maybeSingle()
     if (!row) return res.status(404).json({ error: 'Unknown member.' })
-    const m = { id: row.id, email: row.email, name: row.name, status: row.status, source: row.source, quadrant: row.quadrant, plan_started_at: row.plan_started_at, last_login_at: row.last_login_at, access_until: row.access_until, sessions_included: row.sessions_included, coach_notes: row.coach_notes }
+    const m = { id: row.id, email: row.email, name: row.name, status: row.status, source: row.source, quadrant: row.quadrant, plan_started_at: row.plan_started_at, last_login_at: row.last_login_at, access_until: row.access_until, sessions_included: row.sessions_included, coach_notes: row.coach_notes, message_credits: row.message_credits || 0, brand: row.brand || 'aicc' }
     const [tasks, checkins, progress, goals, emails] = await Promise.all([
       supabase.from('newpage_tasks').select('id, title, due, done, source, block_start, block_mins, created_at').eq('member_id', id).order('created_at', { ascending: false }).limit(60),
       supabase.from('newpage_checkins').select('clarity, capacity, quadrant, created_at').eq('member_id', id).order('created_at', { ascending: false }).limit(5),
@@ -173,6 +173,11 @@ export default async function handler(req, res) {
       const n = Number(b.sessionsIncluded)
       if (!Number.isInteger(n) || n < 0 || n > 50) return res.status(400).json({ error: 'Sessions must be a whole number from 0 to 50.' })
       patch.sessions_included = n
+    }
+    if (b.messageCredits !== undefined) {
+      const n = Number(b.messageCredits)
+      if (!Number.isInteger(n) || n < 0 || n > 5000) return res.status(400).json({ error: 'Credits must be a whole number from 0 to 5000.' })
+      patch.message_credits = n
     }
     if (!Object.keys(patch).length) return res.status(400).json({ error: 'Nothing to change.' })
     const { error } = await supabase.from('newpage_members').update(patch).eq('id', b.id)

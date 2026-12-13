@@ -1,4 +1,4 @@
-import { STATEMENTS, SCALE, FEELINGS, QUADRANTS } from '/quiz-logic.js'
+import { STATEMENTS, SCALE, FEELINGS, QUADRANTS, BURNOUT_SUPPORT } from '/quiz-logic.js'
 import { h, todayStr } from './ui.js'
 import { plannerScreen } from './planner.js'
 import { compassScreen, compassStatus, COMPASS_STEPS, compassFlush, compassWhere, compassMerge } from './compass.js'
@@ -685,6 +685,7 @@ function checkinResultCard() {
     h('p', { style: { 'font-family': 'var(--display)', 'font-weight': '700', 'font-size': '28px' } }, 'You’re in ', h('span', { class: 'hl' }, Q.name), '.'),
     h('p', { class: 'muted' }, Q.tag),
     r.struggling && h('div', { class: 'crisis', role: 'alert' }, h('b', {}, 'Thanks for being honest.'), h('p', {}, 'It sounds like things are really hard right now. Your career can wait. Call your local emergency number, or find a helpline near you at findahelpline.com (in Australia, Lifeline 13 11 14, any time).')),
+    r.severeBurnout && !r.struggling && h('div', { class: 'crisis', role: 'note' }, h('b', {}, 'First, look after yourself.'), h('p', {}, 'Your answers show a lot of burnout. ' + BURNOUT_SUPPORT)),
     r.lowMood && !r.struggling && h('p', { class: 'small' }, 'You mentioned feeling low. Go easy on yourself, and if things get heavier, a helpline near you is at findahelpline.com, any time.'),
     h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { S.checkinResult = null; go('today') } }, 'Back to today'))
 }

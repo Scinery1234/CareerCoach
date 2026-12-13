@@ -124,6 +124,8 @@ export function score(answers) {
     x: Math.round(((capacity - 4) / 12) * 100),
     y: Math.round(((clarity - 4) / 12) * 100),
     burnout: answers.s4 >= 3,
+    // "Very like me" on burnout, with almost no capacity left or a low mood.
+    severeBurnout: answers.s4 === 4 && (capacity <= 7 || answers.feel >= FEEL_LOW),
     lowMood: answers.feel === FEEL_LOW,
     struggling: answers.feel === FEEL_STRUGGLING
   }
@@ -194,6 +196,19 @@ export const BLOCKER_TIPS = {
 }
 
 // Extra lines added to the plan from the situation and personalise answers.
+// Where to get real help with burnout. Australian services, as the rest of
+// the safety copy is (Lifeline, Beyond Blue).
+export const BURNOUT_SUPPORT = 'Please book in with your GP this week, before anything in this plan. Burnout this heavy affects sleep, health and mood, and your GP can check what’s going on and refer you to a psychologist (a Mental Health Treatment Plan gives you Medicare-rebated sessions). If you’re employed, your workplace’s Employee Assistance Program (EAP) offers free, confidential counselling, often within days. Beyond Blue is there to talk any time on 1300 22 4636.'
+
+// For the daily emails of people with severe burnout, at the end of weeks 1 and 2.
+export const BURNOUT_REMINDER = 'If the exhaustion hasn’t eased, this is your reminder to book in with your GP. They can refer you to a psychologist, and your workplace’s EAP (if you have one) offers free, confidential counselling. Beyond Blue is there any time on 1300 22 4636. Looking after yourself comes before this plan.'
+
+export function burnoutNote(result, personal = {}) {
+  if (result.severeBurnout) return `Your answers show a lot of burnout. ${BURNOUT_SUPPORT}`
+  if (result.burnout || personal.block === 'energy') return 'You mentioned feeling burnt out by work, so put rest first and keep every step small. If it’s been going on for a few weeks, talk to your GP. They can check for anything physical and refer you to a psychologist or counsellor if that would help.'
+  return ''
+}
+
 export function planTweaks(answers, personal = {}, result = score(answers)) {
   const tweaks = []
   const sat = answers.sat
@@ -216,6 +231,8 @@ export function planTweaks(answers, personal = {}, result = score(answers)) {
 
   // Burnout gets its own line below.
   if (personal.block !== 'energy' && BLOCKER_TIPS[personal.block]) tweaks.push(BLOCKER_TIPS[personal.block])
-  if (result.burnout || personal.block === 'energy') tweaks.push('You mentioned feeling burnt out by work, so put rest first and keep every step small. If it’s been going on for weeks, it’s worth talking to your GP or a counsellor.')
+  // Burnout goes first: it changes how the rest of the plan should be read.
+  const burnt = burnoutNote(result, personal)
+  if (burnt) tweaks.unshift(burnt)
   return tweaks
 }

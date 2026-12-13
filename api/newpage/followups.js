@@ -1,6 +1,7 @@
 import { sendMail } from '../../lib/newpage-mail.js'
 import { supabase } from '../../lib/supabase.js'
 import { followupEmail, dueDay, brandOf, brandFrom, cleanBrand } from '../../lib/newpage-emails.js'
+import { score } from '../../quiz-logic.js'
 import { refreshContent } from '../../lib/newpage-content.js'
 import { isExpired } from '../../lib/newpage-members.js'
 import { signOptOut } from '../../lib/newpage-auth.js'
@@ -64,7 +65,7 @@ export default async function handler(req, res) {
       jobs.push(async () => {
         const personalLine = await writePersonalLine(memberLineFacts({ quadrant: m.quadrant, day, answers: m.answers || {}, personal: m.personal || {}, compass: c ? compassForSky(c) : '', progress }))
         const B = brandOf(cleanBrand(m.brand))
-        const mail = memberDailyEmail({ day, quadrant: m.quadrant, name: m.name, progress, personalLine, brand: B.id, unsubscribe: `${B.base()}/api/newpage/optout?t=${encodeURIComponent(signOptOut(m.id))}` })
+        const mail = memberDailyEmail({ day, quadrant: m.quadrant, name: m.name, progress, personalLine, brand: B.id, severeBurnout: !!(m.answers && score(m.answers).severeBurnout), unsubscribe: `${B.base()}/api/newpage/optout?t=${encodeURIComponent(signOptOut(m.id))}` })
         if (!mail) return 'skipped'
         await sendMail({ from: brandFrom(B), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html })
         await supabase.from('newpage_member_emails').upsert({ member_id: m.id, kind: `daily-${day}`, sent_at: new Date().toISOString() }, { onConflict: 'member_id,kind', ignoreDuplicates: true })

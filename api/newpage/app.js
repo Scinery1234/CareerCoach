@@ -770,7 +770,7 @@ export default async function handler(req, res) {
         updated = { ...member, quadrant: r.quadrant, answers, plan_started_at: started }
         await supabase.from('newpage_members').update({ quadrant: r.quadrant, answers, plan_started_at: started }).eq('id', member.id)
       }
-      return res.json({ ...(await me(updated, coachOf(b.coach))), result: { quadrant: r.quadrant, clarity: r.clarity, capacity: r.capacity, struggling: answers.feel === 5, lowMood: answers.feel === 4 } })
+      return res.json({ ...(await me(updated, coachOf(b.coach))), result: { quadrant: r.quadrant, clarity: r.clarity, capacity: r.capacity, struggling: answers.feel === 5, lowMood: answers.feel === 4, severeBurnout: r.severeBurnout } })
     }
 
     // ── Pip's memory: what it knows, who can see it, and the member's controls ──

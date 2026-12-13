@@ -27,7 +27,7 @@ export const PLANS = {
         'Circle the career worry that takes up the most room. Next to it, write the smallest thing that would make it feel lighter: sending one email, asking one question, or deciding not to decide until next month.',
         'Pick one thing on the list to drop, delay or hand to someone else this week, and do it.'
       ],
-      withNewPage: 'Reducing the Charge is a guided conversation for putting down a heavy worry, one step at a time.'
+      withNewPage: 'Reducing the charge is a short, guided conversation with Pip for the dread or heaviness a worry brings. You rate how strong the feeling is from 1 to 10, make some room for it, and rate it again at the end.'
     },
     {
       title: 'A gentle look ahead',

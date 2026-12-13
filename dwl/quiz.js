@@ -3,12 +3,14 @@
 // /quiz-logic.js, shared with the server. Calls with a coach aren't open yet,
 // so asking for one puts the person on the call list.
 import {
-  buildQuestions, score, offersIntroCall, QUADRANTS, TIMEFRAMES, BLOCKERS, COACH, FEEL_STRUGGLING
+  buildQuestions, score, offersIntroCall, QUADRANTS, TIMEFRAMES, BLOCKERS, COACH, FEEL_STRUGGLING, BURNOUT_SUPPORT
 } from '/quiz-logic.js'
 
 const BRAND = 'dwl'
 const JOIN_URL = '/join?ref=dowithlife'
 const STORE_KEY = 'dwl_quiz_v1'
+// Signed in to the app on this browser: they're a member, so no trial pitch.
+const SIGNED_IN = (() => { try { return !!localStorage.getItem('np_app_session') } catch { return false } })()
 
 // Quadrant colours from the Do With Life palette. Names and words come from quiz-logic.
 const COLORS = {
@@ -179,7 +181,10 @@ function resultScreen() {
     h('div', { class: 'card' },
       h('span', { class: 'label' }, 'Your first week'),
       h('p', {}, Q.week1),
-      r.burnout && h('p', { class: 'small muted' }, 'You mentioned feeling burnt out by work, so your full plan keeps every step small and puts rest first.')),
+      r.burnout && !r.severeBurnout && h('p', { class: 'small muted' }, 'You mentioned feeling burnt out by work, so your full plan keeps every step small and puts rest first. If it’s been going on for a few weeks, it’s worth seeing your GP.')),
+    r.severeBurnout && !r.struggling && h('div', { class: 'card support-card', role: 'note' },
+      h('span', { class: 'label' }, 'First, look after yourself'),
+      h('p', {}, 'Your answers show a lot of burnout. ' + BURNOUT_SUPPORT)),
     r.lowMood && h('p', {}, 'You mentioned work has been getting you down. Go easy on yourself with this plan, and if things get heavier, Lifeline is there on 13 11 14, any time.'),
     h('button', { class: 'btn btn-main', type: 'button', onclick: () => { track('personalise_open'); go('email', { intent: 'plan' }) } }, 'Email me my 4-week plan'),
     !r.struggling && pipCard('result'),
@@ -189,6 +194,11 @@ function resultScreen() {
 
 // What Pip is, before anyone is asked to pay for it.
 function pipCard(where) {
+  if (SIGNED_IN) return h('div', { class: 'pip-card' },
+    h('span', { class: 'label' }, 'You’re a member'),
+    h('span', { class: 'offer-title' }, 'Your plan is in your app'),
+    h('p', { class: 'small muted' }, 'Your Program, Pip and the Compass pick up from this result.'),
+    h('a', { class: 'btn btn-quiet', href: '/app#plan', onclick: () => track('app_click', { where }) }, 'Open your app'))
   return h('div', { class: 'pip-card' },
     h('span', { class: 'label' }, where === 'done' ? 'About Pip' : 'Want a coach in your corner?'),
     h('span', { class: 'offer-title' }, 'Pip, your AI career coach'),
