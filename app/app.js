@@ -10,6 +10,7 @@ import { openSky, skySeen } from './sky.js'
 import { focusIcon } from './icons.js'
 import { notesScreen, noteFrom, flushNotes } from './notes.js'
 import { contextScreen, markContextStale } from './context.js'
+import { fileToB64, resumeFileProblem } from './docfiles.js'
 import { copyText } from './ui.js'
 import { featureOn } from '/features.js'
 import { FEELINGS as DAY_FEELINGS, TIMES as DAY_TIMES, suggestStart } from './triage.js'
@@ -450,7 +451,7 @@ async function sendCoach(text) {
   const me = S.me
   text = String(text || '').trim()
   if (!text || S.coachSending) return
-  S.coachSending = true; S.coachError = ''; S.coachTopup = false; S.crisis = false; S.coachUsed = true
+  S.coachSending = true; S.coachError = ''; S.coachTopup = false; S.crisis = false; S.coachUsed = true; if (S.resumeNudge === 'done') S.resumeNudge = ''
   me.messages = [...me.messages, { role: 'user', content: text }]
   S.coachDraft = ''
   render(); scrollChat()
@@ -485,7 +486,7 @@ function coachScreen() {
     h('p', { class: 'small muted' }, `${info.blurb} Pip is an AI. It’s coaching, not therapy, and it can’t replace a human coach.`),
     me.member.memoryRestored && !S.restoredSeen && h('p', { class: 'soft', role: 'status' }, 'Welcome back. Pip remembers you, and your chats and notes are exactly as you left them.'),
     !me.member.privacy && h('div', { class: 'tool-callout' },
-      h('div', {}, h('b', {}, 'Set up Pip (2 minutes)'), h('p', { class: 'small' }, 'Choose what a human coach could see, and tell Pip about you: your resume, your Myers-Briggs type and more. Pip keeps notes as you chat, so you never repeat yourself.')),
+      h('div', {}, h('b', {}, 'Set up Pip (2 minutes)'), h('p', { class: 'small' }, `Choose what a human coach could see, and tell Pip about you: ${me.hasResume === false ? 'your goals' : 'your resume'}, your Myers-Briggs type and more. Pip keeps notes as you chat, so you never repeat yourself.`)),
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('tools', 'context') }, 'Set up Pip')),
     !me.coachOn && h('p', { class: 'soft' }, 'The coach isn’t switched on yet. Everything else in AI Career Coach works.'),
     S.crisis && h('div', { class: 'crisis', role: 'alert' }, h('b', {}, 'Support is available right now'),
@@ -497,6 +498,7 @@ function coachScreen() {
     !me.messages.length && h('div', { class: 'starters' }, starters.map(s => h('button', { class: 'chip', type: 'button', onclick: () => send(s) }, s))),
     S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
     S.coachTopup && topupButton(me),
+    resumeNudge(me, 'nudge-file'),
     h('form', { class: 'composer', onsubmit: e => { e.preventDefault(); send(S.coachDraft) } },
       h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type a message…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const was = e.target.style.height; e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; if (e.target.style.height !== was) scrollChat(); const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending || !S.coachDraft.trim() },
         onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(S.coachDraft) } } }, S.coachDraft),
@@ -505,6 +507,37 @@ function coachScreen() {
     me.messages.length > 0 && h('button', { class: 'link-btn', type: 'button', onclick: async () => { if (!S.confirmClear) { S.confirmClear = true; render(); return } S.confirmClear = false; try { await act('coach_clear', { coach: S.coach }) } catch (err) { S.error = err.message } render() } },
       S.confirmClear ? 'Tap again to clear this conversation' : 'Clear this conversation'))
 }
+// "Upload your resume so Pip gets up to speed": in the chat until there is one, or until
+// they say not now (remembered on this device). The text goes to Your context, encrypted.
+const RESUME_NUDGE_KEY = 'np_resume_nudge'
+function resumeNudge(me, id) {
+  if (me.member.demo) return null
+  if (S.resumeNudge === 'done') return h('p', { class: 'small saved-msg', role: 'status' }, '✓ Pip has your resume now. You can see or change it in ', h('button', { class: 'link-btn blue inline', type: 'button', onclick: () => go('tools', 'context') }, 'Your context'), '.')
+  if (me.hasResume !== false || S.resumeNudge === 'off') return null
+  try { if (localStorage.getItem(RESUME_NUDGE_KEY) === 'off') return null } catch {}
+  const busy = S.resumeNudge === 'busy'
+  const input = h('input', { type: 'file', id, class: 'sr-only', accept: '.docx,.pdf,.txt,.md', onchange: async e => {
+    const f = e.target.files[0]; e.target.value = ''
+    if (!f) return
+    const problem = resumeFileProblem(f)
+    if (problem) { S.resumeNudgeErr = problem; render(); return }
+    S.resumeNudge = 'busy'; S.resumeNudgeErr = ''; render()
+    try {
+      const d = await call('/api/newpage/docx', { token: session, action: 'extract', filename: f.name, file: await fileToB64(f) })
+      await call('/api/newpage/app', { action: 'tool_save', tool: 'profile', data: { text: d.text } })
+      S.resumeNudge = 'done'; markContextStale()
+      act('me').then(() => render(), () => {})
+    } catch (er) { S.resumeNudge = ''; S.resumeNudgeErr = er.code || er.status < 500 ? er.message : 'We couldn’t read that file just now. Please try again in a minute.' }
+    render()
+  } })
+  return h('div', { class: 'resume-nudge' },
+    h('div', {}, h('b', {}, 'Get Pip up to speed in seconds'), h('p', { class: 'small' }, 'Upload your resume (Word or PDF) and Pip will know your background, so you don’t have to explain it.')),
+    h('div', { class: 'row' }, input,
+      h('label', { for: id, class: 'btn btn-secondary' + (busy ? ' is-busy' : '') }, busy ? 'Reading it…' : 'Upload your resume'),
+      !busy && h('button', { class: 'link-btn', type: 'button', onclick: () => { S.resumeNudge = 'off'; try { localStorage.setItem(RESUME_NUDGE_KEY, 'off') } catch {} render() } }, 'Not now')),
+    S.resumeNudgeErr && h('p', { class: 'error small', role: 'alert' }, S.resumeNudgeErr))
+}
+
 // "Share this chat with your coach", shown according to the member's privacy choice.
 function shareBlock(me) {
   const level = me.member.privacy
@@ -576,6 +609,7 @@ function skyDock() {
     S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
     S.coachTopup && topupButton(me),
     !me.coachOn && h('p', { class: 'soft small' }, 'Pip isn’t switched on yet.'),
+    resumeNudge(me, 'dock-nudge-file'),
     h('form', { class: 'composer sd-composer', onsubmit: e => { e.preventDefault(); sendCoach(S.coachDraft) } },
       h('textarea', { id: 'dock-box', rows: '1', maxlength: '2000', placeholder: 'Ask Pip…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const b = document.getElementById('dock-send'); if (b) b.disabled = S.coachSending || !S.coachDraft.trim() }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCoach(S.coachDraft) } } }, S.coachDraft),
       h('button', { id: 'dock-send', class: 'btn btn-primary', type: 'submit', disabled: S.coachSending || !me.coachOn || !S.coachDraft.trim() }, 'Send')))

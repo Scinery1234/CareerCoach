@@ -109,6 +109,7 @@ p { margin: 0; }
 .btn-secondary { background: #FFFFFF; color: var(--ink); border: 2px solid var(--ink); font-size: 17px; min-height: 52px; }
 .btn-secondary:hover { background: var(--paper-2); color: var(--ink); }
 .btn[disabled] { opacity: .6; cursor: not-allowed; } /* not "progress": an empty message box disables Send, and a spinner there looks like it is stuck */
+.btn.is-busy { opacity: .6; pointer-events: none; }
 .link-btn { align-self: flex-start; min-height: 44px; min-width: 44px; border: 0; background: transparent; padding: 0 6px; margin: 0 -6px; color: var(--muted); font-weight: 600; font-size: 15px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
 .link-btn.blue { color: var(--link); text-decoration: underline; }
 .inline-link { border: 0; background: none; padding: 0; color: var(--link); text-decoration: underline; cursor: pointer; font: inherit; }

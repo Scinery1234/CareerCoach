@@ -37,6 +37,9 @@ async function showLaunch() {
   $('codes').hidden = false
   loadMembers()
   loadCodes()
+  // From the "New booking" email: open that member's session prep straight away.
+  const want = location.hash.match(/member=([0-9a-f-]{36})/i)
+  if (want) { openMember(want[1]); history.replaceState(null, '', location.pathname) }
   try { $('waiting').textContent = (await api('GET')).waiting } catch (e) { $('status').textContent = e.message }
 }
 
@@ -95,6 +98,7 @@ const MEMBERS = '/api/newpage/members'
 const el = (tag, text, attrs = {}, ...kids) => { const e = document.createElement(tag); if (text != null) e.textContent = text; for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids.flat().filter(Boolean)); return e }
 
 const fmtD = d => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })
+const fmtSlot = s => { const [d, t] = s.split(' '); const [hh, mm] = (t || '00:00').split(':').map(Number); return `${new Date(d + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}, ${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}` }
 const btn = (text, cls = 'btn btn-secondary') => el('button', text, { type: 'button', class: cls, style: 'min-height:44px;font-size:14px;padding:6px 12px' })
 
 async function loadMembers() {
@@ -105,6 +109,17 @@ async function loadMembers() {
     box.replaceChildren()
     if (!members.length) { box.append(el('p', 'No members yet.', { class: 'muted small' })); return }
     const today = Date.now()
+    const soon = members.filter(m => m.next_session).sort((a, b) => a.next_session.localeCompare(b.next_session))
+    if (soon.length) {
+      const up = el('div', null, { class: 'mp-soon' }, el('b', 'Coming up: sessions with members'))
+      for (const m of soon) {
+        const r = el('div', null, { class: 'mrow' })
+        const go = btn('Session prep', 'btn btn-primary'); go.addEventListener('click', () => openMember(m.id))
+        r.append(el('div', null, { class: 'mwho' }, el('b', m.name || m.email), el('span', `${fmtSlot(m.next_session)} (Sydney)`, { class: 'small muted' })), go)
+        up.append(r)
+      }
+      box.append(up)
+    }
     for (const m of members) {
       const ended = m.access_until && new Date(m.access_until).getTime() < today
       const access = m.access_until ? (ended ? `ended ${fmtD(m.access_until)}` : `until ${fmtD(m.access_until)}`) : 'no end date'
@@ -112,7 +127,7 @@ async function loadMembers() {
       const who = el('div', null, { class: 'mwho' })
       who.append(el('b', m.name || m.email), el('span', m.name ? m.email : '', { class: 'small muted' }))
       const chips = el('div', null, { class: 'mchips' })
-      for (const t of [m.quadrant || 'no plan yet', `access ${access}`, `session ${m.sessions_used}/${m.sessions_included ?? 1}`, m.status !== 'active' ? m.status.toUpperCase() : '', m.memory_state && m.memory_state !== 'active' ? `memory ${m.memory_state === 'trash' ? 'in the Trash' : 'deleted'}` : '', m.last_login_at ? '' : 'never signed in']) if (t) chips.append(el('span', t, { class: 'mchip' + (t === m.status.toUpperCase() ? ' warn' : '') }))
+      for (const t of [m.next_session ? `next session ${fmtSlot(m.next_session)}` : '', m.quadrant || 'no plan yet', `access ${access}`, `session ${m.sessions_used}/${m.sessions_included ?? 1}`, m.status !== 'active' ? m.status.toUpperCase() : '', m.memory_state && m.memory_state !== 'active' ? `memory ${m.memory_state === 'trash' ? 'in the Trash' : 'deleted'}` : '', m.last_login_at ? '' : 'never signed in']) if (t) chips.append(el('span', t, { class: 'mchip' + (t === m.status.toUpperCase() ? ' warn' : '') }))
       const open = btn('Open', 'btn btn-primary')
       open.addEventListener('click', () => openMember(m.id))
       row.append(who, chips, open)
@@ -158,6 +173,38 @@ async function renderMember(aside, id, msg = '') {
 
   where.append(el('p', d.programEmails ? `Program emails sent: ${d.emails.length ? d.emails.map(x => `${x.kind} (${fmtD(x.sent_at)})`).join(', ') : 'none yet'}.` : 'They have turned program emails off.', { class: 'small muted' }))
 
+  // Before a session: when, what they want to focus on, and what you have to read
+  const prep = el('div', null, { class: 'card' })
+  const upcoming = (d.sessions || []).filter(s => s.upcoming), past = (d.sessions || []).filter(s => !s.upcoming)
+  prep.append(el('span', 'Session prep', { class: 'label' }))
+  if (!(d.sessions || []).length) prep.append(el('p', 'No sessions booked yet.', { class: 'small muted' }))
+  for (const s of upcoming) prep.append(el('p', null, {}, el('b', `${fmtSlot(`${s.date} ${s.time}`)} (Sydney)`), s.focus ? el('span', ` · They’d like to focus on: “${s.focus}”`) : el('span', ' · No focus note.', { class: 'muted' })))
+  if (past.length) prep.append(el('p', `Earlier sessions: ${past.map(s => fmtSlot(`${s.date} ${s.time}`) + (s.focus ? ` (“${s.focus.slice(0, 80)}”)` : '')).join('; ')}.`, { class: 'small muted' }))
+  const latestShare = (d.privacy.shares || []).find(s => s.kind === 'context')
+  const readList = [
+    m.quadrant && `their plan and check-ins (below)`,
+    d.compass && 'their Compass (below)',
+    d.briefAt && `the session brief Pip wrote with them on ${fmtD(d.briefAt)} (“View session brief” under Account)`,
+    latestShare && `the context they shared on ${fmtD(latestShare.at)}`,
+    d.privacy.chats && 'their chats, which they let you read'
+  ].filter(Boolean)
+  prep.append(el('p', readList.length ? `To read first: ${readList.join('; ')}.` : 'They haven’t shared anything beyond their plan yet. You could ask them to share their context from Your context in the app, or to write a session brief with Pip (Tools).', { class: 'small' }))
+  if (!['share', 'all'].includes(d.privacy.level)) prep.append(el('p', 'They haven’t let you see their context. Only their plan, check-ins, goals and Compass show here.', { class: 'small muted' }))
+
+  // Their Compass (program work; members are told their coach sees it)
+  const cp = d.compass
+  const compass = cp && el('div', null, { class: 'card' })
+  if (cp) {
+    const line = (label, v) => v && (Array.isArray(v) ? v.length : String(v).trim()) && compass.append(el('p', null, { class: 'small' }, el('b', label + ': '), el('span', Array.isArray(v) ? v.join(', ') : v)))
+    compass.append(el('span', `Their Compass${cp.done ? ' (finished)' : ` (step ${cp.step + 1})`}${cp.updatedAt ? ' · updated ' + fmtD(cp.updatedAt) : ''}`, { class: 'label' }))
+    line('Values', cp.values); line('I am', cp.iAm); line('North star', cp.north)
+    line('What they know', cp.strengths.know); line('What they can do', cp.strengths.do); line('What they care about', cp.strengths.love); line('Other strengths', cp.strengths.other)
+    line('What the work has to fit', Object.entries(cp.needs).map(([k, v]) => `${k} ${v}`))
+    line('Ideas', cp.ideas); line('First choice', cp.first); line('Second choice', cp.second)
+    line('Now', cp.plan.now); line('Building', cp.plan.building); line('The move', cp.plan.move); line('Longer term', cp.plan.longer)
+    line('Next actions', cp.actions)
+  }
+
   // Pip's memory: only what the member has let Coach see
   const pv = d.privacy
   const LEVEL = { private: 'Nothing: they keep their chats private', share: 'Only what they choose to share', all: 'All their chats' }
@@ -175,6 +222,7 @@ async function renderMember(aside, id, msg = '') {
       for (const [k, v] of Object.entries(sh.content.about || {})) det.append(el('p', `${k}: ${v}`, { class: 'small' }))
       if ((sh.content.notes || []).length) { det.append(el('b', 'Notes Pip keeps')); const ul = el('ul'); for (const n of sh.content.notes) ul.append(el('li', n)); det.append(ul) }
       if (sh.content.resume) det.append(el('details', null, {}, el('summary', 'Their resume'), el('pre', sh.content.resume, { class: 'mp-pre' })))
+      for (const f of sh.content.uploads || []) det.append(el('details', null, {}, el('summary', `Document: ${f.name}`), el('pre', f.text, { class: 'mp-pre' })))
     }
     mem.append(det)
   }
@@ -184,6 +232,7 @@ async function renderMember(aside, id, msg = '') {
     if (pv.chats.notes.length) { det.append(el('b', 'Notes Pip keeps')); const ul = el('ul'); for (const n of pv.chats.notes) ul.append(el('li', n)); det.append(ul) }
     for (const [k, v] of Object.entries(pv.chats.about)) det.append(el('p', `${k}: ${v}`, { class: 'small' }))
     if (pv.chats.resume) det.append(el('details', null, {}, el('summary', 'Their resume'), el('pre', pv.chats.resume, { class: 'mp-pre' })))
+    for (const f of pv.chats.uploads || []) det.append(el('details', null, {}, el('summary', `Document: ${f.name}`), el('pre', f.text, { class: 'mp-pre' })))
     mem.append(det)
   }
   if (!pv.shares.length && !pv.chats) mem.append(el('p', 'Nothing has been shared with you.', { class: 'small muted' }))
@@ -275,7 +324,7 @@ async function renderMember(aside, id, msg = '') {
   const arow = el('div', null, { class: 'row' }); arow.append(sel, renew, date, more, credits, brief, erase)
   acct.append(el('span', 'Account', { class: 'label' }), arow)
 
-  aside.replaceChildren(head, where, mem, add, tasks, notes, acct)
+  aside.replaceChildren(head, prep, where, compass, mem, add, tasks, notes, acct)
 }
 
 $('grant-form').addEventListener('submit', async e => {

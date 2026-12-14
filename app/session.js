@@ -2,7 +2,7 @@
 // (hours_checkout), then booked here against the coach's diary.
 import { h, todayStr, addDays, fmtDay } from './ui.js'
 
-const L = { date: '', slots: null, loading: false, err: '', picked: null, busy: false, done: null }
+const L = { date: '', slots: null, loading: false, err: '', picked: null, busy: false, done: null, focus: '', share: null }
 
 const fmtTime = t => { const [hh, mm] = t.split(':').map(Number); return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}` }
 
@@ -27,6 +27,29 @@ function buyHours(ctx, me) {
     h('p', { class: 'small muted' }, 'You pay on a secure Stripe page, then come back here to book.'))
 }
 
+// Ticked by default unless they've chosen to keep things private; then it's their call.
+const shareOn = me => me.member.privacy !== 'all' && (L.share ?? me.member.privacy !== 'private')
+
+// Before booking: what they'd like to focus on, and whether the coach sees their context.
+function prepBox(ctx, me) {
+  const level = me.member.privacy
+  return h('div', { class: 'sess-prep' },
+    h('span', { class: 'label' }, 'Help your coach prepare'),
+    h('div', { class: 'field' }, h('label', { for: 'sess-focus' }, 'What would you like to focus on? (optional)'),
+      h('textarea', { id: 'sess-focus', rows: '3', maxlength: '600', placeholder: 'e.g. I’m torn between two options and keep going round in circles', oninput: e => { L.focus = e.target.value } }, L.focus),
+      h('p', { class: 'small muted' }, 'Your coach sees this note with the booking.')),
+    level === 'all'
+      ? h('p', { class: 'small' }, 'Your coach can already see your context and chats, so they’ll come prepared. ', h('button', { class: 'link-btn blue inline', type: 'button', onclick: () => ctx.go('tools', 'context') }, 'Change this'))
+      : h('div', {},
+        h('label', { class: 'check', for: 'sess-share' },
+          h('input', { id: 'sess-share', type: 'checkbox', ...(shareOn(me) ? { checked: '' } : {}), onchange: e => { L.share = e.target.checked; ctx.render() } }),
+          h('span', {}, 'Share my context with my coach for this session')),
+        h('p', { class: 'small muted' }, 'A copy of your answers, work history, documents and what Pip has learned, as they are now. Your chats stay private. You can take it back any time in Your context.'),
+        shareOn(me) && level !== 'share' && h('p', { class: 'small' }, level === 'private'
+          ? 'This changes Your context from “Nothing” to “Only what I share”.'
+          : 'This sets Your context to “Only what I share”.')))
+}
+
 export function sessionScreen(ctx) {
   if (ctx.S.me.member.demo) return h('section', { class: 'screen' }, h('button', { class: 'link-btn back', type: 'button', onclick: () => ctx.go('tools') }, '← Tools'), h('h2', {}, 'A session with a human coach'), h('p', {}, 'Members can book 60-minute online sessions with a human career coach, a qualified career counsellor and psychotherapist, from here. Booking isn’t part of the demo.'), h('a', { class: 'btn btn-primary', href: '/join' }, 'Join AI Career Coach'))
   const me = ctx.S.me, s = me.sessions
@@ -41,6 +64,7 @@ export function sessionScreen(ctx) {
     return h('section', { class: 'screen' }, head,
       h('div', { class: 'card' }, h('span', { class: 'note' }, 'booked'), h('p', {}, h('b', {}, `${fmtDay(L.done.date)}, ${fmtTime(L.done.time)}`), ' (Sydney time).'),
         h('p', {}, 'A confirmation with the video link is on its way to ', h('b', {}, me.member.email), '.'),
+        h('p', { class: 'small' }, L.done.shared ? 'Your coach can see your context before the session. You can take it back any time in Your context.' : 'Your context stays private. You can share it before the session from Your context if you change your mind.'),
         h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { L.done = null; ctx.go('today') } }, 'Back to today')))
   }
 
@@ -59,9 +83,10 @@ export function sessionScreen(ctx) {
       ? h('div', {}, h('p', { class: 'small muted' }, 'Times are Sydney time.'), h('div', { class: 'chips' }, L.slots.map(sl => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(L.picked === sl.hour), onclick: () => { L.picked = sl.hour; ctx.render() } }, sl.label))))
       : h('p', { class: 'muted' }, 'Nothing free that day. Try another day. (Sessions need at least 24 hours’ notice.)')),
     L.err && h('p', { class: 'error', role: 'alert' }, L.err),
+    L.picked != null && prepBox(ctx, me),
     L.picked != null && h('button', { class: 'btn btn-primary', type: 'button', disabled: L.busy, onclick: async () => {
       L.busy = true; L.err = ''; ctx.render()
-      try { const d = await ctx.act('session_book', { date: L.date, hour: L.picked }); L.done = d.booked; L.slots = null; L.picked = null; L.date = '' }
+      try { const d = await ctx.act('session_book', { date: L.date, hour: L.picked, focus: L.focus, share: shareOn(me) }); L.done = d.booked; L.slots = null; L.picked = null; L.date = ''; L.focus = ''; L.share = null }
       catch (e) { L.err = e.message; if (e.code === 'taken') { loadSlots(ctx, L.date) } }
       L.busy = false; ctx.render()
     } }, L.busy ? 'Booking…' : `Book ${fmtDay(L.date)} at ${L.slots?.find(x => x.hour === L.picked)?.label || ''}`))

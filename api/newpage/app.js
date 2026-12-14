@@ -14,7 +14,7 @@ import { checkDue, checkPrompt, CHECK_SCHEMA, cleanCheck } from '../../lib/newpa
 import { isDemo, demoAllowance, demoSpend } from '../../lib/newpage-demo.js'
 import { isTools, usageAllowance, usageSpend, usageFor, TOOLS_CAPS, creditsOf } from '../../lib/newpage-usage.js'
 import { billingPortalUrl } from '../../lib/newpage-stripe.js'
-import { PRIVACY_TEXT, cleanPrivacy, ABOUT, cleanAbout, aboutLines, cleanNote, MEMORY_LIMIT, isDuplicateNote, CHAT_SHARE_LIMIT } from '../../lib/newpage-context.js'
+import { PRIVACY_TEXT, cleanPrivacy, ABOUT, cleanAbout, aboutLines, cleanNote, MEMORY_LIMIT, isDuplicateNote, CHAT_SHARE_LIMIT, UPLOAD_LIMIT, UPLOAD_CHARS, cleanUploads } from '../../lib/newpage-context.js'
 import { getAvailableSlots } from '../../lib/availability.js'
 import { sessionState, bookingProblem } from '../../lib/newpage-members.js'
 import { sendConfirmation } from '../../lib/resend.js'
@@ -32,7 +32,7 @@ import { cleanStoredResume, resumeTitle, resumeText, resumeContact } from '../..
 import { cleanApplication, cleanApplicationPatch, cleanApplySettings, pipelineSummary, applyStage, applyPatterns, offerDecision, recordOffer, STATUSES, OFFER_ANSWERS, DISMISS_REASONS } from '../../lib/newpage-apply.js'
 import { fitWords } from '../../lib/newpage-fit.js'
 import { writeVault, APP_COLS, sealApplication, openApplication, listApplications, addApplication, patchApplySettings as storePatchApplySettings } from '../../lib/newpage-apply-store.js'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { TAILOR_SYSTEM, TAILOR_SCHEMA, tailorPrompt, cleanTailor, tailoredTitle, tailorNote } from '../../lib/newpage-tailor.js'
 import { COVER_SYSTEM, COVER_SCHEMA, analyseJob, buildCoverPrompt, analysePrompt, ANALYSE_SYSTEM, ANALYSE_SCHEMA, cleanAnalysis, GAPS_SCHEMA, gapsPrompt, cleanGaps, REVIEW_SYSTEM, REVIEW_SCHEMA, reviewPrompt, cleanReview, coverText, revisePrompt, cleanAnswers, cleanCover, cleanEvidence, coverTitle, sydneyDate } from '../../lib/newpage-cover.js'
 
@@ -50,7 +50,8 @@ const cleanMins = v => (Number.isInteger(Number(v)) && Number(v) >= 5 && Number(
 
 // The Compass is program work and stays as it is. The resume and the "about you"
 // answers are part of Pip's memory, so they are encrypted with the member's key.
-const PRIVATE_TOOLS = ['profile', 'about', 'steer', 'apply']
+const PRIVATE_TOOLS = ['profile', 'about', 'steer', 'apply', 'uploads']
+
 async function getTool(member, tool) {
   const { data } = await supabase.from('newpage_tools').select('data').eq('member_id', member.id).eq('tool', tool).maybeSingle()
   return PRIVATE_TOOLS.includes(tool) ? openJson(await openVault(member), `tool:${tool}`, data?.data) : data?.data
@@ -130,15 +131,16 @@ async function memberResume(member, pasted, resumeId = '') {
 }
 
 async function me(member, coach = 'career') {
-  const [data, used] = await Promise.all([load(member, coach), isTools(member) ? usageFor(member.id) : null])
+  const [data, used, profile] = await Promise.all([load(member, coach), isTools(member) ? usageFor(member.id) : null, isDemo(member) ? null : getTool(member, 'profile').catch(() => null)])
   const usage = isTools(member) ? { used, caps: TOOLS_CAPS, credits: creditsOf(member), pack: CREDITS_PACK, packCents: PRICE.creditsCents } : null
-  return { ...buildMe({ member, ...data, sessions: sessionState(member.sessions_included, data.bookings), coachOn: !!process.env.ANTHROPIC_API_KEY }), coach, usage }
+  // hasResume: the chat offers a quick resume upload until there is one (never in the demo).
+  return { ...buildMe({ member, ...data, sessions: sessionState(member.sessions_included, data.bookings), coachOn: !!process.env.ANTHROPIC_API_KEY }), coach, usage, hasResume: isDemo(member) || !!profile?.text }
 }
 
 // Everything the Your context screen shows. Shares are listed by date and kind only.
 async function contextOf(member, coach = 'career') {
-  const [aboutRaw, profile, shares, views, loaded] = await Promise.all([
-    getTool(member, 'about'), getTool(member, 'profile'),
+  const [aboutRaw, profile, uploadsRaw, shares, views, loaded] = await Promise.all([
+    getTool(member, 'about'), getTool(member, 'profile'), getTool(member, 'uploads'),
     supabase.from('newpage_shares').select('id, kind, created_at').eq('member_id', member.id).order('created_at', { ascending: false }).limit(30),
     supabase.from('newpage_access_log').select('what, created_at').eq('member_id', member.id).order('created_at', { ascending: false }).limit(10),
     load(member, coach)
@@ -146,9 +148,23 @@ async function contextOf(member, coach = 'career') {
   return {
     ready: cryptoReady(), privacy: member.privacy || null, privacyText: PRIVACY_TEXT, learn: member.learn !== false,
     questions: ABOUT, about: cleanAbout(aboutRaw), resume: { has: !!profile?.text, text: clipText(profile?.text, 12000) },
+    uploads: cleanUploads(uploadsRaw).map(f => ({ id: f.id, name: f.name, at: f.at, chars: f.text.length })), uploadLimit: UPLOAD_LIMIT,
     notes: loaded.memory, shares: shares.data || [], views: views.data || [], limit: MEMORY_LIMIT
   }
 }
+
+// A copy of what Pip knows about them, for the human coach: their answers, work history,
+// other documents and Pip's notes, as they are now. The member can take it back any time.
+async function shareContextNow(member, note) {
+  const v = await writeVault(member)
+  if (!v) return false
+  const [about, profile, uploads] = await Promise.all([getTool(member, 'about'), getTool(member, 'profile'), getTool(member, 'uploads')])
+  const { memory } = await load(member)
+  const content = { note, about: cleanAbout(about), resume: clipText(profile?.text, 12000), uploads: cleanUploads(uploads).map(f => ({ name: f.name, text: f.text })), notes: memory.map(m => m.note) }
+  await supabase.from('newpage_shares').insert({ member_id: member.id, kind: 'context', content: v.text('share', JSON.stringify(content)) })
+  return true
+}
+export const cleanFocus = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 600) : '')
 
 // One endpoint for everything a signed-in member does: POST { action, ... }
 export default async function handler(req, res) {
@@ -288,6 +304,24 @@ export default async function handler(req, res) {
       const data = b.tool === 'compass' ? cleanCompass(b.data) : { text: clipText(b.data?.text, 12000) }
       await setTool(member, b.tool, data)
       return res.json({ data })
+    }
+
+    // Other documents for Pip and the coach: text only (the file itself is never kept).
+    case 'upload_add': {
+      if (!rateLimit(req, res, { max: 30, windowMs: 60 * 60 * 1000, key: `np-upload-${member.id}` })) return
+      const text = String(b.text || '').replace(/\u0000/g, '').slice(0, UPLOAD_CHARS)
+      if (!text || !text.trim()) return res.status(400).json({ error: 'We couldn’t find any text in that file.' })
+      const files = cleanUploads(await getTool(member, 'uploads'))
+      if (files.length >= UPLOAD_LIMIT) return res.status(400).json({ error: `You can keep up to ${UPLOAD_LIMIT} documents. Remove one first.` })
+      files.unshift({ id: randomUUID(), name: String(b.name || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120) || 'Document', text, at: new Date().toISOString() })
+      await setTool(member, 'uploads', { files })
+      return res.json(await contextOf(member, coachOf(b.coach)))
+    }
+    case 'upload_delete': {
+      if (!ID_RE.test(String(b.id))) return res.status(400).json({ error: 'Unknown document.' })
+      const files = cleanUploads(await getTool(member, 'uploads')).filter(f => f.id !== b.id)
+      await setTool(member, 'uploads', { files })
+      return res.json(await contextOf(member, coachOf(b.coach)))
     }
 
     case 'compass_suggest': {
@@ -717,23 +751,35 @@ export default async function handler(req, res) {
       if (!client) return res.status(500).json({ error: 'Could not book that. Please try again.' })
 
       const time = `${String(hour).padStart(2, '0')}:00`
+      // What they'd like to focus on goes on the booking (they're told the coach sees it).
+      const focus = cleanFocus(b.focus)
       const { data: booking, error } = await supabase.from('bookings').insert({
         client_id: client.id, session_type_id: type.id, date, start_time: time, duration_mins: type.duration_mins,
         meet_link: process.env.ZOOM_PERSONAL_LINK, amount_cents: isTools(member) ? PRICE.hourCents : 0, tier: isTools(member) ? 'full_rate' : 'free', status: 'confirmed', newpage_member_id: member.id,
-        notes: 'AI Career Coach included session'
+        notes: focus ? `Their focus: ${focus}` : 'Booked in the member app'
       }).select().single()
       if (error || !booking) { console.error('Session booking failed:', error); return res.status(500).json({ error: 'Could not book that. Please try again.' }) }
       await supabase.from('newpage_members').update({ session_booked: true }).eq('id', member.id)
 
+      // "Share my context with the coach for this session": a fresh copy, so the coach prepares
+      // from where they are now. Ticking it moves "nothing yet" or "private" to "Only what I share".
+      let shared = member.privacy === 'all'
+      if (b.share === true && member.privacy !== 'all') {
+        try {
+          if (member.privacy !== 'share') { await supabase.from('newpage_members').update({ privacy: 'share' }).eq('id', member.id); member.privacy = 'share' }
+          shared = await shareContextNow(member, `For your session on ${date}${focus ? `. Focus: ${focus}` : ''}`.slice(0, 300))
+        } catch (err) { console.error('Session share failed:', err) }
+      }
+
       const confirmed = { ...booking, session_type_name: type.name }
       try {
         await Promise.all([
-          sendConfirmation({ booking: confirmed, client, zoomLink: booking.meet_link }),
+          sendConfirmation({ booking: confirmed, client, zoomLink: booking.meet_link, prepMemberId: member.id }),
           createOutlookEvent({ booking: confirmed, client, meetLink: booking.meet_link }),
           createGoogleCalendarEvent({ booking: confirmed, client, meetLink: booking.meet_link })
         ])
       } catch (err) { console.error('Session confirmation failed:', err) }
-      return res.json({ ...(await me({ ...member, session_booked: true }, coachOf(b.coach))), booked: { date, time } })
+      return res.json({ ...(await me({ ...member, session_booked: true }, coachOf(b.coach))), booked: { date, time, shared } })
     }
 
     // ── Paying for more: another month, or extra hours with your coach ──
@@ -828,20 +874,15 @@ export default async function handler(req, res) {
       const v = await writeVault(member)
       if (!v) return res.status(503).json({ error: 'Private storage isn’t set up yet, so nothing can be shared. Please try again later.' })
       const note = clip(b.note, 300)
-      let kind, content
       if (b.action === 'share_chat') {
+        let kind, content
         const coach = coachOf(b.coach)
         const { messages } = await load(member, coach)
         if (!messages.length) return res.status(400).json({ error: 'There’s no chat to share yet.' })
         kind = 'chat'
         content = { coach, note, messages: messages.slice(-CHAT_SHARE_LIMIT).map(m => ({ role: m.role, content: m.content, at: m.created_at })) }
-      } else {
-        const [about, profile] = await Promise.all([getTool(member, 'about'), getTool(member, 'profile')])
-        const { memory } = await load(member)
-        kind = 'context'
-        content = { note, about: cleanAbout(about), resume: clipText(profile?.text, 12000), notes: memory.map(m => m.note) }
-      }
-      await supabase.from('newpage_shares').insert({ member_id: member.id, kind, content: v.text('share', JSON.stringify(content)) })
+        await supabase.from('newpage_shares').insert({ member_id: member.id, kind, content: v.text('share', JSON.stringify(content)) })
+      } else await shareContextNow(member, note)
       return res.json(await contextOf(member, coachOf(b.coach)))
     }
     case 'share_delete':
@@ -883,7 +924,7 @@ export default async function handler(req, res) {
       if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'The coach isn’t switched on yet. Everything else in AI Career Coach works.', code: 'coach_off' })
 
       const data = await load(member, coach)
-      let [cp, aboutRaw, profile, recent] = await Promise.all([getTool(member, 'compass'), getTool(member, 'about'), getTool(member, 'profile'),
+      let [cp, aboutRaw, profile, uploadsRaw, recent] = await Promise.all([getTool(member, 'compass'), getTool(member, 'about'), getTool(member, 'profile'), getTool(member, 'uploads'),
         supabase.from('newpage_docs').select('kind, content').eq('member_id', member.id).eq('kind', 'resume').order('created_at', { ascending: false }).limit(5)])
       // Pip keeps its own notes as it learns, unless the member has switched that off.
       const learn = member.learn !== false && !!vault
@@ -892,7 +933,7 @@ export default async function handler(req, res) {
       const current = steerAll[coach] && Date.now() - new Date(steerAll[coach].at).getTime() < 3 * 24 * 60 * 60 * 1000 ? steerAll[coach] : null
       const system = coachSystem({
         member, tasks: data.tasks, memory: data.memory, compass: cp ? cleanCompass(cp) : null, coach,
-        about: cleanAbout(aboutRaw), resume: [clipText(profile?.text, 2600), tailorNote(recent.data)].filter(Boolean).join('\n\n'), learn, privacy: member.privacy || null, steer: current?.steer || [], pipeline: data.pipeline, demo: isDemo(member), where,
+        about: cleanAbout(aboutRaw), resume: [clipText(profile?.text, 2600), tailorNote(recent.data)].filter(Boolean).join('\n\n'), uploads: cleanUploads(uploadsRaw).slice(0, 4), learn, privacy: member.privacy || null, steer: current?.steer || [], pipeline: data.pipeline, demo: isDemo(member), where,
         // Same stage as load() found, with the recent tailored resumes' match tables added for the "same gap" pattern.
         apply: withMatches(data, (recent.data || []).map(d => d.content?.tailored?.match).filter(Boolean))
       })

@@ -6,7 +6,8 @@ import { programPosition } from '../../lib/newpage-app.js'
 import { cryptoReady } from '../../lib/newpage-crypto.js'
 import { openVault, openText, openJson } from '../../lib/newpage-vault.js'
 import { eraseMemory } from '../../lib/newpage-memory-store.js'
-import { cleanAbout } from '../../lib/newpage-context.js'
+import { cleanAbout, cleanUploads } from '../../lib/newpage-context.js'
+import { cleanCompass } from '../../lib/newpage-tools.js'
 import { endedAt, trashOn, purgeOn } from '../../lib/newpage-retention.js'
 import { vikTaskEmail } from '../../lib/newpage-emails.js'
 import { sendMail, fromAddress } from '../../lib/newpage-mail.js'
@@ -37,17 +38,19 @@ async function memberPrivacyView(row) {
   const { data: shares } = await supabase.from('newpage_shares').select('id, kind, content, created_at').eq('member_id', row.id).order('created_at', { ascending: false }).limit(30)
   out.shares = !['share', 'all'].includes(level) ? [] : (shares || []).map(s => { let content = null; try { content = JSON.parse(dec('share', s.content)) } catch { /* unreadable */ } return { id: s.id, kind: s.kind, at: s.created_at, content } }).filter(s => s.content)
   if (level === 'all') {
-    const [msgs, notes, about, profile] = await Promise.all([
+    const [msgs, notes, about, profile, uploads] = await Promise.all([
       supabase.from('newpage_messages').select('coach, role, content, created_at').eq('member_id', row.id).order('id', { ascending: false }).limit(200),
       supabase.from('newpage_memory').select('note').eq('member_id', row.id).order('created_at', { ascending: true }).limit(100),
       supabase.from('newpage_tools').select('data').eq('member_id', row.id).eq('tool', 'about').maybeSingle(),
-      supabase.from('newpage_tools').select('data').eq('member_id', row.id).eq('tool', 'profile').maybeSingle()
+      supabase.from('newpage_tools').select('data').eq('member_id', row.id).eq('tool', 'profile').maybeSingle(),
+      supabase.from('newpage_tools').select('data').eq('member_id', row.id).eq('tool', 'uploads').maybeSingle()
     ])
     out.chats = {
       messages: (msgs.data || []).reverse().map(m => ({ focus: m.coach, role: m.role, content: dec('msg', m.content), at: m.created_at })),
       notes: (notes.data || []).map(n => dec('mem', n.note)),
       about: cleanAbout(openJson(v, 'tool:about', about.data?.data)),
-      resume: (openJson(v, 'tool:profile', profile.data?.data)?.text || '').slice(0, 12000)
+      resume: (openJson(v, 'tool:profile', profile.data?.data)?.text || '').slice(0, 12000),
+      uploads: cleanUploads(openJson(v, 'tool:uploads', uploads.data?.data)).map(f => ({ name: f.name, text: f.text, at: f.at }))
     }
   }
   const what = out.chats ? 'chats and what Pip has learned' : out.shares.length ? 'what you shared' : null
@@ -57,6 +60,29 @@ async function memberPrivacyView(row) {
     if (!last?.[0] || last[0].what !== what || Date.now() - new Date(last[0].created_at).getTime() > 10 * 60 * 1000) await supabase.from('newpage_access_log').insert({ member_id: row.id, what })
   }
   return out
+}
+
+// A member's booked sessions with their coach, soonest upcoming first, then the past ones.
+export function sessionList(rows, now = Date.now()) {
+  const list = (rows || []).map(b => {
+    const at = new Date(`${b.date}T${String(b.start_time || '00:00').slice(0, 5)}:00+10:00`).getTime()
+    const focus = typeof b.notes === 'string' && b.notes.startsWith('Their focus: ') ? b.notes.slice(13) : ''
+    return { id: b.id, date: b.date, time: String(b.start_time || '').slice(0, 5), status: b.status, focus, link: b.meet_link || null, upcoming: at + 60 * 60 * 1000 > now }
+  })
+  return [...list.filter(s => s.upcoming).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)), ...list.filter(s => !s.upcoming)]
+}
+
+// The Compass, as the coach needs it before a session: only the parts they've filled in.
+export function compassSummary(raw, updatedAt = null) {
+  if (!raw) return null
+  const c = cleanCompass(raw)
+  const out = {
+    updatedAt, step: c.step, done: c.done, values: c.values, iAm: c.iAm, north: c.north,
+    strengths: c.strengths, ideas: c.ideas, first: c.first, second: c.second, plan: c.plan, actions: c.actions,
+    needs: Object.fromEntries(Object.entries(c.needs).filter(([, v]) => v))
+  }
+  const filled = out.values.length || out.iAm.length || out.north || out.ideas.length || out.first || out.actions.length || Object.values(out.strengths).some(l => l.length)
+  return filled ? out : null
 }
 
 // Admin only. Gives someone access to the AI Career Coach app (later, the AI Career Coach
@@ -87,28 +113,38 @@ export default async function handler(req, res) {
     const { data: row } = await supabase.from('newpage_members').select('*').eq('id', id).maybeSingle()
     if (!row) return res.status(404).json({ error: 'Unknown member.' })
     const m = { id: row.id, email: row.email, name: row.name, status: row.status, source: row.source, quadrant: row.quadrant, plan_started_at: row.plan_started_at, last_login_at: row.last_login_at, access_until: row.access_until, sessions_included: row.sessions_included, coach_notes: row.coach_notes, message_credits: row.message_credits || 0, brand: row.brand || 'aicc' }
-    const [tasks, checkins, progress, goals, emails] = await Promise.all([
+    const [tasks, checkins, progress, goals, emails, sessions, compass, brief] = await Promise.all([
       supabase.from('newpage_tasks').select('id, title, due, done, source, block_start, block_mins, created_at').eq('member_id', id).order('created_at', { ascending: false }).limit(60),
       supabase.from('newpage_checkins').select('clarity, capacity, quadrant, created_at').eq('member_id', id).order('created_at', { ascending: false }).limit(5),
       supabase.from('newpage_progress').select('week, step').eq('member_id', id),
       supabase.from('newpage_goals').select('title, target, done').eq('member_id', id).order('created_at', { ascending: true }).limit(20),
-      supabase.from('newpage_member_emails').select('kind, sent_at').eq('member_id', id).order('sent_at', { ascending: true }).limit(40)
+      supabase.from('newpage_member_emails').select('kind, sent_at').eq('member_id', id).order('sent_at', { ascending: true }).limit(40),
+      supabase.from('bookings').select('id, date, start_time, status, notes, meet_link').eq('newpage_member_id', id).neq('status', 'cancelled').order('date', { ascending: false }).limit(20),
+      // The Compass is program work, not Pip's memory: the session page tells members their coach sees it.
+      supabase.from('newpage_tools').select('data, updated_at').eq('member_id', id).eq('tool', 'compass').maybeSingle(),
+      supabase.from('newpage_docs').select('created_at').eq('member_id', id).eq('kind', 'brief').order('created_at', { ascending: false }).limit(1)
     ])
     const privacy = await memberPrivacyView(row)
     const pos = programPosition(m.plan_started_at, Date.now())
-    return res.json({ member: m, position: { week: pos.week, day: pos.day, complete: !!pos.complete }, stepsDone: (progress.data || []).length, tasks: tasks.data || [], checkins: checkins.data || [], goals: goals.data || [], privacy, emails: emails.data || [], programEmails: row.program_emails !== false })
+    return res.json({ member: m, position: { week: pos.week, day: pos.day, complete: !!pos.complete }, stepsDone: (progress.data || []).length, tasks: tasks.data || [], checkins: checkins.data || [], goals: goals.data || [], privacy, emails: emails.data || [], programEmails: row.program_emails !== false,
+      sessions: sessionList(sessions.data), compass: compassSummary(compass.data?.data, compass.data?.updated_at), briefAt: brief.data?.[0]?.created_at || null })
   }
   if (req.method === 'GET') {
     const { data, error } = await supabase.from('newpage_members')
       .select('id, email, name, status, source, quadrant, plan_started_at, last_login_at, session_booked, access_until, sessions_included, privacy, memory_state')
       .neq('source', 'demo').order('created_at', { ascending: false }).limit(200)
     if (error) return res.status(500).json({ error: error.message })
-    const { data: used } = await supabase.from('bookings').select('newpage_member_id, status').not('newpage_member_id', 'is', null).neq('status', 'cancelled')
-    const count = {}
-    for (const b of used || []) count[b.newpage_member_id] = (count[b.newpage_member_id] || 0) + 1
+    const { data: used } = await supabase.from('bookings').select('newpage_member_id, status, date, start_time').not('newpage_member_id', 'is', null).neq('status', 'cancelled')
+    const count = {}, next = {}
+    const today = new Date(Date.now() + 10 * 60 * 60 * 1000).toISOString().slice(0, 10) // Sydney, near enough
+    for (const b of used || []) {
+      count[b.newpage_member_id] = (count[b.newpage_member_id] || 0) + 1
+      const when = `${b.date} ${String(b.start_time || '').slice(0, 5)}`
+      if (b.date >= today && (!next[b.newpage_member_id] || when < next[b.newpage_member_id])) next[b.newpage_member_id] = when
+    }
     const { data: briefs } = await supabase.from('newpage_docs').select('member_id').eq('kind', 'brief')
     const hasBrief = new Set((briefs || []).map(b => b.member_id))
-    return res.json({ encryption: cryptoReady(), members: data.map(m => ({ ...m, sessions_used: count[m.id] || 0, has_brief: hasBrief.has(m.id) })) })
+    return res.json({ encryption: cryptoReady(), members: data.map(m => ({ ...m, sessions_used: count[m.id] || 0, next_session: next[m.id] || null, has_brief: hasBrief.has(m.id) })) })
   }
   if (req.method !== 'POST') return res.status(405).end()
   const b = req.body || {}

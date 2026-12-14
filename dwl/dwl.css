@@ -45,6 +45,7 @@ p { margin: 0; }
 .btn-quiet:hover { border-color: var(--spark); color: var(--ink); }
 .btn-ink { background: var(--ink); color: var(--bg); }
 .btn[disabled] { opacity: .6; cursor: not-allowed; } /* not "progress": an empty message box disables Send, and a spinner there looks like it is stuck */
+.btn.is-busy { opacity: .6; pointer-events: none; }
 
 /* Nav */
 .nav { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }

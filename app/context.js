@@ -7,7 +7,7 @@ import { fileToB64, resumeFileProblem } from './docfiles.js'
 let stale = true
 // Called when the screen is opened, so notes Pip kept in the meantime show up.
 export const markContextStale = () => { stale = true }
-const L = { c: null, loading: false, err: '', msg: '', about: null, resumeText: null, notesDraft: '', editing: null, editText: '', note: '', confirmDelete: false, busy: '', shareNote: '', uploading: false }
+const L = { c: null, loading: false, err: '', msg: '', about: null, resumeText: null, notesDraft: '', editing: null, editText: '', note: '', confirmDelete: false, busy: '', shareNote: '', uploading: false, docBusy: false, docErr: '', docMsg: '' }
 
 const fmt = d => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -58,7 +58,7 @@ export function contextScreen(ctx) {
   const share = ['share', 'all'].includes(c.privacy) && h('div', { class: 'card' },
     h('span', { class: 'label' }, 'Share with a human coach'),
     c.privacy === 'all' ? h('p', { class: 'small' }, 'Your coach can already read your chats and what Pip has learned, so there’s nothing to share. Choose “Only what I share” if you’d rather decide each time.')
-      : [h('p', { class: 'small' }, 'Send your coach a copy of what Pip knows about you: your answers, work history and notes. To share a chat, use “Share this chat with your coach” in the Coach tab.'),
+      : [h('p', { class: 'small' }, 'Send your coach a copy of what Pip knows about you: your answers, work history, documents and notes. To share a chat, use “Share this chat with your coach” in the Coach tab.'),
         h('div', { class: 'field' }, h('label', { for: 'sh-note' }, 'A note for your coach (optional)'), h('input', { id: 'sh-note', type: 'text', maxlength: '300', value: L.shareNote, oninput: e => { L.shareNote = e.target.value } })),
         h('button', { class: 'btn btn-secondary', type: 'button', onclick: async () => { await run(ctx, 'share_context', { note: L.shareNote }, 'Shared with your coach.'); L.shareNote = ''; ctx.render() } }, 'Share my context with your coach')],
     c.shares.length > 0 && h('div', {}, h('span', { class: 'label' }, 'What you’ve shared'),
@@ -81,6 +81,37 @@ export function contextScreen(ctx) {
     h('div', { class: 'row' },
       h('button', { class: 'btn btn-primary', type: 'button', disabled: !(L.resumeText || '').trim() || !c.ready, onclick: async () => { try { await ctx.call('/api/newpage/app', { action: 'tool_save', tool: 'profile', data: { text: L.resumeText } }); await load(ctx, true); L.msg = 'Resume saved.' } catch (e) { L.err = e.message } ctx.render() } }, 'Save resume'),
       c.resume.has && h('button', { class: 'btn btn-secondary', type: 'button', onclick: async () => { await run(ctx, 'resume_delete', {}, 'Work history deleted.'); ctx.render() } }, 'Delete it')))
+
+  // 3b. Anything else: a job ad, a performance review, a reference, notes. Text only, encrypted.
+  const docInput = h('input', { type: 'file', id: 'cx-docs', class: 'sr-only', multiple: '', onchange: async e => {
+    const files = [...e.target.files]; e.target.value = ''
+    if (!files.length) return
+    L.docErr = ''; L.docMsg = ''
+    for (const f of files) {
+      if ((L.c.uploads || []).length >= L.c.uploadLimit) { L.docErr = `You can keep up to ${L.c.uploadLimit} documents. Remove one first.`; break }
+      const problem = resumeFileProblem(f)
+      if (problem) { L.docErr = `${f.name}: ${problem}`; continue }
+      L.docBusy = f.name; ctx.render()
+      try {
+        const d = await ctx.call('/api/newpage/docx', { token: ctx.token(), action: 'extract', filename: f.name, file: await fileToB64(f) })
+        const r = await ctx.call('/api/newpage/app', { action: 'upload_add', name: f.name, text: d.text })
+        if (r.questions) { L.c = r; L.about = { ...L.about } }
+        L.docMsg = `Added ${f.name}.`
+      } catch (er) { L.docErr = `${f.name}: ${er.code || er.status < 500 ? er.message : 'we couldn’t read that file just now. Please try again in a minute.'}` }
+    }
+    L.docBusy = false; ctx.render()
+  } })
+  const ups = c.uploads || []
+  const docs = h('div', { class: 'card' },
+    h('span', { class: 'label' }, 'Anything else for Pip'),
+    h('p', { class: 'small muted' }, 'A job ad you’re weighing up, a performance review, a reference, a course outline, your own notes. Word, PDF or text files. Pip reads them so it can coach you with the full picture. We keep the text, encrypted, not the file.'),
+    ups.map(f => h('div', { class: 'mem' }, h('span', {}, h('b', {}, f.name), ` · ${f.at ? fmt(f.at) : ''}`),
+      h('button', { class: 'x', type: 'button', 'aria-label': `Remove ${f.name}`, onclick: async () => { await run(ctx, 'upload_delete', { id: f.id }, `Removed ${f.name}.`); ctx.render() } }, '×'))),
+    h('div', { class: 'row' }, docInput,
+      ups.length < c.uploadLimit
+        ? h('label', { for: 'cx-docs', class: 'btn btn-secondary' + (L.docBusy || !c.ready ? ' is-busy' : ''), 'aria-disabled': String(!!L.docBusy || !c.ready) }, L.docBusy ? `Reading ${L.docBusy}…` : ups.length ? 'Upload another document' : 'Upload a document')
+        : h('p', { class: 'small muted' }, `That’s the most you can keep (${c.uploadLimit}). Remove one to add another.`)),
+    (L.docErr || L.docMsg) && h('p', { class: L.docErr ? 'error' : 'small saved-msg', role: L.docErr ? 'alert' : 'status' }, L.docErr || L.docMsg))
 
   // 4. About you
   const set = (id, v) => { L.about[id] = v; if (L.aboutMsg) { L.aboutMsg = ''; document.getElementById('about-saved')?.remove() } }
@@ -133,5 +164,5 @@ export function contextScreen(ctx) {
   return h('section', { class: 'screen ctx' }, head,
     !c.ready && h('p', { class: 'soft', role: 'alert' }, 'Private storage isn’t set up yet, so Pip can’t keep notes, and these answers can’t be saved. Everything else works.'),
     status,
-    h('div', { class: 'ctx-cols' }, h('div', {}, privacy, share, data), h('div', {}, resume, about, notes)))
+    h('div', { class: 'ctx-cols' }, h('div', {}, privacy, share, data), h('div', {}, resume, docs, about, notes)))
 }

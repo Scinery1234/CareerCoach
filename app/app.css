@@ -556,3 +556,12 @@ body.demo-mode #foot { display: none; }
 .start-today { display: flex; flex-direction: column; gap: 10px; }
 .start-result { background: var(--paper-2); border-left: 4px solid var(--hl); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
 .start-result p { margin: 0; }
+/* "Upload your resume" in the chat, until Pip has one */
+.resume-nudge { display: flex; flex-direction: column; gap: 8px; background: var(--hl); border: 2px solid var(--ink); border-radius: 14px; padding: 12px 14px; margin: 8px 0; }
+.resume-nudge p { margin: 2px 0 0; }
+.resume-nudge .btn { background: #fff; }
+.resume-nudge .row { align-items: center; }
+.sky-dock .resume-nudge { margin: 6px 10px; padding: 10px 12px; }
+/* Booking: focus note and sharing, before the Book button */
+.sess-prep { border-top: 1.5px dashed var(--line, #C9D3E3); margin-top: 12px; padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.sess-prep .check { align-items: flex-start; }
