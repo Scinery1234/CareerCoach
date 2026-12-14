@@ -6,7 +6,8 @@ import { docsScreen } from './docs.js'
 import { applyScreen, pipelineCard, offerCard, alertsCard } from './apply.js'
 import { sessionScreen } from './session.js'
 import { sectionsScreen, sectionKinds } from './sections.js'
-import { openSky, skySeen } from './sky.js'
+import { openSky } from './sky.js'
+import { maybeOnboard, replayOnboard } from './onboard.js'
 import { focusIcon } from './icons.js'
 import { notesScreen, noteFrom, flushNotes } from './notes.js'
 import { contextScreen, markContextStale } from './context.js'
@@ -252,6 +253,7 @@ const ctx = {
   token: () => session,
   beacon: (url, body) => { try { fetch(url, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session}` }, body: JSON.stringify(body) }) } catch {} },
   act, buy: (action, body) => buy(action, body), render: () => render(), go: (tab, sub) => go(tab, sub),
+  howItWorks: kind => replayOnboard(kind, ctx),
   askCoach: (coach, text, send) => askCoach(text, coach, send),
   setFocus: id => { if (dockShown() && S.dock === 'open') openDock(id, true); else if (id !== S.coach) openCoach(id); else go('coach') }
 }
@@ -484,7 +486,8 @@ function coachScreen() {
       h('div', {}, h('span', { class: 'note' }, 'your AI Coach'), h('h2', {}, 'Pip')),
       h('div', { class: 'sky-focus' },
         h('button', { class: 'chip focus-btn', type: 'button', 'aria-haspopup': 'dialog', onclick: () => openSky(ctx) }, focusIcon(info.id, 26), h('span', { class: 'muted' }, 'Focus: '), h('b', {}, info.name), ' ▾'),
-        h('button', { class: 'link-btn blue', type: 'button', onclick: () => openSky(ctx) }, 'What can Pip help with?'))),
+        h('button', { class: 'link-btn blue', type: 'button', onclick: () => openSky(ctx) }, 'What can Pip help with?'),
+        h('button', { class: 'link-btn blue', type: 'button', onclick: () => replayOnboard('pip', ctx) }, 'How Pip works'))),
     h('p', { class: 'small muted' }, `${info.blurb} Pip is an AI. It’s coaching, not therapy, and it can’t replace a human coach.`),
     me.member.memoryRestored && !S.restoredSeen && h('p', { class: 'soft', role: 'status' }, 'Welcome back. Pip remembers you, and your chats and notes are exactly as you left them.'),
     !me.member.privacy && h('div', { class: 'tool-callout' },
@@ -717,6 +720,12 @@ function meScreen() {
       h('dl', { class: 'kv' }, h('dt', {}, 'Name'), h('dd', {}, me.member.name || '—'), h('dt', {}, 'Email'), h('dd', {}, me.member.email),
         h('dt', {}, 'Started'), h('dd', {}, new Date(me.member.startedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }))),
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: signOut }, 'Sign out')),
+    h('div', { class: 'card' }, h('span', { class: 'label' }, 'New here?'),
+      h('p', { class: 'small muted' }, 'A 30-second look around the app, and short guides to Pip and the Compass.'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => replayOnboard('tour', ctx) }, 'Take the tour again'),
+        h('button', { class: 'link-btn blue', type: 'button', onclick: () => replayOnboard('pip', ctx) }, 'How Pip works'),
+        h('button', { class: 'link-btn blue', type: 'button', onclick: () => replayOnboard('compass', ctx) }, 'How the Compass works'))),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'Support, any time'),
       h('p', { class: 'small' }, 'In crisis, call your local emergency number. Helplines near you: findahelpline.com. In Australia: Lifeline 13 11 14 (24/7), Beyond Blue 1300 22 4636, 13YARN 13 92 76.')))
 }
@@ -763,7 +772,7 @@ function renderTabs() {
   const tabs = demo ? [['coach', 'Pip'], ['tools', 'Tools']] : TABS.filter(([k]) => !(k === 'plan' && S.me.member.plan === 'tools'))
   tabbar.replaceChildren(h('div', { class: 'tabbar-in' }, tabs.map(([k, label]) => {
     const needsCheckin = k === 'me' && !S.me.plan
-    const btn = h('button', { class: 'tab', type: 'button', 'aria-current': S.tab === k ? 'page' : null, onclick: () => { go(k); if (k === 'coach' && !skySeen()) setTimeout(() => openSky(ctx), 250) } }, label, needsCheckin && h('span', { class: 'dotbadge', 'aria-label': 'Check-in needed' }))
+    const btn = h('button', { class: 'tab', type: 'button', 'aria-current': S.tab === k ? 'page' : null, 'data-tab': k, onclick: () => go(k) }, label, needsCheckin && h('span', { class: 'dotbadge', 'aria-label': 'Check-in needed' }))
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true')
     svg.innerHTML = ICONS[k] // fixed strings above, never user data
@@ -790,6 +799,7 @@ function render() {
   renderDemoBar()
   document.querySelector('.paper')?.classList.toggle('wide', S.screen === 'app' && ((S.tab === 'tools' && !!S.tool) || S.tab === 'today' || S.tab === 'plan' || (demo && S.tab === 'coach')))
   renderTabs()
+  maybeOnboard(ctx)
   if (active) { const el = document.getElementById(active); if (el) { el.focus(); if (sel != null && el.setSelectionRange) try { el.setSelectionRange(sel, sel) } catch {} } }
 }
 

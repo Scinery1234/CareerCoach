@@ -1,7 +1,7 @@
 // "Meet Pip": a panel that slides in from the right (up from the bottom on a
 // phone) explaining Pip, the AI Coach, and its focus areas. It is also the
-// focus picker, so the chat itself stays uncluttered. Opens on its own the
-// first time someone visits the Coach tab.
+// focus picker, so the chat itself stays uncluttered. The first visit to the Coach tab
+// shows Pip's onboarding (onboard.js) instead, which can open this at the end.
 import { h } from './ui.js'
 import { focusIcon } from './icons.js'
 

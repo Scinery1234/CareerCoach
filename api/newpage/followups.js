@@ -8,6 +8,7 @@ import { signOptOut } from '../../lib/newpage-auth.js'
 import { cleanCompass, compassForSky, COMPASS_LAST_STEP } from '../../lib/newpage-tools.js'
 import { memberDailyEmail, memberLineFacts, memberDueDay, AFTER_DAYS } from '../../lib/newpage-member-daily.js'
 import { dailyEmail, seriesDay, SERIES_DAYS, lineFacts, writePersonalLine } from '../../lib/newpage-daily.js'
+import { onboardEmail, onboardBox, onboardDueDay, ONBOARD_DAYS } from '../../lib/newpage-onboarding.js'
 
 const DAY = 24 * 60 * 60 * 1000
 // After the daily series, people who haven't joined get these two last emails.
@@ -18,6 +19,9 @@ const AFTER_SERIES = [35, 42]
 //     then days 35 and 42, in the brand they came from;
 //   - members: one email a day for 28 days from when their plan started, following the Program
 //     in their app and what they've ticked off, then days 35, 42 and 56. No trial pitch.
+//     On days 1, 3 and 5 that email carries a short "Getting started" box;
+//   - members not in that series (no quiz or check-in yet): the three "Getting started"
+//     emails on their own, on days 1, 3 and 5 after they joined.
 // A missed run never sends a backlog: only today's email goes out.
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end()
@@ -50,10 +54,13 @@ export default async function handler(req, res) {
     ])
     const today = new Date(now).toISOString().slice(0, 10)
     for (const { m, days } of inSeries) {
-      const day = memberDueDay(days, new Set((sentRows || []).filter(r => r.member_id === m.id).map(r => r.kind)))
+      const sent = new Set((sentRows || []).filter(r => r.member_id === m.id).map(r => r.kind))
+      const day = memberDueDay(days, sent)
       if (!day) continue
       const raw = (tools || []).find(t => t.member_id === m.id)?.data
       const c = raw ? cleanCompass(raw) : null
+      // Getting started rides along on days 1, 3 and 5, unless they already had that one on its own.
+      const startBox = ONBOARD_DAYS.includes(day) && !sent.has(`onboard-${day}`)
       const mine = (tasks || []).filter(t => t.member_id === m.id && !t.done)
       const progress = {
         done: new Set((progressRows || []).filter(r => r.member_id === m.id).map(r => `${r.week}:${r.step}`)),
@@ -65,10 +72,37 @@ export default async function handler(req, res) {
       jobs.push(async () => {
         const personalLine = await writePersonalLine(memberLineFacts({ quadrant: m.quadrant, day, answers: m.answers || {}, personal: m.personal || {}, compass: c ? compassForSky(c) : '', progress }))
         const B = brandOf(cleanBrand(m.brand))
-        const mail = memberDailyEmail({ day, quadrant: m.quadrant, name: m.name, progress, personalLine, brand: B.id, severeBurnout: !!(m.answers && score(m.answers).severeBurnout), unsubscribe: `${B.base()}/api/newpage/optout?t=${encodeURIComponent(signOptOut(m.id))}` })
+        const gettingStarted = startBox ? onboardBox(day, { brand: B.id, compass: c }) : ''
+        const mail = memberDailyEmail({ day, quadrant: m.quadrant, name: m.name, progress, personalLine, brand: B.id, gettingStarted, severeBurnout: !!(m.answers && score(m.answers).severeBurnout), unsubscribe: `${B.base()}/api/newpage/optout?t=${encodeURIComponent(signOptOut(m.id))}` })
         if (!mail) return 'skipped'
         await sendMail({ from: brandFrom(B), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html })
         await supabase.from('newpage_member_emails').upsert({ member_id: m.id, kind: `daily-${day}`, sent_at: new Date().toISOString() }, { onConflict: 'member_id,kind', ignoreDuplicates: true })
+        return 'members'
+      })
+    }
+  }
+
+  // ── Members not in the Program emails yet: "Getting started" on its own ──
+  const seriesIds = new Set(inSeries.map(x => x.m.id))
+  const fresh = active.filter(m => !seriesIds.has(m.id) && !m.quadrant && m.program_emails !== false && m.created_at)
+    .map(m => ({ m, days: seriesDay(m.created_at, now) }))
+    .filter(x => x.days >= 1 && x.days <= ONBOARD_DAYS[ONBOARD_DAYS.length - 1] + 1)
+  if (fresh.length) {
+    const ids = fresh.map(x => x.m.id)
+    const [{ data: sentRows }, { data: tools }] = await Promise.all([
+      supabase.from('newpage_member_emails').select('member_id, kind').in('member_id', ids),
+      supabase.from('newpage_tools').select('member_id, data').eq('tool', 'compass').in('member_id', ids)
+    ])
+    for (const { m, days } of fresh) {
+      const day = onboardDueDay(days, new Set((sentRows || []).filter(r => r.member_id === m.id).map(r => r.kind)))
+      if (!day) continue
+      const raw = (tools || []).find(t => t.member_id === m.id)?.data
+      jobs.push(async () => {
+        const B = brandOf(cleanBrand(m.brand))
+        const mail = onboardEmail({ day, name: m.name, brand: B.id, compass: raw ? cleanCompass(raw) : null, unsubscribe: `${B.base()}/api/newpage/optout?t=${encodeURIComponent(signOptOut(m.id))}` })
+        if (!mail) return 'skipped'
+        await sendMail({ from: brandFrom(B), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html })
+        await supabase.from('newpage_member_emails').upsert({ member_id: m.id, kind: `onboard-${day}`, sent_at: new Date().toISOString() }, { onConflict: 'member_id,kind', ignoreDuplicates: true })
         return 'members'
       })
     }

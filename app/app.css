@@ -565,3 +565,56 @@ body.demo-mode #foot { display: none; }
 /* Booking: focus note and sharing, before the Book button */
 .sess-prep { border-top: 1.5px dashed var(--line, #C9D3E3); margin-top: 12px; padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
 .sess-prep .check { align-items: flex-start; }
+
+/* ── Onboarding (onboard.js): a centred card, or a sheet from the bottom on a phone ── */
+.ob-wrap { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; pointer-events: none; }
+.ob-wrap.open { pointer-events: auto; }
+.ob-back-drop { position: absolute; inset: 0; background: rgba(21, 32, 59, 0); transition: background .2s ease; }
+.ob-wrap.open .ob-back-drop { background: rgba(21, 32, 59, .5); }
+.ob-card { position: relative; width: min(440px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; background: #fff; border: 2px solid var(--ink); border-radius: 22px; padding: 18px 22px 20px; box-shadow: 0 20px 50px rgba(21, 32, 59, .3); display: flex; flex-direction: column; gap: 12px; opacity: 0; transform: translateY(12px) scale(.98); transition: opacity .2s ease, transform .2s ease; }
+.ob-wrap.open .ob-card { opacity: 1; transform: none; }
+.ob-grab { display: none; }
+.ob-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ob-kicker { font-size: 12.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--note); }
+.ob-skip { min-height: 44px; padding: 0 4px; }
+.ob-art { width: 64px; height: 64px; border-radius: 18px; background: var(--hl); display: grid; place-items: center; }
+.ob-art svg { width: 34px; height: 34px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ob-card h2 { margin: 2px 0 0; font-size: 26px; line-height: 1.15; outline: none; }
+.ob-body { display: flex; flex-direction: column; gap: 10px; }
+.ob-body p { margin: 0; font-size: 16.5px; line-height: 1.5; }
+.ob-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; line-height: 1.45; }
+.ob-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ob-chip { border: 1.5px solid var(--rule); border-radius: 99px; padding: 5px 12px; font-size: 14.5px; font-weight: 600; background: #fff; }
+.ob-chip.on { border-color: var(--ink); background: var(--hl); }
+.ob-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.ob-steps li { display: flex; align-items: center; gap: 8px; font-size: 15px; min-height: 32px; }
+.ob-steps li span { flex: 0 0 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--rule); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.ob-steps li.done span { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ob-steps li.on { font-weight: 700; }
+.ob-steps li.on span { border-color: var(--ink); background: var(--hl); }
+.ob-dots { display: flex; justify-content: center; gap: 6px; padding: 4px 0 0; }
+.ob-dots span { width: 8px; height: 8px; border-radius: 99px; background: var(--rule); transition: width .2s ease, background .2s ease; }
+.ob-dots span.past { background: var(--muted, #56607A); opacity: .5; }
+.ob-dots span.on { width: 22px; background: var(--ink); }
+.ob-acts { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ob-acts .btn { min-height: 50px; }
+.ob-acts .ob-next { flex: 1 1 auto; max-width: 220px; margin-left: auto; }
+.ob-final { flex-direction: column; align-items: stretch; }
+.ob-final .btn { width: 100%; }
+.ob-final .link-btn { min-height: 44px; align-self: center; }
+/* The tour lights up the tab it's describing, above the backdrop. */
+body.ob-tour .tabbar { z-index: 81; pointer-events: none; }
+body.ob-tour .tabbar .tab { opacity: .35; transition: opacity .2s ease; }
+body.ob-tour .tabbar .tab.ob-hl { opacity: 1; background: var(--hl); border-radius: 14px; box-shadow: inset 0 0 0 2px var(--ink); }
+@media (max-width: 679px) {
+  .ob-wrap { align-items: flex-end; padding: 0; bottom: var(--ob-bottom, 0px); }
+  .ob-card { width: 100%; max-height: calc(100dvh - var(--ob-bottom, 0px) - 24px); border-radius: 22px 22px 0 0; border-width: 2px 0 0; padding: 8px 20px calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateY(100%); transition: transform .25s ease, opacity .1s linear; }
+  .ob-wrap.ob-tour .ob-card { padding-bottom: 14px; }
+  .ob-grab { display: block; width: 40px; height: 5px; border-radius: 99px; background: var(--rule); margin: 2px auto 0; }
+  .ob-art { width: 52px; height: 52px; border-radius: 15px; }
+  .ob-art svg { width: 28px; height: 28px; }
+  .ob-card h2 { font-size: 23px; }
+  .ob-acts .ob-next { max-width: none; }
+}
+@media (max-width: 359px) { .ob-steps { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .ob-card, .ob-back-drop, .ob-dots span { transition: none; } }

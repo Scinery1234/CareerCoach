@@ -289,7 +289,7 @@ export function compassScreen(ctx) {
   return h('section', { class: 'screen compass' },
     h('div', {}, back, h('span', { class: 'note' }, 'the compass'), h('h2', {}, COMPASS_STEPS[step])),
     h('div', { class: 'cp-steps', role: 'list', 'aria-label': 'Steps' }, COMPASS_STEPS.map((s, i) => h('span', { role: 'listitem', class: i === step ? 'on' : i < step ? 'past' : '', 'aria-current': i === step ? 'step' : null, 'aria-label': `Step ${i + 1}: ${s}` }))),
-    h('p', { class: 'small muted' }, `Step ${step + 1} of ${COMPASS_STEPS.length} · saved as you go`),
+    h('p', { class: 'small muted' }, `Step ${step + 1} of ${COMPASS_STEPS.length} · saved as you go · `, h('button', { class: 'link-btn blue', type: 'button', onclick: () => ctx.howItWorks?.('compass') }, 'How the Compass works')),
     T.err && h('p', { class: 'error', role: 'alert' }, T.err),
     T.notice && h('p', { class: 'soft', role: 'status' }, T.notice, ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => { T.notice = ''; ctx.render() } }, 'OK')),
     h('div', { class: 'cp-body' }, body),

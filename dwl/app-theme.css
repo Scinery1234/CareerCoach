@@ -22,6 +22,15 @@ html[data-brand="dwl"] h1, html[data-brand="dwl"] h2, html[data-brand="dwl"] .br
 
 /* No notebook margin; the handwritten labels become small caps eyebrows. */
 html[data-brand="dwl"] .margin-line { display: none; }
+/* No margin line here, so the page keeps equal space on both sides (centred on phones). */
+html[data-brand="dwl"] .col { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+html[data-brand="dwl"] .top-in { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+@media (min-width: 680px) {
+  html[data-brand="dwl"] .col, html[data-brand="dwl"] .top-in { padding-left: 32px; padding-right: 32px; }
+}
+@media (min-width: 900px) {
+  html[data-brand="dwl"] .paper.wide .col, html[data-brand="dwl"] .paper.wide .top-in { padding-left: 40px; padding-right: 40px; }
+}
 html[data-brand="dwl"] .note { font-size: 12.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; transform: none; color: var(--note); margin: 6px 0 0; }
 
 /* The one spark of orange: primary buttons. */
