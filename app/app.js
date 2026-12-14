@@ -450,7 +450,9 @@ function planScreen() {
 async function sendCoach(text) {
   const me = S.me
   text = String(text || '').trim()
-  if (!text || S.coachSending) return
+  // Send is always pressable: with nothing typed it just puts the cursor in the box.
+  if (!text) { (document.getElementById('dock-box') || document.getElementById('coach-box'))?.focus(); return }
+  if (S.coachSending) return
   S.coachSending = true; S.coachError = ''; S.coachTopup = false; S.crisis = false; S.coachUsed = true; if (S.resumeNudge === 'done') S.resumeNudge = ''
   me.messages = [...me.messages, { role: 'user', content: text }]
   S.coachDraft = ''
@@ -500,9 +502,9 @@ function coachScreen() {
     S.coachTopup && topupButton(me),
     resumeNudge(me, 'nudge-file'),
     h('form', { class: 'composer', onsubmit: e => { e.preventDefault(); send(S.coachDraft) } },
-      h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type a message…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const was = e.target.style.height; e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; if (e.target.style.height !== was) scrollChat(); const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending || !S.coachDraft.trim() },
+      h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type a message…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const was = e.target.style.height; e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; if (e.target.style.height !== was) scrollChat(); const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending },
         onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(S.coachDraft) } } }, S.coachDraft),
-      h('button', { id: 'coach-send', class: 'btn btn-primary', type: 'submit', disabled: S.coachSending || !me.coachOn || !S.coachDraft.trim() }, 'Send')),
+      h('button', { id: 'coach-send', class: 'btn btn-primary', type: 'submit', disabled: S.coachSending || !me.coachOn }, 'Send')),
     me.messages.length > 0 && shareBlock(me),
     me.messages.length > 0 && h('button', { class: 'link-btn', type: 'button', onclick: async () => { if (!S.confirmClear) { S.confirmClear = true; render(); return } S.confirmClear = false; try { await act('coach_clear', { coach: S.coach }) } catch (err) { S.error = err.message } render() } },
       S.confirmClear ? 'Tap again to clear this conversation' : 'Clear this conversation'))
@@ -611,8 +613,8 @@ function skyDock() {
     !me.coachOn && h('p', { class: 'soft small' }, 'Pip isn’t switched on yet.'),
     resumeNudge(me, 'dock-nudge-file'),
     h('form', { class: 'composer sd-composer', onsubmit: e => { e.preventDefault(); sendCoach(S.coachDraft) } },
-      h('textarea', { id: 'dock-box', rows: '1', maxlength: '2000', placeholder: 'Ask Pip…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const b = document.getElementById('dock-send'); if (b) b.disabled = S.coachSending || !S.coachDraft.trim() }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCoach(S.coachDraft) } } }, S.coachDraft),
-      h('button', { id: 'dock-send', class: 'btn btn-primary', type: 'submit', disabled: S.coachSending || !me.coachOn || !S.coachDraft.trim() }, 'Send')))
+      h('textarea', { id: 'dock-box', rows: '1', maxlength: '2000', placeholder: 'Ask Pip…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const b = document.getElementById('dock-send'); if (b) b.disabled = S.coachSending }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCoach(S.coachDraft) } } }, S.coachDraft),
+      h('button', { id: 'dock-send', class: 'btn btn-primary', type: 'submit', disabled: S.coachSending || !me.coachOn }, 'Send')))
 }
 
 // ── Tools ────────────────────────────────────────────────────────
@@ -850,8 +852,8 @@ function demoCoach(me, send) {
           h('button', { class: 'demo-pill', type: 'button', 'aria-haspopup': 'dialog', onclick: () => { S.sheetOpen = true; render() } },
             h('span', {}, h('i', { class: 'dk-dot', 'aria-hidden': 'true' }), notes.length ? `Pip knows ${countText(notes.length)}` : 'Pip knows nothing yet'), h('span', { 'aria-hidden': 'true' }, '▴')),
           h('form', { class: 'composer', onsubmit: e => { e.preventDefault(); send(S.coachDraft) } },
-            h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type your answer…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending || !S.coachDraft.trim() }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(S.coachDraft) } } }, S.coachDraft),
-            h('button', { id: 'coach-send', class: 'btn btn-primary', type: 'submit', disabled: S.coachSending || !me.coachOn || !S.coachDraft.trim() }, 'Send')),
+            h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type your answer…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(S.coachDraft) } } }, S.coachDraft),
+            h('button', { id: 'coach-send', class: 'btn btn-primary', type: 'submit', disabled: S.coachSending || !me.coachOn }, 'Send')),
           h('p', { class: 'fine' }, 'Pip is an AI. It’s coaching, not therapy. In crisis? Call your local emergency number, or find a helpline at ', h('a', { href: 'https://findahelpline.com' }, 'findahelpline.com'), '.'))),
       demoPanel(me)),
     S.sheetOpen && h('div', { class: 'demo-scrim', onclick: () => { S.sheetOpen = false; render() } }))

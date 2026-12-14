@@ -27,8 +27,8 @@ function buyHours(ctx, me) {
     h('p', { class: 'small muted' }, 'You pay on a secure Stripe page, then come back here to book.'))
 }
 
-// Ticked by default unless they've chosen to keep things private; then it's their call.
-const shareOn = me => me.member.privacy !== 'all' && (L.share ?? me.member.privacy !== 'private')
+// Opt-in: nothing is shared with the coach unless they tick the box.
+const shareOn = me => me.member.privacy !== 'all' && L.share === true
 
 // Before booking: what they'd like to focus on, and whether the coach sees their context.
 function prepBox(ctx, me) {
