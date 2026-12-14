@@ -850,7 +850,7 @@ function demoCoach(me, send) {
           h('button', { class: 'demo-pill', type: 'button', 'aria-haspopup': 'dialog', onclick: () => { S.sheetOpen = true; render() } },
             h('span', {}, h('i', { class: 'dk-dot', 'aria-hidden': 'true' }), notes.length ? `Pip knows ${countText(notes.length)}` : 'Pip knows nothing yet'), h('span', { 'aria-hidden': 'true' }, '▴')),
           h('form', { class: 'composer', onsubmit: e => { e.preventDefault(); send(S.coachDraft) } },
-            h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type your answer…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(S.coachDraft) } } }, S.coachDraft),
+            h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type your answer…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending || !S.coachDraft.trim() }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(S.coachDraft) } } }, S.coachDraft),
             h('button', { id: 'coach-send', class: 'btn btn-primary', type: 'submit', disabled: S.coachSending || !me.coachOn || !S.coachDraft.trim() }, 'Send')),
           h('p', { class: 'fine' }, 'Pip is an AI. It’s coaching, not therapy. In crisis? Call your local emergency number, or find a helpline at ', h('a', { href: 'https://findahelpline.com' }, 'findahelpline.com'), '.'))),
       demoPanel(me)),
