@@ -336,12 +336,23 @@ $('grant-form').addEventListener('submit', async e => {
   $('g-status').textContent = ''
   const email = $('g-email').value.trim()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('g-error').textContent = 'Enter a valid email.'; $('g-error').hidden = false; return }
+  // A clear "working" state while the welcome email goes, then a confirmation box you can't miss.
+  const go = $('g-go'), was = go.textContent
+  go.disabled = true; go.textContent = 'Giving access…'
+  $('g-status').className = ''
   try {
     const r = await api('POST', { email, name: $('g-name').value.trim(), source: $('g-source').value, welcome: $('g-welcome').checked, access: $('g-access').value, brand: $('g-site').value }, MEMBERS)
-    $('g-status').textContent = `${r.pass ? 'Premium pass given' : r.restored ? 'Access restored' : 'Access given'}${r.quadrant ? ` (plan: ${r.quadrant})` : ' (no quiz result yet, so they start with the check-in)'}${r.welcomeSent ? ', welcome email sent.' : r.welcomeSent === false && $('g-welcome').checked ? ', but the welcome email failed to send.' : '.'}`
+    const until = r.accessUntil ? ` until ${new Date(r.accessUntil).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''
+    const what = r.pass ? `Premium pass given to ${email}${until}.` : `${r.restored ? 'Access restored for' : 'Access given to'} ${email}${until}.`
+    const mail = r.welcomeSent ? ' Welcome email sent.' : $('g-welcome').checked ? ' But the welcome email failed to send: check the email settings.' : ' No email sent.'
+    const plan = r.quadrant ? ` Their plan: ${r.quadrant}.` : ' No quiz result yet, so they start with the check-in.'
+    $('g-status').textContent = '✓ ' + what + mail + plan
+    $('g-status').className = r.welcomeSent || !$('g-welcome').checked ? 'g-ok' : 'g-warn'
+    $('g-status').scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     $('g-email').value = ''; $('g-name').value = ''
     loadMembers()
   } catch (err) { $('g-error').textContent = err.message; $('g-error').hidden = false }
+  go.disabled = false; go.textContent = was
 })
 
 // ── Scholarship codes ──

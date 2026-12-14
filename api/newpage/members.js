@@ -1,7 +1,7 @@
 import { supabase } from '../../lib/supabase.js'
 import { requireAdmin } from '../../lib/auth.js'
 import { grantMember } from '../../lib/newpage-grant.js'
-import { renewedUntil } from '../../lib/newpage-members.js'
+import { renewedUntil, ACCESS } from '../../lib/newpage-members.js'
 import { programPosition } from '../../lib/newpage-app.js'
 import { cryptoReady } from '../../lib/newpage-crypto.js'
 import { openVault, openText, openJson } from '../../lib/newpage-vault.js'
@@ -230,5 +230,5 @@ export default async function handler(req, res) {
   const source = pass ? 'tools' : SOURCES.includes(b.source) ? b.source : 'manual'
   const r = await grantMember({ email, name, source, pass, access: b.access || '4w', sessionsIncluded: source === 'tools' ? 0 : 1, plan: source === 'tools' ? 'tools' : 'program', addToExisting: false, welcome: b.welcome !== false, brand: pass ? (b.brand === 'aicc' ? 'aicc' : 'dwl') : undefined })
   if (r.error) return res.status(500).json({ error: r.error })
-  res.json({ ok: true, pass, welcomeSent: b.welcome !== false ? r.welcomeSent : false, quadrant: r.quadrant, restored: r.restored })
+  res.json({ ok: true, pass, accessUntil: b.access && b.access !== 'none' ? new Date(Date.now() + (ACCESS[b.access] || 0)).toISOString() : null, welcomeSent: b.welcome !== false ? r.welcomeSent : false, quadrant: r.quadrant, restored: r.restored })
 }
