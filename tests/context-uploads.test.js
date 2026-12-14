@@ -68,3 +68,15 @@ test('the coach’s Compass summary is empty until something is filled in', () =
   assert.deepEqual(c.strengths.know, ['Excel'])
   assert.equal(c.updatedAt, '2026-12-01')
 })
+
+test('Pip points someone without a direction to the Compass, wherever they are with it', async () => {
+  const { compassNudge } = await import('../lib/newpage-coach.js')
+  const { cleanCompass } = await import('../lib/newpage-tools.js')
+  assert.match(compassNudge(null), /suggest the Compass/)
+  assert.match(compassNudge(cleanCompass({ step: 3, values: ['Care'] })), /step 4 \(What I need\)/)
+  assert.match(compassNudge(cleanCompass({ step: 9, done: true, first: 'Care coordinator' })), /finished the Compass/)
+  const base = { member, tasks: [], memory: [], resume: 'CV' }
+  assert.match(coachSystem(base), /suggest the Compass/)
+  assert.doesNotMatch(coachSystem({ ...base, coach: 'clarity' }), /suggest the Compass/)
+  assert.doesNotMatch(coachSystem({ ...base, demo: true }), /suggest the Compass \(Tools, The Compass\)/)
+})
