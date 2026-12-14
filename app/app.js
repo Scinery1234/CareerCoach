@@ -792,7 +792,7 @@ function render() {
 // memory of them comes along. Nothing else competes: no tabs, focus chip, help link or Sign out.
 const DEMO_STARTERS = ['I’m looking for work', 'I want a change', 'I’m not sure what’s next', 'I’m stuck']
 const hoursLeft = d => Math.max(0, Math.round((new Date(d.until) - Date.now()) / 3600e3))
-const clearsIn = d => { const h = hoursLeft(d); return h < 1 ? 'in under an hour' : `in ${h} hour${h === 1 ? '' : 's'}` }
+const clearsIn = d => { const h = hoursLeft(d); if (h >= 48) { const n = Math.round(h / 24); return `in ${n} days` } return h < 1 ? 'in under an hour' : `in ${h} hour${h === 1 ? '' : 's'}` }
 const countText = n => (n ? `${n} thing${n === 1 ? '' : 's'}` : 'nothing yet')
 
 function demoPanel(me) {
@@ -868,7 +868,7 @@ function renderDemoBar() {
   if (!demoBar) { demoBar = h('div', { class: 'demobar', role: 'region', 'aria-label': 'Demo' }); document.body.prepend(demoBar); document.body.classList.add('has-demobar') }
   const left = Math.max(0, d.caps.messages - d.messagesUsed)
   demoBar.replaceChildren(
-    h('span', {}, h('b', {}, 'Demo'), ` · clears ${clearsIn(d)}`, left <= 3 ? ` · ${left} message${left === 1 ? '' : 's'} left with Pip` : ''),
+    h('span', {}, h('b', {}, d.test ? 'Test demo' : 'Demo'), ` · clears ${clearsIn(d)}`, d.test ? ` · ${left} of ${d.caps.messages} messages left` : left <= 3 ? ` · ${left} message${left === 1 ? '' : 's'} left with Pip` : ''),
     h('span', { class: 'demobar-actions' },
       h('button', { class: 'demobar-btn', type: 'button', onclick: () => { S.feedbackOpen = !S.feedbackOpen; S.feedbackSent = false; render() } }, 'Give feedback')))
   if (S.feedbackOpen) demoBar.append(feedbackForm())

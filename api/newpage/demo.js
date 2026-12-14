@@ -2,7 +2,7 @@ import { supabase } from '../../lib/supabase.js'
 import { rateLimit, isBot, cronAuthorised } from '../../lib/security.js'
 import { requireAdmin } from '../../lib/auth.js'
 import { readToken } from '../../lib/newpage-auth.js'
-import { createDemoMember, DEMO, sweepDemos } from '../../lib/newpage-demo.js'
+import { createDemoMember, DEMO, TEST_DEMO, sweepDemos } from '../../lib/newpage-demo.js'
 import { openVault } from '../../lib/newpage-vault.js'
 
 const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
@@ -53,13 +53,16 @@ export default async function handler(req, res) {
 
   // A demo with a dead chat is worse than no demo: say so up front, and don't make a member.
   const available = !!process.env.ANTHROPIC_API_KEY
-  if (b.action === 'info') return res.json({ needsCode, available, caps: DEMO.caps, hours: DEMO.hours })
+  // The test demo (/demo/test) skips the public demo's invite codes and lasts longer.
+  const test = b.test === true
+  if (b.action === 'info') return res.json({ needsCode: needsCode && !test, available, caps: test ? TEST_DEMO.caps : DEMO.caps, hours: test ? TEST_DEMO.hours : DEMO.hours })
 
   if (b.action === 'start') {
     if (!available) return res.status(503).json({ error: 'The demo is being set up and Pip isn’t switched on yet. Please check back soon.', code: 'unavailable' })
     if (!rateLimit(req, res, { max: 5, windowMs: 60 * 60 * 1000, key: 'np-demo-start' })) return
     let code = null
-    if (needsCode) {
+    if (test) code = TEST_DEMO.marker
+    else if (needsCode) {
       code = clip(b.code, 40).toUpperCase().replace(/[^A-Z0-9-]/g, '')
       const row = (activeCodes || []).find(c => c.code === code)
       if (!row) return res.status(403).json({ error: 'That code isn’t right. The demo needs an invite code at the moment.', code: 'code' })
@@ -68,7 +71,7 @@ export default async function handler(req, res) {
     }
     try {
       // Pip's opening message is encrypted like a real member's, when encryption is on.
-      const made = await createDemoMember({ code, seal: null })
+      const made = await createDemoMember({ code, seal: null, hours: test ? TEST_DEMO.hours : DEMO.hours })
       const { data: m } = await supabase.from('newpage_members').select('*').eq('id', made.id).maybeSingle()
       const vault = m ? await openVault(m, { create: true }) : null
       if (vault) {
@@ -77,7 +80,7 @@ export default async function handler(req, res) {
         const { data: msgs } = await supabase.from('newpage_messages').select('id, content').eq('member_id', made.id)
         for (const x of msgs || []) await supabase.from('newpage_messages').update({ content: vault.text('msg', x.content) }).eq('id', x.id)
       }
-      return res.json({ session: made.session, hours: DEMO.hours, caps: DEMO.caps })
+      return res.json({ session: made.session, hours: test ? TEST_DEMO.hours : DEMO.hours, caps: test ? TEST_DEMO.caps : DEMO.caps })
     } catch (err) {
       console.error('Demo start failed:', err)
       const dbish = /column|constraint|relation|violates|does not exist/i.test(String(err.message))

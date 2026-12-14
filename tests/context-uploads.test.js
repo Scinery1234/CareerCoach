@@ -80,3 +80,14 @@ test('Pip points someone without a direction to the Compass, wherever they are w
   assert.doesNotMatch(coachSystem({ ...base, coach: 'clarity' }), /suggest the Compass/)
   assert.doesNotMatch(coachSystem({ ...base, demo: true }), /suggest the Compass \(Tools, The Compass\)/)
 })
+
+test('the test demo has 200 messages over 14 days, and only test-demo members get it', async () => {
+  const { TEST_DEMO, demoCaps, isTestDemo, DEMO } = await import('../lib/newpage-demo-config.js')
+  assert.equal(TEST_DEMO.caps.messages, 200)
+  assert.equal(TEST_DEMO.hours, 14 * 24)
+  const test = { source: 'demo', demo_code: TEST_DEMO.marker }
+  assert.ok(isTestDemo(test))
+  assert.equal(demoCaps(test).messages, 200)
+  assert.equal(demoCaps({ source: 'demo', demo_code: 'FRIENDS' }).messages, DEMO.caps.messages)
+  assert.ok(!isTestDemo({ source: 'tools', demo_code: TEST_DEMO.marker }))
+})

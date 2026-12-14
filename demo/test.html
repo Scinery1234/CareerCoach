@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Test demo · AI Career Coach</title>
+<meta name="description" content="A test version of the AI Career Coach demo: 200 messages with Pip over 14 days.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/brand.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Figtree:wght@400;500;600;700&family=Caveat:wght@600&display=swap">
+<link rel="stylesheet" href="/styles.css">
+<style>
+.demo-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:8px 0 4px}
+.demo-grid .card{gap:4px}.demo-grid b{font-family:var(--display);font-size:18px}
+.demo-grid span{font-size:15px;color:var(--muted)}
+.fine{font-size:14px;color:var(--muted);line-height:1.5}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media(min-width:700px){.demo-grid{grid-template-columns:1fr 1fr}}
+</style>
+<script type="module" src="/demo/demo.js"></script>
+</head>
+<body>
+<div class="paper">
+  <div class="margin-line" aria-hidden="true"></div>
+  <header class="top"><div class="top-in">
+    <a class="brand" href="/" aria-label="AI Career Coach"><span>AI Career Coach</span></a>
+    <a class="top-link" href="/" style="border-bottom-color:transparent;color:var(--muted)">About AI Career Coach</a>
+  </div></header>
+  <main class="col" id="main">
+    <section class="screen" id="start-screen">
+      <span class="note">for testing</span>
+      <h1>The <span class="hl">test demo</span></h1>
+      <p class="lead">Talk to Pip for a few minutes about where you are with work. It asks questions, and you can watch it remember what you say. This one is for testing: 200 messages with Pip, and it lasts 14 days on this browser.</p>
+      <div class="demo-grid">
+        <div class="card"><b>No sign-up</b><span>One tap and you’re in. It lasts 14 days on this browser.</span></div>
+        <div class="card"><b>A real conversation</b><span>Pip leads. It asks about your situation, what you want and what is in the way, and takes notes you can see. Up to 200 messages.</span></div>
+        <div class="card"><b>Yours to keep or lose</b><span>What you type is stored encrypted and deleted after 14 days, unless you join to keep it. Only the feedback you send us stays.</span></div>
+        <div class="card"><b>Not the whole thing</b><span>No booking with a human coach and no emails. Pip is limited to 200 messages.</span></div>
+      </div>
+      <form id="start-form" class="card" novalidate>
+        <div class="field" id="code-field" hidden><label for="d-code">Invite code</label><input id="d-code" type="text" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="From your coach"><p class="small muted">The demo is by invitation at the moment.</p></div>
+        <div class="hp" aria-hidden="true"><label for="d-website">Leave this empty</label><input id="d-website" type="text" tabindex="-1" autocomplete="off"></div>
+        <p class="error" id="d-error" role="alert" hidden></p>
+        <button class="btn btn-primary" type="submit" id="d-start">Start the test demo</button>
+        <p class="fine">Pip is an AI. It’s coaching, not therapy. What you type is sent to our AI provider to write Pip’s replies, so please don’t share anything you wouldn’t want processed that way. For people 18 and over. In crisis? Call your local emergency number, or find a helpline at findahelpline.com.</p>
+      </form>
+      <p class="small muted" id="resume-note" hidden>You already have a demo running on this browser. <a href="/app" id="resume-link">Go back to it</a>, or start a fresh one above.</p>
+    </section>
+  </main>
+  <footer class="foot col"><p>AI Career Coach is by <a href="/">Purposefields</a>. Coaching, not therapy. <a href="/privacy">Privacy</a></p></footer>
+</div>
+</body>
+</html>
