@@ -396,6 +396,15 @@ async function loadDemo() {
     const active = d.codes.filter(c => c.active)
     cb.append(el('p', active.length ? `Invitation-only. Codes: ${active.map(c => `${c.code} (${c.uses}${c.max_uses ? ' of ' + c.max_uses : ''} used)`).join(', ')}. Share as /demo?code=THECODE.` : 'Open to anyone with the link.', { class: 'small' }))
     for (const c of active) { const b = btn(`Stop ${c.code}`); b.addEventListener('click', async () => { await api('POST', { action: 'code_off', code: c.code }, '/api/newpage/demo'); loadDemo() }); cb.append(b) }
+    $('tester-about').textContent = `People on this list can use the test demo at ${location.origin}/demo/test: ${d.testCaps.messages} messages with Pip for ${d.testDays} days. They enter their email there and we email them a link. Their ${d.testDays} days start when they first open it. Adding someone again gives them a new one once theirs has ended.`
+    const tl = $('tester-list'); tl.replaceChildren()
+    if (!d.testers.length) tl.append(el('p', 'No testers yet.', { class: 'small muted' }))
+    for (const t of d.testers) {
+      const row = el('div', null, { class: 'mem' })
+      const rm = btn('Remove'); rm.addEventListener('click', async () => { if (!confirm(`Take ${t.email} off the tester list? They won’t be able to get a new link.`)) return; try { await api('POST', { action: 'tester_remove', email: t.email }, '/api/newpage/demo') } catch (e) { alert(e.message) } loadDemo() })
+      row.append(el('span', `${t.email} · ${t.started ? t.label || 'started' : 'not started yet'}`), rm)
+      tl.append(row)
+    }
     const fb = $('demo-feedback'); fb.replaceChildren()
     if (!d.feedback.length) fb.append(el('p', 'None yet.', { class: 'small muted' }))
     for (const f of d.feedback) {
@@ -405,6 +414,9 @@ async function loadDemo() {
     }
   } catch (e) { $('demo-feedback').replaceChildren(el('p', e.message, { class: 'error' })) }
 }
+$('t-add').addEventListener('click', async () => {
+  try { await api('POST', { action: 'tester_add', email: $('t-email').value.trim() }, '/api/newpage/demo'); $('t-email').value = ''; loadDemo() } catch (e) { alert(e.message) }
+})
 $('dc-add').addEventListener('click', async () => {
   try { await api('POST', { action: 'code', code: $('dc-code').value, maxUses: $('dc-max').value || null }, '/api/newpage/demo'); $('dc-code').value = ''; $('dc-max').value = ''; loadDemo() } catch (e) { alert(e.message) }
 })

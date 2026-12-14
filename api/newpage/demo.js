@@ -1,8 +1,10 @@
 import { supabase } from '../../lib/supabase.js'
 import { rateLimit, isBot, cronAuthorised } from '../../lib/security.js'
 import { requireAdmin } from '../../lib/auth.js'
-import { readToken } from '../../lib/newpage-auth.js'
-import { createDemoMember, DEMO, TEST_DEMO, sweepDemos } from '../../lib/newpage-demo.js'
+import { readToken, signTestDemo, signSession } from '../../lib/newpage-auth.js'
+import { createDemoMember, DEMO, TEST_DEMO, sweepDemos, TESTER_PREFIX, isTesterRow, testerDemoEmail } from '../../lib/newpage-demo.js'
+import { sendMail } from '../../lib/newpage-mail.js'
+import { layout, button, brandOfReq, brandOf, brandFrom } from '../../lib/newpage-emails.js'
 import { openVault } from '../../lib/newpage-vault.js'
 
 const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
@@ -14,6 +16,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 //   POST { action: 'feedback', token, screen, rating?, comment, email? }
 //   GET  (admin)                                    feedback and demo numbers
 //   POST { action: 'code', code, label?, maxUses? } (admin) add an invite code; { action: 'code_off', code } to stop one
+// The test demo (/demo/test, 200 messages, 14 days) is only for emails on the tester list:
+//   POST { action: 'tester_add' | 'tester_remove', email }  (admin)
+//   POST { action: 'test_link', email }      emails a tester their link (valid 60 minutes)
+//   POST { action: 'start', test: true, t }  starts their test demo from that link, or reopens it
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method === 'GET') {
@@ -27,12 +33,25 @@ export default async function handler(req, res) {
     ])
     const visitors = live.data || []
     return res.json({
-      feedback: fb.data || [], codes: codes.data || [], caps: DEMO.caps, dailyCap: DEMO.dailyCap,
+      feedback: fb.data || [], codes: (codes.data || []).filter(c => !isTesterRow(c)),
+      testers: (codes.data || []).filter(c => isTesterRow(c) && c.active).map(c => ({ email: c.code.slice(TESTER_PREFIX.length), started: c.uses > 0, label: c.label, added: c.created_at })),
+      testCaps: TEST_DEMO.caps, testDays: TEST_DEMO.hours / 24, caps: DEMO.caps, dailyCap: DEMO.dailyCap,
       stats: { visitors30d: visitors.length, messages30d: visitors.reduce((t, v) => t + (v.demo_messages || 0), 0), docs30d: visitors.reduce((t, v) => t + (v.demo_docs || 0), 0), feedbackTotal: all.count || 0 }
     })
   }
   if (req.method !== 'POST') return res.status(405).end()
   const b = req.body || {}
+
+  if (b.action === 'tester_add' || b.action === 'tester_remove') {
+    if (!requireAdmin(req, res)) return
+    const email = clip(b.email, 200).toLowerCase()
+    if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email.' })
+    if (b.action === 'tester_remove') { await supabase.from('newpage_demo_codes').delete().eq('code', TESTER_PREFIX + email); return res.json({ ok: true }) }
+    // Adding someone again gives them a fresh test demo once their last one has ended.
+    const { error } = await supabase.from('newpage_demo_codes').upsert({ code: TESTER_PREFIX + email, label: 'not started', max_uses: null, uses: 0, active: true }, { onConflict: 'code' })
+    if (error) return res.status(500).json({ error: 'Could not add the tester.' })
+    return res.json({ ok: true })
+  }
 
   if (b.action === 'code' || b.action === 'code_off') {
     if (!requireAdmin(req, res)) return
@@ -48,21 +67,50 @@ export default async function handler(req, res) {
   if (!rateLimit(req, res, { max: 30, windowMs: 60 * 60 * 1000, key: 'np-demo' })) return
   if (isBot(b)) return res.json({ ok: true })
 
-  const { data: activeCodes } = await supabase.from('newpage_demo_codes').select('code, uses, max_uses').eq('active', true)
+  const { data: activeRows } = await supabase.from('newpage_demo_codes').select('code, uses, max_uses').eq('active', true)
+  const activeCodes = (activeRows || []).filter(c => !isTesterRow(c)) // testers don't make the public demo invite-only
   const needsCode = (activeCodes || []).length > 0
 
   // A demo with a dead chat is worse than no demo: say so up front, and don't make a member.
   const available = !!process.env.ANTHROPIC_API_KEY
   // The test demo (/demo/test) skips the public demo's invite codes and lasts longer.
   const test = b.test === true
+  const testerRow = async email => (await supabase.from('newpage_demo_codes').select('code, uses, label, active').eq('code', TESTER_PREFIX + email).eq('active', true).maybeSingle()).data
+
+  if (b.action === 'test_link') {
+    if (!rateLimit(req, res, { max: 6, windowMs: 60 * 60 * 1000, key: 'np-demo-test' })) return
+    const email = clip(b.email, 200).toLowerCase()
+    if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'That email doesn’t look right.' })
+    if (!(await testerRow(email))) return res.status(403).json({ error: 'That email isn’t on the tester list. Ask the person who invited you to add it.', code: 'not_tester' })
+    const B = brandOf(brandOfReq(req))
+    const link = `${B.base()}/demo/test?t=${encodeURIComponent(signTestDemo(email))}`
+    const body = `<p style="font-size:16px;line-height:1.6;margin:0 0 12px">Here’s your link to the ${B.name} test demo: ${TEST_DEMO.caps.messages} messages with Pip, for ${TEST_DEMO.hours / 24} days from when you start.</p>${button(link, 'Open the test demo')}<p style="font-size:14px;line-height:1.6;color:#56607A;margin:0">The link works for 60 minutes. Need it again later, or on another device? Ask for a new one on the test demo page with this email, and you’ll pick up where you left off.</p>`
+    try { await sendMail({ from: brandFrom(B), to: email, subject: `Your ${B.name} test demo`, html: layout({ preheader: 'Your link to the test demo', body, brand: B.id }) }) } catch (err) { console.error('Test demo email failed:', err); return res.status(502).json({ error: 'We couldn’t send the email just now. Please try again in a minute.' }) }
+    return res.json({ ok: true })
+  }
+
   if (b.action === 'info') return res.json({ needsCode: needsCode && !test, available, caps: test ? TEST_DEMO.caps : DEMO.caps, hours: test ? TEST_DEMO.hours : DEMO.hours })
 
   if (b.action === 'start') {
     if (!available) return res.status(503).json({ error: 'The demo is being set up and Pip isn’t switched on yet. Please check back soon.', code: 'unavailable' })
     if (!rateLimit(req, res, { max: 5, windowMs: 60 * 60 * 1000, key: 'np-demo-start' })) return
     let code = null
-    if (test) code = TEST_DEMO.marker
-    else if (needsCode) {
+    if (test) {
+      // Only from the emailed link: a tester's demo is started once, then reopened from any device.
+      const p = readToken(b.t, 'testdemo')
+      if (!p?.email) return res.status(403).json({ error: 'That link has expired. Enter your email below for a new one.', code: 'link' })
+      const row = await testerRow(p.email)
+      if (!row) return res.status(403).json({ error: 'That email isn’t on the tester list any more.', code: 'not_tester' })
+      const demoEmail = testerDemoEmail(p.email)
+      const { data: mine } = await supabase.from('newpage_members').select('id, access_until').eq('email', demoEmail).maybeSingle()
+      if (mine && new Date(mine.access_until).getTime() > Date.now()) return res.json({ session: signSession(mine.id), resumed: true, hours: TEST_DEMO.hours, caps: TEST_DEMO.caps })
+      // Re-added after their last one ended: clear the old one away and start fresh.
+      if (mine && row.uses === 0) await supabase.from('newpage_members').delete().eq('id', mine.id).eq('source', 'demo')
+      else if (mine || row.uses > 0) return res.status(410).json({ error: `Your ${TEST_DEMO.hours / 24}-day test demo has ended. Ask the person who invited you if you’d like another.`, code: 'ended' })
+      code = TEST_DEMO.marker
+      b.testerEmail = p.email
+      b.demoEmail = demoEmail
+    } else if (needsCode) {
       code = clip(b.code, 40).toUpperCase().replace(/[^A-Z0-9-]/g, '')
       const row = (activeCodes || []).find(c => c.code === code)
       if (!row) return res.status(403).json({ error: 'That code isn’t right. The demo needs an invite code at the moment.', code: 'code' })
@@ -71,7 +119,8 @@ export default async function handler(req, res) {
     }
     try {
       // Pip's opening message is encrypted like a real member's, when encryption is on.
-      const made = await createDemoMember({ code, seal: null, hours: test ? TEST_DEMO.hours : DEMO.hours })
+      const made = await createDemoMember({ code, seal: null, hours: test ? TEST_DEMO.hours : DEMO.hours, email: b.demoEmail || null })
+      if (b.testerEmail) await supabase.from('newpage_demo_codes').update({ uses: 1, label: `started ${new Date().toISOString().slice(0, 10)}` }).eq('code', TESTER_PREFIX + b.testerEmail)
       const { data: m } = await supabase.from('newpage_members').select('*').eq('id', made.id).maybeSingle()
       const vault = m ? await openVault(m, { create: true }) : null
       if (vault) {

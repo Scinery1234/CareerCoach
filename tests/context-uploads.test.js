@@ -91,3 +91,12 @@ test('the test demo has 200 messages over 14 days, and only test-demo members ge
   assert.equal(demoCaps({ source: 'demo', demo_code: 'FRIENDS' }).messages, DEMO.caps.messages)
   assert.ok(!isTestDemo({ source: 'tools', demo_code: TEST_DEMO.marker }))
 })
+
+test('testers are kept apart from invite codes, and each email maps to one test demo', async () => {
+  const { isTesterRow, testerDemoEmail, TESTER_PREFIX } = await import('../lib/newpage-demo.js')
+  assert.ok(isTesterRow({ code: TESTER_PREFIX + 'a@b.co' }))
+  assert.ok(!isTesterRow({ code: 'FRIENDS' }))
+  assert.equal(testerDemoEmail('Tess@Example.com'), testerDemoEmail('tess@example.com'))
+  assert.notEqual(testerDemoEmail('a@b.co'), testerDemoEmail('c@d.co'))
+  assert.ok(!testerDemoEmail('tess@example.com').includes('tess'), 'the real email is not on the demo member')
+})

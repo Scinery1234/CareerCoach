@@ -22,9 +22,34 @@ async function init() {
   if (code) $('d-code').value = code
 }
 
+// The test demo: ask for the link by email; the link itself (?t=) starts or reopens the demo.
+const LINK = TEST ? new URL(location.href).searchParams.get('t') : null
+async function startTest() {
+  const err = $('d-error'); err.hidden = true
+  const btn = $('d-start'); btn.disabled = true; btn.textContent = 'Opening your test demo…'
+  try {
+    const d = await api({ action: 'start', test: true, t: LINK })
+    try { localStorage.setItem(KEY, d.session) } catch {}
+    location.replace('/app#coach')
+  } catch (ex) {
+    history.replaceState(null, '', location.pathname)
+    err.textContent = ex.message; err.hidden = false
+    btn.disabled = false; btn.textContent = 'Email me my link'
+  }
+}
+
 $('start-form').addEventListener('submit', async e => {
   e.preventDefault()
   const err = $('d-error'); err.hidden = true
+  if (TEST) {
+    const email = $('d-email').value.trim(), sent = $('d-sent'), btn = $('d-start')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Enter the email you were invited with.'; err.hidden = false; $('d-email').focus(); return }
+    btn.disabled = true; btn.textContent = 'Sending…'; sent.hidden = true
+    try { await api({ action: 'test_link', email, website: $('d-website').value }); sent.textContent = `Check your email: we sent a link to ${email}. It works for 60 minutes.`; sent.hidden = false }
+    catch (ex) { err.textContent = ex.message; err.hidden = false }
+    btn.disabled = false; btn.textContent = 'Email me my link'
+    return
+  }
   const btn = $('d-start'); btn.disabled = true; btn.textContent = 'Setting up your demo…'
   try {
     const d = await api({ action: 'start', test: TEST, code: $('d-code').value.trim(), website: $('d-website').value })
@@ -37,3 +62,4 @@ $('start-form').addEventListener('submit', async e => {
   }
 })
 init()
+if (LINK) startTest()

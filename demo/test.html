@@ -31,18 +31,20 @@
     <section class="screen" id="start-screen">
       <span class="note">for testing</span>
       <h1>The <span class="hl">test demo</span></h1>
-      <p class="lead">Talk to Pip for a few minutes about where you are with work. It asks questions, and you can watch it remember what you say. This one is for testing: 200 messages with Pip, and it lasts 14 days on this browser.</p>
+      <p class="lead">Talk to Pip for a few minutes about where you are with work. It asks questions, and you can watch it remember what you say. This one is for testers: 200 messages with Pip, for 14 days from when you start.</p>
       <div class="demo-grid">
-        <div class="card"><b>No sign-up</b><span>One tap and you’re in. It lasts 14 days on this browser.</span></div>
+        <div class="card"><b>Invited testers only</b><span>Enter your invited email and open the link we send. It lasts 14 days from when you start.</span></div>
         <div class="card"><b>A real conversation</b><span>Pip leads. It asks about your situation, what you want and what is in the way, and takes notes you can see. Up to 200 messages.</span></div>
         <div class="card"><b>Yours to keep or lose</b><span>What you type is stored encrypted and deleted after 14 days, unless you join to keep it. Only the feedback you send us stays.</span></div>
         <div class="card"><b>Not the whole thing</b><span>No booking with a human coach and no emails. Pip is limited to 200 messages.</span></div>
       </div>
       <form id="start-form" class="card" novalidate>
         <div class="field" id="code-field" hidden><label for="d-code">Invite code</label><input id="d-code" type="text" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="From your coach"><p class="small muted">The demo is by invitation at the moment.</p></div>
+        <div class="field" id="email-field"><label for="d-email">Your email</label><input id="d-email" type="email" autocomplete="email" maxlength="200" placeholder="The email you were invited with"><p class="small muted">The test demo is for invited testers. We’ll email you a link to start it. The same email gets you back to it later, on any device.</p></div>
+        <p class="small" id="d-sent" role="status" hidden></p>
         <div class="hp" aria-hidden="true"><label for="d-website">Leave this empty</label><input id="d-website" type="text" tabindex="-1" autocomplete="off"></div>
         <p class="error" id="d-error" role="alert" hidden></p>
-        <button class="btn btn-primary" type="submit" id="d-start">Start the test demo</button>
+        <button class="btn btn-primary" type="submit" id="d-start">Email me my link</button>
         <p class="fine">Pip is an AI. It’s coaching, not therapy. What you type is sent to our AI provider to write Pip’s replies, so please don’t share anything you wouldn’t want processed that way. For people 18 and over. In crisis? Call your local emergency number, or find a helpline at findahelpline.com.</p>
       </form>
       <p class="small muted" id="resume-note" hidden>You already have a demo running on this browser. <a href="/app" id="resume-link">Go back to it</a>, or start a fresh one above.</p>
