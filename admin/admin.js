@@ -127,7 +127,7 @@ async function loadMembers() {
       const who = el('div', null, { class: 'mwho' })
       who.append(el('b', m.name || m.email), el('span', m.name ? m.email : '', { class: 'small muted' }))
       const chips = el('div', null, { class: 'mchips' })
-      for (const t of [m.next_session ? `next session ${fmtSlot(m.next_session)}` : '', m.quadrant || 'no plan yet', `access ${access}`, `session ${m.sessions_used}/${m.sessions_included ?? 1}`, m.status !== 'active' ? m.status.toUpperCase() : '', m.memory_state && m.memory_state !== 'active' ? `memory ${m.memory_state === 'trash' ? 'in the Trash' : 'deleted'}` : '', m.last_login_at ? '' : 'never signed in']) if (t) chips.append(el('span', t, { class: 'mchip' + (t === m.status.toUpperCase() ? ' warn' : '') }))
+      for (const t of [m.pass ? 'premium pass' : m.source === 'tools' ? 'paying member' : '', m.next_session ? `next session ${fmtSlot(m.next_session)}` : '', m.quadrant || 'no plan yet', `access ${access}`, `session ${m.sessions_used}/${m.sessions_included ?? 1}`, m.status !== 'active' ? m.status.toUpperCase() : '', m.memory_state && m.memory_state !== 'active' ? `memory ${m.memory_state === 'trash' ? 'in the Trash' : 'deleted'}` : '', m.last_login_at ? '' : 'never signed in']) if (t) chips.append(el('span', t, { class: 'mchip' + (t === m.status.toUpperCase() ? ' warn' : '') }))
       const open = btn('Open', 'btn btn-primary')
       open.addEventListener('click', () => openMember(m.id))
       row.append(who, chips, open)
@@ -327,6 +327,9 @@ async function renderMember(aside, id, msg = '') {
   aside.replaceChildren(head, prep, where, compass, mem, add, tasks, notes, acct)
 }
 
+// The pass explainer and site choice only matter for a premium pass; "No end date" isn't a pass.
+const passUi = () => { const pass = $('g-source').value === 'pass'; $('g-pass-note').hidden = !pass; $('g-site-field').hidden = !pass; $('g-access').querySelector('[value="none"]').disabled = pass; if (pass && $('g-access').value === 'none') $('g-access').value = '1m' }
+$('g-source').addEventListener('change', passUi); passUi()
 $('grant-form').addEventListener('submit', async e => {
   e.preventDefault()
   $('g-error').hidden = true
@@ -334,8 +337,8 @@ $('grant-form').addEventListener('submit', async e => {
   const email = $('g-email').value.trim()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('g-error').textContent = 'Enter a valid email.'; $('g-error').hidden = false; return }
   try {
-    const r = await api('POST', { email, name: $('g-name').value.trim(), source: $('g-source').value, welcome: $('g-welcome').checked, access: $('g-access').value }, MEMBERS)
-    $('g-status').textContent = `${r.restored ? 'Access restored' : 'Access given'}${r.quadrant ? ` (plan: ${r.quadrant})` : ' (no quiz result yet, so they start with the check-in)'}${r.welcomeSent ? ', welcome email sent.' : r.welcomeSent === false && $('g-welcome').checked ? ', but the welcome email failed to send.' : '.'}`
+    const r = await api('POST', { email, name: $('g-name').value.trim(), source: $('g-source').value, welcome: $('g-welcome').checked, access: $('g-access').value, brand: $('g-site').value }, MEMBERS)
+    $('g-status').textContent = `${r.pass ? 'Premium pass given' : r.restored ? 'Access restored' : 'Access given'}${r.quadrant ? ` (plan: ${r.quadrant})` : ' (no quiz result yet, so they start with the check-in)'}${r.welcomeSent ? ', welcome email sent.' : r.welcomeSent === false && $('g-welcome').checked ? ', but the welcome email failed to send.' : '.'}`
     $('g-email').value = ''; $('g-name').value = ''
     loadMembers()
   } catch (err) { $('g-error').textContent = err.message; $('g-error').hidden = false }

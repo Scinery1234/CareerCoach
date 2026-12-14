@@ -131,7 +131,7 @@ export default async function handler(req, res) {
   }
   if (req.method === 'GET') {
     const { data, error } = await supabase.from('newpage_members')
-      .select('id, email, name, status, source, quadrant, plan_started_at, last_login_at, session_booked, access_until, sessions_included, privacy, memory_state')
+      .select('id, email, name, status, source, quadrant, plan_started_at, last_login_at, session_booked, access_until, sessions_included, privacy, memory_state, stripe_customer_id')
       .neq('source', 'demo').order('created_at', { ascending: false }).limit(200)
     if (error) return res.status(500).json({ error: error.message })
     const { data: used } = await supabase.from('bookings').select('newpage_member_id, status, date, start_time').not('newpage_member_id', 'is', null).neq('status', 'cancelled')
@@ -144,7 +144,7 @@ export default async function handler(req, res) {
     }
     const { data: briefs } = await supabase.from('newpage_docs').select('member_id').eq('kind', 'brief')
     const hasBrief = new Set((briefs || []).map(b => b.member_id))
-    return res.json({ encryption: cryptoReady(), members: data.map(m => ({ ...m, sessions_used: count[m.id] || 0, next_session: next[m.id] || null, has_brief: hasBrief.has(m.id) })) })
+    return res.json({ encryption: cryptoReady(), members: data.map(({ stripe_customer_id, ...m }) => ({ ...m, pass: m.source === 'tools' && !stripe_customer_id, sessions_used: count[m.id] || 0, next_session: next[m.id] || null, has_brief: hasBrief.has(m.id) })) })
   }
   if (req.method !== 'POST') return res.status(405).end()
   const b = req.body || {}
@@ -224,8 +224,11 @@ export default async function handler(req, res) {
   const email = typeof b.email === 'string' ? b.email.trim().toLowerCase().slice(0, 200) : ''
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email.' })
   const name = typeof b.name === 'string' ? b.name.trim().slice(0, 80) : ''
-  const source = SOURCES.includes(b.source) ? b.source : 'manual'
-  const r = await grantMember({ email, name, source, access: b.access || '4w', sessionsIncluded: source === 'tools' ? 0 : 1, plan: source === 'tools' ? 'tools' : 'program', addToExisting: false, welcome: b.welcome !== false })
+  // 'pass': a premium pass, the paid membership (with its usual monthly limits) free until the date.
+  const pass = b.source === 'pass'
+  if (pass && !['1w', '2w', '4w', '1m', '3m', '6m', '12m'].includes(b.access)) return res.status(400).json({ error: 'Choose how long the pass lasts.' })
+  const source = pass ? 'tools' : SOURCES.includes(b.source) ? b.source : 'manual'
+  const r = await grantMember({ email, name, source, pass, access: b.access || '4w', sessionsIncluded: source === 'tools' ? 0 : 1, plan: source === 'tools' ? 'tools' : 'program', addToExisting: false, welcome: b.welcome !== false, brand: pass ? (b.brand === 'aicc' ? 'aicc' : 'dwl') : undefined })
   if (r.error) return res.status(500).json({ error: r.error })
-  res.json({ ok: true, welcomeSent: b.welcome !== false ? r.welcomeSent : false, quadrant: r.quadrant, restored: r.restored })
+  res.json({ ok: true, pass, welcomeSent: b.welcome !== false ? r.welcomeSent : false, quadrant: r.quadrant, restored: r.restored })
 }

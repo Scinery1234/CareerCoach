@@ -559,6 +559,13 @@ function shareBlock(me) {
 
 function membershipCard(me) {
   const until = me.member.accessUntil ? new Date(me.member.accessUntil).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
+  // A premium pass: the paid membership for free, until a date. Nothing to bill or cancel.
+  if (me.member.pass) return h('div', { class: 'card' }, h('span', { class: 'label' }, 'Your membership'),
+    h('p', {}, `Premium pass: the full membership, free${until ? ` until ${until}` : ''}. No card, nothing to pay.`),
+    me.usage && h('p', { class: 'small muted' }, `This month: ${me.usage.used.messages} of ${me.usage.caps.messages} Pip messages.` + creditsText(me.usage)),
+    me.usage && topupButton(me),
+    h('p', { class: 'small muted' }, 'When your pass ends you can join to keep going, and Pip will remember you.'),
+    h('p', { class: 'small' }, `Sessions with a human career coach are $${me.prices.hourCents / 100} an hour, bought and booked under Tools.`))
   const cancelled = !!me.member.cancelAt
   return h('div', { class: 'card' }, h('span', { class: 'label' }, 'Your membership'),
     h('p', {}, 'AI Career Coach, $25 a month.', cancelled ? ` You’ve cancelled. Your access runs to ${until}.` : until ? ` Your next payment is around ${until}.` : ''),
