@@ -83,7 +83,7 @@ const patchApplySettings = storePatchApplySettings
 async function load(member, coach = 'career') {
   const memberId = member.id
   // The key and every table are fetched together: one round trip of waiting, not two.
-  const [vault, progress, tasks, checkins, memory, messages, goals, bookings, apps, applyRaw, docs, alerts, dismissed] = await Promise.all([
+  const [vault, progress, tasks, checkins, memory, messages, goals, bookings, apps, applyRaw, docs, alerts, dismissed, chatRaw] = await Promise.all([
     openVault(member),
     supabase.from('newpage_progress').select('week, step').eq('member_id', memberId),
     supabase.from('newpage_tasks').select('id, title, due, done, source, created_at, block_start, block_mins, goal_id').eq('member_id', memberId).order('created_at', { ascending: true }).limit(200),
@@ -97,8 +97,11 @@ async function load(member, coach = 'career') {
     getTool(member, 'apply'),
     supabase.from('newpage_docs').select('kind, created_at').eq('member_id', memberId).in('kind', ['resume', 'cover']).order('created_at', { ascending: false }).limit(30),
     supabase.from('newpage_alerts').select('id, title, company, location, salary, url, board, posted_at, fit, state, created_at').eq('member_id', memberId).in('state', ['new', 'seen', 'opened']).order('created_at', { ascending: false }).limit(60),
-    supabase.from('newpage_alerts').select('dismiss_reason, created_at').eq('member_id', memberId).eq('state', 'dismissed').gte('created_at', new Date(Date.now() - 14 * 86400000).toISOString()).limit(200)
+    supabase.from('newpage_alerts').select('dismiss_reason, created_at').eq('member_id', memberId).eq('state', 'dismissed').gte('created_at', new Date(Date.now() - 14 * 86400000).toISOString()).limit(200),
+    getTool(member, 'chat').catch(() => null)
   ])
+  // "New chat": earlier messages in this focus are kept but left out of the chat and of what Pip reads.
+  const since = Date.parse(chatRaw?.[coach] || '') || 0
   const alertRows = (alerts.data || []).sort((a, b) => (b.fit?.score || 0) - (a.fit?.score || 0) || String(b.created_at).localeCompare(String(a.created_at)))
   const dismissals = (dismissed.data || []).map(d => ({ reason: d.dismiss_reason, created_at: d.created_at }))
   const applySettings = cleanApplySettings(applyRaw)
@@ -111,7 +114,7 @@ async function load(member, coach = 'career') {
     dismissals,
     tasks: (tasks.data || []).map(t => ({ id: t.id, title: t.title, due: t.due, done: t.done, source: t.source, goalId: t.goal_id || null, start: t.block_start ? String(t.block_start).slice(0, 5) : null, mins: t.block_mins || null })), checkins: checkins.data || [],
     memory: (memory.data || []).reverse().map(m => ({ id: m.id, note: openText(vault, 'mem', m.note) })),
-    messages: (messages.data || []).map(m => ({ ...m, content: openText(vault, 'msg', m.content) })).reverse()
+    messages: (messages.data || []).filter(m => !since || Date.parse(m.created_at) > since).map(m => ({ ...m, content: openText(vault, 'msg', m.content) })).reverse()
   }
 }
 
@@ -899,6 +902,14 @@ export default async function handler(req, res) {
       if (b.confirm !== true) return res.status(400).json({ error: 'Please confirm.' })
       await eraseMemory(member.id, { state: 'active' })
       return res.json(await contextOf({ ...member, data_key: null, _vault: null }, coachOf(b.coach)))
+    }
+
+    // A fresh conversation (say, on a new day). Nothing is deleted, and Pip's notes about them stay.
+    case 'coach_new': {
+      const coach = coachOf(b.coach)
+      const prev = await getTool(member, 'chat').catch(() => null)
+      await setTool(member, 'chat', { ...(prev && typeof prev === 'object' ? prev : {}), [coach]: new Date().toISOString() })
+      return res.json(await me(member, coach))
     }
 
     case 'coach_clear': {

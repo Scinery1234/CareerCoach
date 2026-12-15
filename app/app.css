@@ -618,3 +618,11 @@ body.ob-tour .tabbar .tab.ob-hl { opacity: 1; background: var(--hl); border-radi
 }
 @media (max-width: 359px) { .ob-steps { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .ob-card, .ob-back-drop, .ob-dots span { transition: none; } }
+
+/* "It's a new day": offer a fresh chat (Pip keeps its notes; the old chat is kept). */
+.newday { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; background: var(--hl); border: 1.5px solid var(--ink); border-radius: 14px; padding: 12px 14px; font-size: 15px; line-height: 1.4; }
+.newday > div { flex: 1 1 220px; }
+.newday .btn { min-height: 44px; flex: 0 0 auto; }
+.newday.small { padding: 8px 10px; font-size: 13.5px; }
+.newday.small .btn { min-height: 38px; padding: 6px 12px; font-size: 14px; }
+.chip.new-chat { font-weight: 700; }

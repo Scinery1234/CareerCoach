@@ -475,6 +475,22 @@ async function sendCoach(text) {
   render(); scrollChat()
 }
 
+// "New chat": a clean conversation in this focus. Earlier messages are kept but put aside, and
+// Pip's notes about them stay. Offered up top when the last message was on an earlier day.
+const dayOf = d => { const x = new Date(d); return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}` }
+const lastFromEarlierDay = me => { const m = me.messages[me.messages.length - 1]; return !!m?.created_at && dayOf(m.created_at) !== dayOf(Date.now()) }
+async function newChat() {
+  S.newChatBusy = true; S.confirmClear = false; render()
+  try { await act('coach_new', { coach: S.coach }); S.coachDraft = ''; S.coachError = ''; S.coachTopup = false } catch (err) { S.coachError = err.message }
+  S.newChatBusy = false; render()
+  setTimeout(() => (document.getElementById('coach-box') || document.getElementById('dock-box'))?.focus(), 0)
+}
+function newDayBanner(me, small = false) {
+  if (!me.messages.length || !lastFromEarlierDay(me) || S.coachSending) return null
+  return h('div', { class: 'newday' + (small ? ' small' : '') },
+    h('div', {}, h('b', {}, 'It’s a new day.'), ' ', h('span', { class: 'muted' }, 'Start a fresh chat? Pip still remembers what matters. Your earlier chat is put aside, not deleted.')),
+    h('button', { class: 'btn btn-secondary', type: 'button', disabled: !!S.newChatBusy, onclick: newChat }, S.newChatBusy ? 'Starting…' : 'Start a new chat'))
+}
 function coachScreen() {
   const me = S.me
   const info = me.coaches.find(c => c.id === S.coach) || me.coaches[0]
@@ -487,7 +503,8 @@ function coachScreen() {
       h('div', { class: 'sky-focus' },
         h('button', { class: 'chip focus-btn', type: 'button', 'aria-haspopup': 'dialog', onclick: () => openSky(ctx) }, focusIcon(info.id, 26), h('span', { class: 'muted' }, 'Focus: '), h('b', {}, info.name), ' ▾'),
         h('button', { class: 'link-btn blue', type: 'button', onclick: () => openSky(ctx) }, 'What can Pip help with?'),
-        h('button', { class: 'link-btn blue', type: 'button', onclick: () => replayOnboard('pip', ctx) }, 'How Pip works'))),
+        h('button', { class: 'link-btn blue', type: 'button', onclick: () => replayOnboard('pip', ctx) }, 'How Pip works'),
+        me.messages.length > 0 && h('button', { class: 'chip new-chat', type: 'button', disabled: !!S.newChatBusy || S.coachSending, onclick: newChat }, '+ New chat'))),
     h('p', { class: 'small muted' }, `${info.blurb} Pip is an AI. It’s coaching, not therapy, and it can’t replace a human coach.`),
     me.member.memoryRestored && !S.restoredSeen && h('p', { class: 'soft', role: 'status' }, 'Welcome back. Pip remembers you, and your chats and notes are exactly as you left them.'),
     !me.member.privacy && h('div', { class: 'tool-callout' },
@@ -504,6 +521,7 @@ function coachScreen() {
     S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
     S.coachTopup && topupButton(me),
     resumeNudge(me, 'nudge-file'),
+    newDayBanner(me),
     h('form', { class: 'composer', onsubmit: e => { e.preventDefault(); send(S.coachDraft) } },
       h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type a message…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const was = e.target.style.height; e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; if (e.target.style.height !== was) scrollChat(); const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending },
         onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(S.coachDraft) } } }, S.coachDraft),
@@ -609,6 +627,7 @@ function skyDock() {
       h('b', {}, 'Pip'),
       h('button', { class: 'chip focus-btn small', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `Focus: ${info.name}. Change focus`, onclick: () => openSky(ctx) }, focusIcon(info.id, 20), info.name, ' ▾'),
       h('span', { class: 'sd-acts' },
+        me.messages.length > 0 && h('button', { class: 'link-btn', type: 'button', disabled: !!S.newChatBusy || S.coachSending, onclick: newChat }, 'New chat'),
         h('button', { class: 'link-btn', type: 'button', onclick: () => go('coach') }, 'Full screen'),
         h('button', { class: 'sd-min', type: 'button', 'aria-label': 'Minimise Pip', onclick: () => setDock('min') }, '–'))),
     inCompass && h('p', { class: 'small muted sd-note' }, 'Pip can see your Compass and the step you’re on, and can add to it when you say yes.'),
@@ -622,6 +641,7 @@ function skyDock() {
     S.coachTopup && topupButton(me),
     !me.coachOn && h('p', { class: 'soft small' }, 'Pip isn’t switched on yet.'),
     resumeNudge(me, 'dock-nudge-file'),
+    newDayBanner(me, true),
     h('form', { class: 'composer sd-composer', onsubmit: e => { e.preventDefault(); sendCoach(S.coachDraft) } },
       h('textarea', { id: 'dock-box', rows: '1', maxlength: '2000', placeholder: 'Ask Pip…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const b = document.getElementById('dock-send'); if (b) b.disabled = S.coachSending }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCoach(S.coachDraft) } } }, S.coachDraft),
       h('button', { id: 'dock-send', class: 'btn btn-primary', type: 'submit', disabled: S.coachSending || !me.coachOn }, 'Send')))
