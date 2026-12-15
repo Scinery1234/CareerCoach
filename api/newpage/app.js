@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase.js'
+import { followSite } from '../../lib/newpage-emails.js'
 import { rateLimit } from '../../lib/security.js'
 import { requireMember } from '../../lib/newpage-auth.js'
 import { QUADRANTS, score } from '../../quiz-logic.js'
@@ -170,8 +171,9 @@ export const cleanFocus = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').t
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return res.status(405).end()
-  const member = await requireMember(req, res)
-  if (!member) return
+  const signedIn = await requireMember(req, res)
+  if (!signedIn) return
+  const member = await followSite(supabase, signedIn, req).catch(() => signedIn)
   await refreshContent()
   const b = req.body || {}
 

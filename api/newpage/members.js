@@ -9,8 +9,8 @@ import { eraseMemory } from '../../lib/newpage-memory-store.js'
 import { cleanAbout, cleanUploads } from '../../lib/newpage-context.js'
 import { cleanCompass } from '../../lib/newpage-tools.js'
 import { endedAt, trashOn, purgeOn } from '../../lib/newpage-retention.js'
-import { vikTaskEmail } from '../../lib/newpage-emails.js'
-import { sendMail, fromAddress } from '../../lib/newpage-mail.js'
+import { vikTaskEmail, brandFrom, cleanBrand } from '../../lib/newpage-emails.js'
+import { sendMail } from '../../lib/newpage-mail.js'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const SOURCES = ['tools', 'manual', 'purchase', 'scholarship']
@@ -172,8 +172,8 @@ export default async function handler(req, res) {
     if (error) return res.status(500).json({ error: 'We couldn’t save that task.' })
     let emailed = false, emailError = null
     if (t.notify) {
-      const mail = vikTaskEmail({ name: m.name, title, due, start, mins: start ? mins || 30 : null, note: typeof t.note === 'string' ? t.note.trim().slice(0, 500) : '' })
-      try { await sendMail({ from: fromAddress(), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html }); emailed = true } catch (err) { console.error('Task email failed:', err); emailError = err.message }
+      const mail = vikTaskEmail({ name: m.name, title, due, start, mins: start ? mins || 30 : null, note: typeof t.note === 'string' ? t.note.trim().slice(0, 500) : '', brand: cleanBrand(m.brand) })
+      try { await sendMail({ from: brandFrom(cleanBrand(m.brand)), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html }); emailed = true } catch (err) { console.error('Task email failed:', err); emailError = err.message }
     }
     return res.json({ ok: true, task, emailed, emailError })
   }
