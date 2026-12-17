@@ -84,7 +84,7 @@ export default async function handler(req, res) {
     if (!(await testerRow(email))) return res.status(403).json({ error: 'That email isn’t on the tester list. Ask the person who invited you to add it.', code: 'not_tester' })
     const B = brandOf(brandOfReq(req))
     const link = `${B.base()}/demo/test?t=${encodeURIComponent(signTestDemo(email))}`
-    const body = `<p style="font-size:16px;line-height:1.6;margin:0 0 12px">Here’s your link to the ${B.name} test demo: ${TEST_DEMO.caps.messages} messages with Pip, for ${TEST_DEMO.hours / 24} days from when you start.</p>${button(link, 'Open the test demo')}<p style="font-size:14px;line-height:1.6;color:#56607A;margin:0">The link works for 60 minutes. Need it again later, or on another device? Ask for a new one on the test demo page with this email, and you’ll pick up where you left off.</p>`
+    const body = `<p style="font-size:16px;line-height:1.6;margin:0 0 12px">Here’s your link to the ${B.name} test demo: ${TEST_DEMO.caps.messages} messages with Skaiy, for ${TEST_DEMO.hours / 24} days from when you start.</p>${button(link, 'Open the test demo')}<p style="font-size:14px;line-height:1.6;color:#56607A;margin:0">The link works for 60 minutes. Need it again later, or on another device? Ask for a new one on the test demo page with this email, and you’ll pick up where you left off.</p>`
     try { await sendMail({ from: brandFrom(B), to: email, subject: `Your ${B.name} test demo`, html: layout({ preheader: 'Your link to the test demo', body, brand: B.id }) }) } catch (err) { console.error('Test demo email failed:', err); return res.status(502).json({ error: 'We couldn’t send the email just now. Please try again in a minute.' }) }
     return res.json({ ok: true })
   }
@@ -92,7 +92,7 @@ export default async function handler(req, res) {
   if (b.action === 'info') return res.json({ needsCode: needsCode && !test, available, caps: test ? TEST_DEMO.caps : DEMO.caps, hours: test ? TEST_DEMO.hours : DEMO.hours })
 
   if (b.action === 'start') {
-    if (!available) return res.status(503).json({ error: 'The demo is being set up and Pip isn’t switched on yet. Please check back soon.', code: 'unavailable' })
+    if (!available) return res.status(503).json({ error: 'The demo is being set up and Skaiy isn’t switched on yet. Please check back soon.', code: 'unavailable' })
     if (!rateLimit(req, res, { max: 5, windowMs: 60 * 60 * 1000, key: 'np-demo-start' })) return
     let code = null
     if (test) {
@@ -118,7 +118,7 @@ export default async function handler(req, res) {
       await supabase.from('newpage_demo_codes').update({ uses: row.uses + 1 }).eq('code', code)
     }
     try {
-      // Pip's opening message is encrypted like a real member's, when encryption is on.
+      // Skaiy's opening message is encrypted like a real member's, when encryption is on.
       const made = await createDemoMember({ code, seal: null, hours: test ? TEST_DEMO.hours : DEMO.hours, email: b.demoEmail || null })
       if (b.testerEmail) await supabase.from('newpage_demo_codes').update({ uses: 1, label: `started ${new Date().toISOString().slice(0, 10)}` }).eq('code', TESTER_PREFIX + b.testerEmail)
       const { data: m } = await supabase.from('newpage_members').select('*').eq('id', made.id).maybeSingle()

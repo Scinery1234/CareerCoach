@@ -35,7 +35,7 @@ async function setStatus(ctx, app, status) {
 export function appliedCard(ctx, job, state) {
   if (state.logged) {
     return h('div', { class: 'card ap-card ap-done' }, h('span', { class: 'label' }, 'Logged'),
-      h('p', { class: 'small' }, state.duplicate ? 'You’d already logged this one. ' : state.updated ? 'The saved entry is now marked as applied. ' : 'It’s in your applications now. ', 'Update it when you hear back, and Pip can see it if you want to talk it through.'),
+      h('p', { class: 'small' }, state.duplicate ? 'You’d already logged this one. ' : state.updated ? 'The saved entry is now marked as applied. ' : 'It’s in your applications now. ', 'Update it when you hear back, and Skaiy can see it if you want to talk it through.'),
       h('button', { class: 'link-btn blue', type: 'button', onclick: () => ctx.go('tools', 'apply') }, 'See your applications'))
   }
   if (state.skipped) return null
@@ -51,7 +51,7 @@ export function appliedCard(ctx, job, state) {
   }
   return h('div', { class: 'card ap-card' },
     h('span', { class: 'label' }, 'Did you apply?'),
-    h('p', { class: 'small muted' }, 'Keep track of what went out, so you can see what comes back. Logged applications show up for Pip, so you can talk them through.'),
+    h('p', { class: 'small muted' }, 'Keep track of what went out, so you can see what comes back. Logged applications show up for Skaiy, so you can talk them through.'),
     h('div', { class: 'ap-fields' },
       h('label', { class: 'field' }, h('span', {}, 'Role'), h('input', { value: state.title ?? job.title ?? '', oninput: e => { state.title = e.target.value } })),
       h('label', { class: 'field' }, h('span', {}, 'Organisation'), h('input', { value: state.company ?? job.company ?? '', oninput: e => { state.company = e.target.value } })),
@@ -114,19 +114,19 @@ export function pipelineCard(me, go) {
     h('button', { class: 'link-btn blue', type: 'button', onclick: () => go('tools', 'apply') }, 'See all applications'))
 }
 
-// ── Pip's offer, on Today ──
-// Shown once when they reach the applying stage and Pip has not offered yet. "Not now"
-// is remembered on the server, so it stays away on every device; Pip may raise it again
+// ── Skaiy's offer, on Today ──
+// Shown once when they reach the applying stage and Skaiy has not offered yet. "Not now"
+// is remembered on the server, so it stays away on every device; Skaiy may raise it again
 // later if something changes.
 export function offerCard(ctx) {
   const me = ctx.S.me, a = me.apply
   if (!a || a.decision !== 'offer' || a.offer) return null
   const answer = async ans => { try { const d = await ctx.call('/api/newpage/app', { action: 'apply_offer_set', answer: ans }); absorb(ctx, d) } catch (e) { L.err = e.message } ctx.render() }
   return h('div', { class: 'card ap-offer' },
-    h('span', { class: 'label' }, 'Pip can help with applying'),
+    h('span', { class: 'label' }, 'Skaiy can help with applying'),
     h('p', { class: 'small' }, 'Track what you send, see what comes back, and talk through what gets in the way. Only if you want it.'),
     h('div', { class: 'row' },
-      h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => { await answer('yes'); ctx.askCoach('applying', 'I’d like help with the applying side. ') } }, 'Talk to Pip'),
+      h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => { await answer('yes'); ctx.askCoach('applying', 'I’d like help with the applying side. ') } }, 'Talk to Skaiy'),
       h('button', { class: 'link-btn', type: 'button', onclick: () => answer('later') }, 'Not now')))
 }
 
@@ -177,14 +177,14 @@ function skyCard(ctx) {
   const a = ctx.S.me.apply, s = ctx.S.me.applySettings || {}
   const set = async body => { try { const d = await ctx.call('/api/newpage/app', body); absorb(ctx, d); L.note = 'Saved.' } catch (e) { L.err = e.message } ctx.render() }
   const o = a?.offer
-  const said = o ? (o.answer === 'yes' ? `You said yes on ${fmt(o.at)}.` : o.answer === 'no' ? `You said no on ${fmt(o.at)}${(o.count || 1) >= 2 ? ', twice, so Pip has stopped offering' : ''}.` : `You said not now on ${fmt(o.at)}.`) : 'Pip hasn’t offered yet.'
-  return h('div', { class: 'card' }, h('span', { class: 'label' }, 'Pip and your applications'),
-    h('p', { class: 'small muted' }, 'Pip can see this list and may offer to help with the applying side: what gets in the way, keeping going after a rejection, a rhythm if you want one. ', said),
+  const said = o ? (o.answer === 'yes' ? `You said yes on ${fmt(o.at)}.` : o.answer === 'no' ? `You said no on ${fmt(o.at)}${(o.count || 1) >= 2 ? ', twice, so Skaiy has stopped offering' : ''}.` : `You said not now on ${fmt(o.at)}.`) : 'Skaiy hasn’t offered yet.'
+  return h('div', { class: 'card' }, h('span', { class: 'label' }, 'Skaiy and your applications'),
+    h('p', { class: 'small muted' }, 'Skaiy can see this list and may offer to help with the applying side: what gets in the way, keeping going after a rejection, a rhythm if you want one. ', said),
     h('div', { class: 'row' },
-      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => ctx.askCoach('applying', 'I’d like to talk about my applications. ') }, 'Talk to Pip about applying'),
-      o && o.answer !== 'yes' && h('button', { class: 'link-btn blue', type: 'button', onclick: () => set({ action: 'apply_offer_set', answer: 'reset' }) }, 'Let Pip offer again'),
+      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => ctx.askCoach('applying', 'I’d like to talk about my applications. ') }, 'Talk to Skaiy about applying'),
+      o && o.answer !== 'yes' && h('button', { class: 'link-btn blue', type: 'button', onclick: () => set({ action: 'apply_offer_set', answer: 'reset' }) }, 'Let Skaiy offer again'),
       (!o || o.answer !== 'no') && h('button', { class: 'link-btn', type: 'button', onclick: () => set({ action: 'apply_offer_set', answer: 'no' }) }, 'Don’t offer')),
-    h('label', { class: 'row ap-switch' }, h('input', { type: 'checkbox', ...(s.emails ? { checked: '' } : {}), onchange: e => set({ action: 'apply_settings_set', emails: e.target.checked }) }), h('span', { class: 'small' }, 'A short note from Pip on Sunday evenings about the week’s applications. Off unless you turn it on.')))
+    h('label', { class: 'row ap-switch' }, h('input', { type: 'checkbox', ...(s.emails ? { checked: '' } : {}), onchange: e => set({ action: 'apply_settings_set', emails: e.target.checked }) }), h('span', { class: 'small' }, 'A short note from Skaiy on Sunday evenings about the week’s applications. Off unless you turn it on.')))
 }
 
 function searchCard(ctx) {
@@ -256,7 +256,7 @@ function answersCard(ctx) {
   const save = async () => { try { const d = await ctx.call('/api/newpage/app', { action: 'apply_answers_set', answers: A, capture: L.capture ?? s.capture }); absorb(ctx, d); L.note = 'Saved.' } catch (e) { L.err = e.message } ctx.render() }
   return h('form', { class: 'card doc-form', onsubmit: e => { e.preventDefault(); save() } },
     h('span', { class: 'label' }, 'Standard answers'),
-    h('p', { class: 'small muted' }, 'The questions nearly every application asks. Write them once; the helper puts them in for you, and Pip’s drafted answers never contradict them. Leave blank anything you’d rather answer each time.'),
+    h('p', { class: 'small muted' }, 'The questions nearly every application asks. Write them once; the helper puts them in for you, and Skaiy’s drafted answers never contradict them. Leave blank anything you’d rather answer each time.'),
     h('div', { class: 'ap-fields' }, STANDARD.map(([id, label, hint]) => h('label', { class: 'field' }, h('span', {}, label), h('input', { value: A[id] || '', placeholder: hint, oninput: e => { A[id] = e.target.value } })))),
     h('div', {}, h('span', { class: 'small' }, h('b', {}, 'Your own questions and answers'), ' (for the ones you keep seeing, like “Why do you want to work with us?”)'),
       A.custom.map((c, i) => h('div', { class: 'ap-fields' }, h('label', { class: 'field' }, h('span', {}, 'Question'), h('input', { value: c.q, oninput: e => { c.q = e.target.value } })), h('label', { class: 'field' }, h('span', {}, 'Answer'), h('textarea', { rows: 2, value: c.a, oninput: e => { c.a = e.target.value } })), h('button', { class: 'link-btn danger small', type: 'button', onclick: () => { A.custom.splice(i, 1); ctx.render() } }, 'Remove'))),

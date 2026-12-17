@@ -192,19 +192,19 @@ function resultScreen() {
   )
 }
 
-// What Pip is, before anyone is asked to pay for it.
+// What Skaiy is, before anyone is asked to pay for it.
 function pipCard(where) {
   if (SIGNED_IN) return h('div', { class: 'pip-card' },
     h('span', { class: 'label' }, 'You’re a member'),
     h('span', { class: 'offer-title' }, 'Your plan is in your app'),
-    h('p', { class: 'small muted' }, 'Your Program, Pip and the Compass pick up from this result.'),
+    h('p', { class: 'small muted' }, 'Your Program, Skaiy and the Compass pick up from this result.'),
     h('a', { class: 'btn btn-quiet', href: '/app#plan', onclick: () => track('app_click', { where }) }, 'Open your app'))
   return h('div', { class: 'pip-card' },
-    h('span', { class: 'label' }, where === 'done' ? 'About Pip' : 'Want a coach in your corner?'),
-    h('span', { class: 'offer-title' }, 'Pip, your AI career coach'),
+    h('span', { class: 'label' }, where === 'done' ? 'About Skaiy' : 'Want a coach in your corner?'),
+    h('span', { class: 'offer-title' }, 'Skaiy, your AI career coach'),
     h('ul', {},
       h('li', {}, 'The Compass: from “no idea” to a direction and three first steps'),
-      h('li', {}, 'Talk through a decision until it feels like yours. Pip never chooses for you'),
+      h('li', {}, 'Talk through a decision until it feels like yours. Skaiy never chooses for you'),
       h('li', {}, 'Remembers your goals and what’s in the way, so you never start from scratch'),
       h('li', {}, 'A planner and notes for the small next steps')),
     h('p', { class: 'small muted' }, '7 days free, then $25/month. Cancel anytime.'),
@@ -219,7 +219,7 @@ function trialCard(Q) {
     h('span', { class: 'label' }, 'Free for 7 days'),
     h('span', { class: 'offer-title' }, `Do your ${Q.name} plan with Do With Life`),
     h('ul', {},
-      h('li', {}, 'Pip, your AI coach, helps with every step of the plan, any time of day'),
+      h('li', {}, 'Skaiy, your AI coach, helps with every step of the plan, any time of day'),
       h('li', {}, 'The Compass: your values, who you are and your North Star, saved as you go'),
       h('li', {}, 'Your planner and reminders, so the steps don’t rely on willpower')),
     h('a', { class: 'btn btn-main', href: JOIN_URL, onclick: () => track('buy_click', { where: 'sent' }) }, 'Try Do With Life free'),

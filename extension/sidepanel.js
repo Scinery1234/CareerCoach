@@ -99,7 +99,7 @@ function statusCard() {
   if (step === 'done' && !S.logged && !S.busy && S.page?.job?.title && S.logTried !== S.fitFor) { S.logTried = S.fitFor; logIt() }
   return h('div', { class: 'card status' },
     msg && h('p', { class: 'small' }, msg),
-    S.logged && h('p', { class: 'small ok' }, S.logged.duplicate ? 'Already in your applications.' : `Logged: ${S.logged.application.title}. Pip can see it if you want to talk it through.`),
+    S.logged && h('p', { class: 'small ok' }, S.logged.duplicate ? 'Already in your applications.' : `Logged: ${S.logged.application.title}. Skaiy can see it if you want to talk it through.`),
     !S.logged && S.page?.job?.title && !S.busy && h('button', { class: 'link small', onclick: logIt }, step === 'done' ? 'Log it again' : 'I applied another way, log it'),
     S.note && h('p', { class: 'small ok' }, S.note),
     S.err && h('p', { class: 'small err' }, S.err))

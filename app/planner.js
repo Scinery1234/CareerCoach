@@ -1,7 +1,7 @@
 // The planner: tasks with dates and time blocks, goals, and calendar export.
 import { h, todayStr, addDays, fmtDay, addMinutes, download, ics, gcalUrl } from './ui.js'
 
-const SOURCE = { coach: 'From Pip', compass: 'Compass', vik: 'From your coach' }
+const SOURCE = { coach: 'From Skaiy', compass: 'Compass', vik: 'From your coach' }
 const L = { newTask: '', due: '', start: '', mins: '30', goal: '', newGoal: '', goalDate: '', editing: null, showDone: false, err: '' }
 
 export function plannerScreen(ctx) {
@@ -88,7 +88,7 @@ export function plannerScreen(ctx) {
 
   return h('section', { class: 'screen' },
     h('div', {}, h('button', { class: 'link-btn back', type: 'button', onclick: () => ctx.go('tools') }, '← Tools'), h('h2', {}, 'Planner'),
-      h('p', { class: 'muted' }, 'Tasks, time blocks and goals. Pip can add to this list too.')),
+      h('p', { class: 'muted' }, 'Tasks, time blocks and goals. Skaiy can add to this list too.')),
     L.err && h('p', { class: 'error', role: 'alert' }, L.err),
     h('div', { class: 'plan-cols' }, h('div', { class: 'col-a' }, addForm,
     groups.map(([title, list]) => list.length > 0 && h('div', { class: 'card' }, h('span', { class: 'label' }, title), h('div', { class: 'tasks' }, list.map(row)))),

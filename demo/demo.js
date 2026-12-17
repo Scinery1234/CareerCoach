@@ -1,4 +1,4 @@
-// The demo's front door. One tap makes a 24-hour member and opens the app on Pip.
+// The demo's front door. One tap makes a 24-hour member and opens the app on Skaiy.
 const $ = id => document.getElementById(id)
 const KEY = 'np_app_session'
 let needsCode = false
@@ -16,7 +16,7 @@ async function init() {
   try { if (localStorage.getItem(KEY)) $('resume-note').hidden = false } catch {}
   try {
     const info = await api({ action: 'info', test: TEST }); needsCode = !!info.needsCode; $('code-field').hidden = !needsCode
-    if (info.available === false) { const err = $('d-error'); err.textContent = 'The demo is being set up and Pip isn’t switched on yet. Please check back soon.'; err.hidden = false; $('d-start').disabled = true }
+    if (info.available === false) { const err = $('d-error'); err.textContent = 'The demo is being set up and Skaiy isn’t switched on yet. Please check back soon.'; err.hidden = false; $('d-start').disabled = true }
   } catch {}
   const code = new URL(location.href).searchParams.get('code')
   if (code) $('d-code').value = code

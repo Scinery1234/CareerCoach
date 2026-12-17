@@ -54,10 +54,10 @@ export default async function handler(req, res) {
       const sid = `health_${Date.now()}`
       const pay = await supabase.from('newpage_payments').insert({ stripe_session_id: sid, kind: 'credits', amount_cents: 0 })
       await supabase.from('newpage_payments').delete().eq('stripe_session_id', sid)
-      if (pay.error) return { ok: false, detail: `Pip message top-ups can't be recorded yet: ${pay.error.message}. Run the "Pip message top-ups" SQL block in Supabase${where()}.` }
+      if (pay.error) return { ok: false, detail: `Skaiy message top-ups can't be recorded yet: ${pay.error.message}. Run the "Skaiy message top-ups" SQL block in Supabase${where()}.` }
       return { detail: `All AI Career Coach tables and columns are there, a demo member can be created, and top-ups can be recorded${where()}.` }
     }),
-    check('AI (Pip, writers, Compass)', async () => {
+    check('AI (Skaiy, writers, Compass)', async () => {
       if (!process.env.ANTHROPIC_API_KEY) return { ok: false, detail: 'ANTHROPIC_API_KEY is not set in Vercel.' }
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: COACH_MODEL(), max_tokens: 16, messages: [{ role: 'user', content: 'Say OK.' }] }) })
       if (!r.ok) { const j = await r.json().catch(() => ({})); return { ok: false, detail: `The AI service refused the test (HTTP ${r.status}): ${j?.error?.message || 'no reason given'}. Model: ${COACH_MODEL()}.` } }
@@ -80,7 +80,7 @@ export default async function handler(req, res) {
       const miss = ['RESEND_API_KEY', 'FROM_EMAIL', 'ADMIN_EMAIL'].filter(k => !process.env[k])
       return miss.length ? { ok: false, detail: `Not set in Vercel: ${miss.join(', ')}.` } : { detail: `Settings are present, sending from ${process.env.FROM_EMAIL}, and Do With Life from ${process.env.DWL_FROM_EMAIL || `${process.env.FROM_EMAIL} (set DWL_FROM_EMAIL to send from a dowithlife.com address)`}. (A test email isn’t sent here. Use “Send a test to me” below.)` }
     }),
-    check('Private storage (encryption key)', async () => (cryptoReady() ? { detail: 'NEWPAGE_MEMORY_KEY is set.' } : { ok: false, detail: 'NEWPAGE_MEMORY_KEY is not set (or isn’t 32 bytes in base64). Pip can’t keep notes until it is.' })),
+    check('Private storage (encryption key)', async () => (cryptoReady() ? { detail: 'NEWPAGE_MEMORY_KEY is set.' } : { ok: false, detail: 'NEWPAGE_MEMORY_KEY is not set (or isn’t 32 bytes in base64). Skaiy can’t keep notes until it is.' })),
     check('Payments (Stripe)', async () => {
       const miss = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'].filter(k => !process.env[k])
       return miss.length ? { ok: false, detail: `Not set in Vercel: ${miss.join(', ')}.` } : { detail: 'Keys are present.' }

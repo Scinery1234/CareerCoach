@@ -6,7 +6,7 @@ import { listItems, applyRows, resetContentForTests } from '../lib/newpage-conte
 
 const member = { name: 'Jo', quadrant: 'launch', plan_started_at: new Date().toISOString() }
 
-test('Purposefields principles are in Pip’s instructions on every message', () => {
+test('Purposefields principles are in Skaiy’s instructions on every message', () => {
   for (const coach of ['career', 'recovery', 'interview']) {
     const sys = coachSystem({ member, tasks: [], memory: [], coach })
     assert.ok(sys.includes(PRINCIPLES.summary), coach)
@@ -33,7 +33,7 @@ test('the objective check carries the week, the member’s own aims and the rece
   assert.ok(/has not chosen a plan yet/.test(none))
 })
 
-test('a check result is cleaned and becomes a private steer in Pip’s instructions', () => {
+test('a check result is cleaned and becomes a private steer in Skaiy’s instructions', () => {
   const c = cleanCheck({ on_track: false, summary: 'Drifted into relocation advice.', steer: ['They said family comes first; stop suggesting relocation.', '', 'x'.repeat(500), 'Bring it back to the two roles they named.', 'four'] })
   assert.equal(c.on_track, false); assert.equal(c.steer.length, 3); assert.equal(c.steer[1].length, 200)
   assert.deepEqual(cleanCheck(null), { on_track: true, summary: '', steer: [] })
@@ -43,12 +43,12 @@ test('a check result is cleaned and becomes a private steer in Pip’s instructi
   assert.ok(!coachSystem({ member, tasks: [], memory: [], coach: 'career' }).includes('self-check'))
 })
 
-test('the principles can be edited from the content editor and Pip uses the new words', () => {
+test('the principles can be edited from the content editor and Skaiy uses the new words', () => {
   resetContentForTests()
   const items = listItems()
   assert.ok(items.some(i => i.key === 'sky/principles') && items.filter(i => i.key.startsWith('sky/value/')).length === 7)
-  applyRows([{ key: 'sky/principles', value: { summary: 'EDITED SUMMARY for Pip.' } }, { key: 'sky/value/0', value: { name: 'Edited first principle' } }])
-  assert.ok(coachSystem({ member, tasks: [], memory: [], coach: 'career' }).includes('EDITED SUMMARY for Pip.'))
+  applyRows([{ key: 'sky/principles', value: { summary: 'EDITED SUMMARY for Skaiy.' } }, { key: 'sky/value/0', value: { name: 'Edited first principle' } }])
+  assert.ok(coachSystem({ member, tasks: [], memory: [], coach: 'career' }).includes('EDITED SUMMARY for Skaiy.'))
   assert.ok(checkPrompt({ kind: 'principles', recent: [], week: null, memberAims: '', focus: 'Career' }).includes('Edited first principle'))
   resetContentForTests()
   assert.ok(!coachSystem({ member, tasks: [], memory: [], coach: 'career' }).includes('EDITED SUMMARY'))

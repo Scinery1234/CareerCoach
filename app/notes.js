@@ -1,5 +1,5 @@
 // Notes: a private place to type and work things out. Templates from the
-// program open here too. Notes are saved as you type. Pip and your coach cannot read
+// program open here too. Notes are saved as you type. Skaiy and your coach cannot read
 // them.
 import { h } from './ui.js'
 
@@ -49,7 +49,7 @@ export async function noteFrom(ctx, title, body) {
 export function notesScreen(ctx) {
   load(ctx)
   const head = h('div', {}, h('button', { class: 'link-btn back', type: 'button', onclick: async () => { await flushNotes(ctx); ctx.go('tools') } }, '← Tools'), h('h2', {}, 'Notes'),
-    h('p', { class: 'muted' }, 'A private place to type and work things out. It saves as you go. Pip and your coach can’t read your notes.'))
+    h('p', { class: 'muted' }, 'A private place to type and work things out. It saves as you go. Skaiy and your coach can’t read your notes.'))
   if (N.notes === null) return h('section', { class: 'screen' }, head, h('p', { class: 'loading' }, 'Loading…'))
 
   const add = async () => {

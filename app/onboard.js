@@ -1,6 +1,6 @@
 // Onboarding: three short step-by-step overlays, each shown once (then from a "how it works" link).
-//   tour     the first time someone opens the app: Today, Pip, Tools, Me, then where to start
-//   pip      the first time they open the Coach tab: what Pip is, focuses, memory, good to know
+//   tour     the first time someone opens the app: Today, Skaiy, Tools, Me, then where to start
+//   pip      the first time they open the Coach tab: what Skaiy is, focuses, memory, good to know
 //   compass  the first time they open the Compass: the ten steps, how it works, what you end with
 // A centred card on a wide screen, a sheet from the bottom on a phone. Skip, Esc or the backdrop
 // close it; arrow keys move between steps. In the tour, the tab being described is lit up.
@@ -49,13 +49,13 @@ function tourSteps(ctx) {
   return [
     { art: 'hello', title: `Welcome to ${brandName()}${name ? ', ' + name : ''}`, body: [p('Here’s a quick look around. It takes about 30 seconds, and you can skip it any time.'), p('You can come back to this tour from the Me tab.')] },
     { art: 'today', tab: 'today', title: 'Today', body: [p('Start here. What’s due, where your check-in puts you, and one next step, so you always know what to do.')] },
-    hasProgram && { art: 'program', tab: 'plan', title: 'Your Program', body: [p('Four weeks, a short task most days, with readings and templates. Tick things off and Pip knows how you’re going.')] },
-    { art: 'coach', tab: 'coach', title: 'Pip, your AI coach', body: [p('Talk anything through. Pip asks good questions, helps you decide on a next step, and remembers what you say.'), p('On other screens, the Ask Pip button opens it beside you.')] },
+    hasProgram && { art: 'program', tab: 'plan', title: 'Your Program', body: [p('Four weeks, a short task most days, with readings and templates. Tick things off and Skaiy knows how you’re going.')] },
+    { art: 'coach', tab: 'coach', title: 'Skaiy, your AI coach', body: [p('Talk anything through. Skaiy asks good questions, helps you decide on a next step, and remembers what you say.'), p('On other screens, the Ask Skaiy button opens it beside you.')] },
     { art: 'tools', tab: 'tools', title: 'Your tools', body: [p('The Compass for your direction, your planner and notes, your reports, and a human coach when you want a person.')] },
     { art: 'me', tab: 'me', title: 'Me', body: [p('Your check-in, your membership and your settings. Retake the check-in any time to see how far you’ve moved.')] },
     { art: 'start', title: 'Where would you like to start?', body: [p('Pick one. Everything else will be here when you want it.')],
       actions: [
-        { label: 'Talk to Pip', primary: true, run: () => ctx.go('coach') },
+        { label: 'Talk to Skaiy', primary: true, run: () => ctx.go('coach') },
         { label: 'Start the Compass', run: () => ctx.go('tools', 'compass') },
         !me.plan && { label: 'Do the 2-minute check-in', run: () => ctx.go('me') },
         { label: 'I’ll look around myself', link: true }
@@ -67,13 +67,13 @@ function pipSteps(ctx) {
   const me = ctx.S.me
   const coaches = me.coaches || []
   return [
-    { art: 'coach', title: 'Meet Pip', body: [p('Pip is your AI career coach. Talk to it the way you’d talk to a good coach: what’s going on, what you want, and what’s in the way.'), p('It asks questions, helps you think it through, and helps you land on a next step. It never decides for you.')] },
-    { art: 'focus', title: 'Choose a focus', body: [p(`Pip has ${coaches.length} focus areas. Each is a different kind of conversation, with the same Pip and the same memory.`),
+    { art: 'coach', title: 'Meet Skaiy', body: [p('Skaiy is your AI career coach. Talk to it the way you’d talk to a good coach: what’s going on, what you want, and what’s in the way.'), p('It asks questions, helps you think it through, and helps you land on a next step. It never decides for you.')] },
+    { art: 'focus', title: 'Choose a focus', body: [p(`Skaiy has ${coaches.length} focus areas. Each is a different kind of conversation, with the same Skaiy and the same memory.`),
       h('div', { class: 'ob-chips' }, coaches.map(c => h('span', { class: 'ob-chip' + (c.id === ctx.S.coach ? ' on' : '') }, c.name))),
       p('Change it any time with the Focus button at the top of the chat.')] },
-    { art: 'memory', title: 'Pip remembers you', body: [p('Pip keeps notes as you chat, so you never have to repeat yourself.'),
-      ul(['See, edit or delete anything it knows, in Tools, Your context.', me.hasResume === false ? 'Add your resume there and Pip is up to speed in seconds.' : null, 'You choose what a human coach can see.'])] },
-    { art: 'shield', title: 'Good to know', body: [ul(['Pip is an AI. It isn’t a person, and it doesn’t replace a human coach. You can book a session with one under Tools.', 'It’s coaching, not therapy. If things get heavy, a helpline near you is at findahelpline.com, any time.'])],
+    { art: 'memory', title: 'Skaiy remembers you', body: [p('Skaiy keeps notes as you chat, so you never have to repeat yourself.'),
+      ul(['See, edit or delete anything it knows, in Tools, Your context.', me.hasResume === false ? 'Add your resume there and Skaiy is up to speed in seconds.' : null, 'You choose what a human coach can see.'])] },
+    { art: 'shield', title: 'Good to know', body: [ul(['Skaiy is an AI. It isn’t a person, and it doesn’t replace a human coach. You can book a session with one under Tools.', 'It’s coaching, not therapy. If things get heavy, a helpline near you is at findahelpline.com, any time.'])],
       actions: [
         { label: 'Start chatting', primary: true, run: () => setTimeout(() => document.getElementById('coach-box')?.focus(), 50) },
         { label: 'Choose a focus', run: () => setTimeout(() => openSky(ctx), 120) },
@@ -87,7 +87,7 @@ function compassSteps(ctx, C) {
   return [
     { art: 'compass', title: 'The Compass', body: [p('For when you’re not sure where you’re heading. Ten short steps take you from what matters to you to three first steps you can actually take.'), p('Go at your own pace: one step a day, or a few at once.')] },
     { art: 'steps', title: 'The ten steps', body: [h('ol', { class: 'ob-steps' }, COMPASS_STEPS.map((n, i) => h('li', { class: at === i ? 'on' : (at === 'done' || (typeof at === 'number' && i < at)) ? 'done' : null }, h('span', {}, String(i + 1)), n)))] },
-    { art: 'how', title: 'How it works', body: [ul(['Everything saves as you go, so you can stop and pick up any time.', 'There are no wrong answers. Skip anything that doesn’t fit you.', 'Ask Pip sits beside every step. It can see what you’ve written and suggest ideas when you’re stuck.'])] },
+    { art: 'how', title: 'How it works', body: [ul(['Everything saves as you go, so you can stop and pick up any time.', 'There are no wrong answers. Skip anything that doesn’t fit you.', 'Ask Skaiy sits beside every step. It can see what you’ve written and suggest ideas when you’re stuck.'])] },
     { art: 'finish', title: 'What you end with', body: [ul(['Your values, in order', 'A North Star: your direction in one sentence', 'Your best ideas, weighed up and chosen', 'A plan, with first steps in your calendar']), p('It also feeds your Career Direction Report.')],
       actions: [{ label: at === 'done' ? 'See my Compass' : typeof at === 'number' ? `Pick up at step ${at + 1}` : 'Start step 1', primary: true }] }
   ]
@@ -182,7 +182,7 @@ export function maybeOnboard(ctx) {
   if (cur || pending || S.screen !== 'app' || !S.me || document.querySelector('.drawer-wrap')) return
   const me = S.me
   const demo = !!me.member.demo
-  // Someone who has used the app before (on this device or another) doesn't need the tour or Pip's intro.
+  // Someone who has used the app before (on this device or another) doesn't need the tour or Skaiy's intro.
   const veteran = skySeen() || (me.messages || []).length > 0
   let kind = null
   if (!demo && !onboardSeen('tour')) { if (veteran) mark('tour'); else kind = 'tour' }

@@ -1,4 +1,4 @@
-"""Fair-use limits for the $25-a-month Pip and tools membership, from Python.
+"""Fair-use limits for the $25-a-month Skaiy and tools membership, from Python.
 
 Mirrors lib/newpage-usage.js: tools members get 3 resumes a month (Sydney time).
 Talks to Supabase over REST with the service key, the same way the Node code does.

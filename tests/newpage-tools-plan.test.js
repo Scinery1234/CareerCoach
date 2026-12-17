@@ -28,7 +28,7 @@ test('fair-use limits: 300 messages, 3 resumes, 150 tailored, 100 cover letters 
   assert.ok(isTools({ source: 'tools' }) && !isTools({ source: 'purchase' }) && !isTools(null))
 })
 
-test('Pip knows a member has no program weeks, and can point to a paid session with a human coach', () => {
+test('Skaiy knows a member has no program weeks, and can point to a paid session with a human coach', () => {
   const sys = coachSystem({ member: { name: 'Ana', source: 'tools', quadrant: 'launch', plan_started_at: new Date().toISOString() }, tasks: [], memory: [], coach: 'career' })
   assert.ok(/AI Career Coach member/.test(sys) && /no program weeks/.test(sys) && /paid 60-minute session with a human career coach/.test(sys))
   assert.ok(!/Vik\b/.test(sys) && /never pretend to be the human coach/.test(sys) && /never as a sales line|Never push it/.test(sys))

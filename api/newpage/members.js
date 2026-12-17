@@ -19,7 +19,7 @@ const ID_RE = /^[0-9a-f-]{36}$/i
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 
-// What your coach may see of a member's chats and what Pip has learned, decided by the
+// What your coach may see of a member's chats and what Skaiy has learned, decided by the
 // member's own privacy choice. Reading it is logged where the member can see it.
 async function memberPrivacyView(row) {
   const level = row.privacy || null
@@ -53,7 +53,7 @@ async function memberPrivacyView(row) {
       uploads: cleanUploads(openJson(v, 'tool:uploads', uploads.data?.data)).map(f => ({ name: f.name, text: f.text, at: f.at }))
     }
   }
-  const what = out.chats ? 'chats and what Pip has learned' : out.shares.length ? 'what you shared' : null
+  const what = out.chats ? 'chats and what Skaiy has learned' : out.shares.length ? 'what you shared' : null
   if (what) {
     // One line in the member's log per ten minutes, however often the panel is refreshed.
     const { data: last } = await supabase.from('newpage_access_log').select('what, created_at').eq('member_id', row.id).order('created_at', { ascending: false }).limit(1)
@@ -120,7 +120,7 @@ export default async function handler(req, res) {
       supabase.from('newpage_goals').select('title, target, done').eq('member_id', id).order('created_at', { ascending: true }).limit(20),
       supabase.from('newpage_member_emails').select('kind, sent_at').eq('member_id', id).order('sent_at', { ascending: true }).limit(40),
       supabase.from('bookings').select('id, date, start_time, status, notes, meet_link').eq('newpage_member_id', id).neq('status', 'cancelled').order('date', { ascending: false }).limit(20),
-      // The Compass is program work, not Pip's memory: the session page tells members their coach sees it.
+      // The Compass is program work, not Skaiy's memory: the session page tells members their coach sees it.
       supabase.from('newpage_tools').select('data, updated_at').eq('member_id', id).eq('tool', 'compass').maybeSingle(),
       supabase.from('newpage_docs').select('created_at').eq('member_id', id).eq('kind', 'brief').order('created_at', { ascending: false }).limit(1)
     ])

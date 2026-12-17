@@ -124,12 +124,12 @@ const stepDone = (week, i) => S.me.progress.includes(`${week}-${i}`)
 function toolCallout(w) {
   if (w.tool !== 'compass') return null
   return h('div', { class: 'tool-callout' },
-    h('div', {}, h('b', {}, 'This week’s tool: the Compass'), h('p', { class: 'small' }, 'Ten short steps from what matters to you to three first steps. It saves as you go, and Pip will know what you find.')),
+    h('div', {}, h('b', {}, 'This week’s tool: the Compass'), h('p', { class: 'small' }, 'Ten short steps from what matters to you to three first steps. It saves as you go, and Skaiy will know what you find.')),
     h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('tools', 'compass') }, 'Open the Compass'))
 }
 
 const TOOL_LABELS = { compass: 'Open the Compass', planner: 'Open the planner', resume: 'Open the resume writer', cover: 'Open the cover letter writer', linkedin: 'Open the LinkedIn writer', outreach: 'Open the message writer', report: 'Create my report', brief: 'Fill in my brief', progress: 'Create my report', session: 'Book or see my session' }
-const COACH_NAMES = c => { const n = (S.me.coaches.find(x => x.id === c) || {}).name; return n ? `Pip (${n})` : 'Pip' }
+const COACH_NAMES = c => { const n = (S.me.coaches.find(x => x.id === c) || {}).name; return n ? `Skaiy (${n})` : 'Skaiy' }
 
 // One task in the program: a tick-box, how long it takes, and a button that takes them to the right tool or coach.
 function taskRow(week, i, task) {
@@ -180,7 +180,7 @@ function lessonScreen() {
     h('button', { class: 'link-btn back', type: 'button', onclick: () => go('plan') }, '← Program'),
     h('span', { class: 'note' }, wk ? `week ${wk} · ${found.minutes} min` : `library · ${found.minutes} min`), h('h2', {}, found.title),
     h('div', { class: 'prose' }, body(found.body)),
-    h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => askCoach(`I just read “${found.title}”. `) }, 'Talk it through with Pip'),
+    h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => askCoach(`I just read “${found.title}”. `) }, 'Talk it through with Skaiy'),
     h('button', { class: 'link-btn', type: 'button', onclick: () => go('today') }, 'Back to today'))
 }
 
@@ -208,7 +208,7 @@ function taskList(tasks, limit) {
       h('label', {},
         h('input', { type: 'checkbox', checked: t.done, onchange: async e => { try { await act('task_toggle', { id: t.id, done: e.target.checked }) } catch (err) { S.error = err.message } render() } }),
         h('span', { class: 't' }, t.title)),
-      (t.source === 'coach' || t.source === 'vik') && h('span', { class: 'src' + (t.source === 'vik' ? ' vik' : '') }, t.source === 'vik' ? 'From your coach' : 'From Pip'),
+      (t.source === 'coach' || t.source === 'vik') && h('span', { class: 'src' + (t.source === 'vik' ? ' vik' : '') }, t.source === 'vik' ? 'From your coach' : 'From Skaiy'),
       t.due && h('span', { class: 'due' }, fmtDate(t.due)),
       h('button', { class: 'x', type: 'button', 'aria-label': `Delete ${t.title}`, onclick: async () => { try { await act('task_delete', { id: t.id }) } catch (err) { S.error = err.message } render() } }, '×')))
       : h('p', { class: 'muted small' }, 'No tasks yet. Add the next small thing you’ll do.'),
@@ -226,7 +226,7 @@ function taskList(tasks, limit) {
       h('button', { class: 'btn btn-secondary', type: 'submit' }, 'Add')))
 }
 
-// From inside a tool, Pip opens in the panel beside it, so the tool stays on screen.
+// From inside a tool, Skaiy opens in the panel beside it, so the tool stays on screen.
 // `send` sends it straight away instead of leaving it in the box. A null coach keeps the current focus.
 async function askCoach(text, coach = 'career', send = false) {
   S.coachDraft = text
@@ -280,7 +280,7 @@ function todayScreen() {
       h('span', { class: 'note' }, p.complete ? 'four weeks done' : `day ${p.day} of 28`),
       h('h1', {}, first ? `Hi ${first}.` : 'Welcome back.')),
     S.info && h('div', { class: 'soft', role: 'status' }, S.info),
-    p.complete && h('div', { class: 'soft' }, h('b', {}, 'You’ve done your four weeks. '), 'Retake the check-in to see how far you’ve moved, and talk to Pip about what’s next.'),
+    p.complete && h('div', { class: 'soft' }, h('b', {}, 'You’ve done your four weeks. '), 'Retake the check-in to see how far you’ve moved, and talk to Skaiy about what’s next.'),
     h('div', { class: 'today-grid' },
     gettingStarted(me),
     startToday(me),
@@ -293,7 +293,7 @@ function todayScreen() {
       h('div', { class: 'bar', role: 'progressbar', 'aria-valuenow': String(pct), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'This week’s progress' }, h('i', { style: { width: pct + '%' } })),
       h('ul', { class: 'steps-list' }, week.tasks.map((t, i) => taskRow(p.week, i, t))),
       toolCallout(week),
-      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => askCoach(`I’m on week ${p.week}, “${week.title}”. `) }, 'Stuck? Ask Pip about this week')),
+      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => askCoach(`I’m on week ${p.week}, “${week.title}”. `) }, 'Stuck? Ask Skaiy about this week')),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'By the end of this week you’ll have'),
       h('ul', { class: 'deliverables' }, week.deliverables.map(d => h('li', {}, d)))),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'Read this week'), lessonList(week)),
@@ -307,7 +307,7 @@ function todayScreen() {
       h('button', { class: 'link-btn blue', type: 'button', onclick: () => go('tools', 'planner') }, 'Open your planner'))))
 }
 
-// Pip messages past the monthly allowance: a one-off top-up on a secure Stripe page.
+// Skaiy messages past the monthly allowance: a one-off top-up on a secure Stripe page.
 function topupButton(me) {
   const u = me.usage
   if (!u?.pack) return null
@@ -331,7 +331,7 @@ function startToday(me) {
   if (me.member.demo || !(me.plan || me.program.day > 7 || gsHidden)) return null
   const T = (S.tri ||= { open: false, feel: '', time: '' })
   const head = h('span', { class: 'label' }, 'Not sure where to start today?')
-  if (!T.open) return h('div', { class: 'card start-today' }, head, h('p', { class: 'small' }, 'Two quick taps, and Pip suggests where to begin and which kind of help fits today.'), h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { T.open = true; render() } }, 'Help me choose'))
+  if (!T.open) return h('div', { class: 'card start-today' }, head, h('p', { class: 'small' }, 'Two quick taps, and Skaiy suggests where to begin and which kind of help fits today.'), h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { T.open = true; render() } }, 'Help me choose'))
   // This week's next unticked program step, for program members.
   const p = me.program, week = me.plan?.weeks?.[p.week - 1]
   const next = me.member.plan !== 'tools' && week ? week.tasks.find((t, i) => !stepDone(p.week, i)) : null
@@ -343,11 +343,11 @@ function startToday(me) {
     pickRow(DAY_FEELINGS, 'feel', 'How does today feel?'),
     pickRow(DAY_TIMES, 'time', 'How much time do you have?'),
     r && h('div', { class: 'start-result', role: 'status' },
-      h('p', {}, h('b', {}, `Try Pip’s ${focusName(r.coach)} focus. `), r.why),
+      h('p', {}, h('b', {}, `Try Skaiy’s ${focusName(r.coach)} focus. `), r.why),
       h('p', {}, h('b', {}, 'A first step: '), r.step),
       r.programTask && h('p', { class: 'small' }, h('b', {}, 'Or this week’s next step: '), r.programTask),
       h('div', { class: 'row' },
-        h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => { const msg = r.message; T.open = false; T.feel = T.time = ''; await openCoach(r.coach); sendCoach(msg) } }, 'Talk it through with Pip'),
+        h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => { const msg = r.message; T.open = false; T.feel = T.time = ''; await openCoach(r.coach); sendCoach(msg) } }, 'Talk it through with Skaiy'),
         r.tool && h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('tools', r.tool) }, r.tool === 'compass' ? 'Open the Compass' : 'Open the planner'))),
     h('button', { class: 'link-btn', type: 'button', onclick: () => { T.open = false; T.feel = T.time = ''; render() } }, 'Close'))
 }
@@ -360,14 +360,14 @@ function gettingStarted(me) {
   return h('div', { class: 'card gs' },
     h('div', { class: 'week-head' }, h('span', { class: 'label' }, 'Getting started'), h('button', { class: 'link-btn', type: 'button', onclick: () => { try { localStorage.setItem(GS_KEY, '1') } catch {} render() } }, 'Hide')),
     h('ul', { class: 'gs-list' },
-      row(me.messages.length > 0 || !!S.coachUsed, 'Say hello to Pip and tell it about you', 'Say hello', () => go('coach')),
+      row(me.messages.length > 0 || !!S.coachUsed, 'Say hello to Skaiy and tell it about you', 'Say hello', () => go('coach')),
       row(!!me.plan, 'Do your 2-minute check-in', 'Start', () => go('me')),
       me.member.plan !== 'tools' && row(done, 'Tick off your first step below', 'See it', () => window.scrollTo({ top: 0, behavior: 'smooth' })),
       me.member.plan === 'tools' && !me.member.demo && row(/Finished/.test(compassNote), 'Not sure where you’re heading? Try the Compass', 'Open', () => go('tools', 'compass')),
       !me.member.demo && row(me.sessions.upcoming.length > 0, me.member.plan === 'tools' ? 'Want a person in the loop? Book a session with a human coach (optional)' : 'Book your 1:1 with your coach (best in week 2 or 3)', 'Book', () => go('tools', 'session'))))
 }
 
-// Today for Pip and the tools members: no program weeks, so it's their tasks, Pip and the tools.
+// Today for Skaiy and the tools members: no program weeks, so it's their tasks, Skaiy and the tools.
 function toolsToday(me, first) {
   const today = todayStr()
   const due = me.tasks.filter(t => !t.done && t.due && t.due <= today)
@@ -377,10 +377,10 @@ function toolsToday(me, first) {
     h('div', { class: 'today-grid' },
       h('div', { class: 'week-card' },
         h('div', { class: 'week-head' }, h('h2', {}, first ? `Hi ${first}.` : 'Hi.'), h('span', { class: 'pill' }, 'Member')),
-        h('p', {}, me.plan ? `Your check-in put you in ${me.plan.name}: ${me.plan.meaning}` : 'Talk to Pip and tell it about you, so it knows where you’re starting from. The 2-minute check-in under Me helps too.'),
-        due.length ? [h('span', { class: 'label' }, 'Due today'), taskList(due, 6)] : h('p', { class: 'small muted' }, 'Nothing due today. Add tasks in the planner, or ask Pip to help you plan the week.'),
+        h('p', {}, me.plan ? `Your check-in put you in ${me.plan.name}: ${me.plan.meaning}` : 'Talk to Skaiy and tell it about you, so it knows where you’re starting from. The 2-minute check-in under Me helps too.'),
+        due.length ? [h('span', { class: 'label' }, 'Due today'), taskList(due, 6)] : h('p', { class: 'small muted' }, 'Nothing due today. Add tasks in the planner, or ask Skaiy to help you plan the week.'),
         h('div', { class: 'row' },
-          h('button', { class: 'btn btn-primary', type: 'button', onclick: () => go('coach') }, 'Talk to Pip'),
+          h('button', { class: 'btn btn-primary', type: 'button', onclick: () => go('coach') }, 'Talk to Skaiy'),
           h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('tools', 'compass') }, 'Not sure where you’re heading?'))),
       startToday(me),
       gettingStarted(me),
@@ -388,10 +388,10 @@ function toolsToday(me, first) {
       featureOn('apply') && offerCard(ctx),
       featureOn('apply') && pipelineCard(me, go),
       u && h('div', { class: 'card' }, h('span', { class: 'label' }, 'This month'),
-        h('p', { class: 'small' }, (featureOn('resume') ? `Pip: ${u.used.messages} of ${u.caps.messages} messages · resumes: ${u.used.resumes} of ${u.caps.resumes} · tailored: ${u.used.tailored || 0} of ${u.caps.tailored} · cover letters: ${u.used.covers} of ${u.caps.covers}. Everything else is unlimited. Resets on the 1st.` : `Pip: ${u.used.messages} of ${u.caps.messages} messages. Everything else is unlimited. Resets on the 1st.`) + creditsText(u)),
+        h('p', { class: 'small' }, (featureOn('resume') ? `Skaiy: ${u.used.messages} of ${u.caps.messages} messages · resumes: ${u.used.resumes} of ${u.caps.resumes} · tailored: ${u.used.tailored || 0} of ${u.caps.tailored} · cover letters: ${u.used.covers} of ${u.caps.covers}. Everything else is unlimited. Resets on the 1st.` : `Skaiy: ${u.used.messages} of ${u.caps.messages} messages. Everything else is unlimited. Resets on the 1st.`) + creditsText(u)),
         u.used.messages >= u.caps.messages * 0.8 && topupButton(me)),
       h('div', { class: 'card' }, h('span', { class: 'label' }, 'Want a person in the loop?'),
-        h('p', { class: 'small' }, me.sessions.upcoming.length ? 'Your session with a human coach is booked. The link and calendar invite are in your email.' : me.sessions.remaining ? `You have ${me.sessions.remaining} session${me.sessions.remaining === 1 ? '' : 's'} with a human coach to book.` : `Pip is here any time. When you want a human career coach: a 60-minute online session is $${me.prices.hourCents / 100}, booked for a time that suits you.`),
+        h('p', { class: 'small' }, me.sessions.upcoming.length ? 'Your session with a human coach is booked. The link and calendar invite are in your email.' : me.sessions.remaining ? `You have ${me.sessions.remaining} session${me.sessions.remaining === 1 ? '' : 's'} with a human coach to book.` : `Skaiy is here any time. When you want a human career coach: a 60-minute online session is $${me.prices.hourCents / 100}, booked for a time that suits you.`),
         h('button', { class: 'link-btn blue', type: 'button', onclick: () => go('tools', 'session') }, me.sessions.upcoming.length ? 'See your booking' : me.sessions.remaining ? 'Book it' : 'Book a session'))))
 }
 
@@ -446,9 +446,9 @@ function planScreen() {
 }
 
 // ── Coach ────────────────────────────────────────────────────────
-// One way to talk to Pip, from the Coach tab or the Pip panel on any other screen.
-// With the Compass open beside the chat, Pip gets the Compass as it is on screen and the
-// step they're on, and ideas Pip adds go straight into the Compass.
+// One way to talk to Skaiy, from the Coach tab or the Skaiy panel on any other screen.
+// With the Compass open beside the chat, Skaiy gets the Compass as it is on screen and the
+// step they're on, and ideas Skaiy adds go straight into the Compass.
 async function sendCoach(text) {
   const me = S.me
   text = String(text || '').trim()
@@ -476,7 +476,7 @@ async function sendCoach(text) {
 }
 
 // "New chat": a clean conversation in this focus. Earlier messages are kept but put aside, and
-// Pip's notes about them stay. Offered up top when the last message was on an earlier day.
+// Skaiy's notes about them stay. Offered up top when the last message was on an earlier day.
 const dayOf = d => { const x = new Date(d); return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}` }
 const lastFromEarlierDay = me => { const m = me.messages[me.messages.length - 1]; return !!m?.created_at && dayOf(m.created_at) !== dayOf(Date.now()) }
 async function newChat() {
@@ -488,7 +488,7 @@ async function newChat() {
 function newDayBanner(me, small = false) {
   if (!me.messages.length || !lastFromEarlierDay(me) || S.coachSending) return null
   return h('div', { class: 'newday' + (small ? ' small' : '') },
-    h('div', {}, h('b', {}, 'It’s a new day.'), ' ', h('span', { class: 'muted' }, 'Start a fresh chat? Pip still remembers what matters. Your earlier chat is put aside, not deleted.')),
+    h('div', {}, h('b', {}, 'It’s a new day.'), ' ', h('span', { class: 'muted' }, 'Start a fresh chat? Skaiy still remembers what matters. Your earlier chat is put aside, not deleted.')),
     h('button', { class: 'btn btn-secondary', type: 'button', disabled: !!S.newChatBusy, onclick: newChat }, S.newChatBusy ? 'Starting…' : 'Start a new chat'))
 }
 function coachScreen() {
@@ -499,43 +499,43 @@ function coachScreen() {
   if (me.member.demo) return demoCoach(me, send)
   return h('section', { class: 'screen chat' },
     h('div', { class: 'sky-head' },
-      h('div', {}, h('span', { class: 'note' }, 'your AI Coach'), h('h2', {}, 'Pip')),
+      h('div', {}, h('span', { class: 'note' }, 'your AI Coach'), h('h2', {}, 'Skaiy')),
       h('div', { class: 'sky-focus' },
         h('button', { class: 'chip focus-btn', type: 'button', 'aria-haspopup': 'dialog', onclick: () => openSky(ctx) }, focusIcon(info.id, 26), h('span', { class: 'muted' }, 'Focus: '), h('b', {}, info.name), ' ▾'),
-        h('button', { class: 'link-btn blue', type: 'button', onclick: () => openSky(ctx) }, 'What can Pip help with?'),
-        h('button', { class: 'link-btn blue', type: 'button', onclick: () => replayOnboard('pip', ctx) }, 'How Pip works'),
+        h('button', { class: 'link-btn blue', type: 'button', onclick: () => openSky(ctx) }, 'What can Skaiy help with?'),
+        h('button', { class: 'link-btn blue', type: 'button', onclick: () => replayOnboard('pip', ctx) }, 'How Skaiy works'),
         me.messages.length > 0 && h('button', { class: 'chip new-chat', type: 'button', disabled: !!S.newChatBusy || S.coachSending, onclick: newChat }, '+ New chat'))),
-    h('p', { class: 'small muted' }, `${info.blurb} Pip is an AI. It’s coaching, not therapy, and it can’t replace a human coach.`),
-    me.member.memoryRestored && !S.restoredSeen && h('p', { class: 'soft', role: 'status' }, 'Welcome back. Pip remembers you, and your chats and notes are exactly as you left them.'),
+    h('p', { class: 'small muted' }, `${info.blurb} Skaiy is an AI. It’s coaching, not therapy, and it can’t replace a human coach.`),
+    me.member.memoryRestored && !S.restoredSeen && h('p', { class: 'soft', role: 'status' }, 'Welcome back. Skaiy remembers you, and your chats and notes are exactly as you left them.'),
     !me.member.privacy && h('div', { class: 'tool-callout' },
-      h('div', {}, h('b', {}, 'Set up Pip (2 minutes)'), h('p', { class: 'small' }, `Choose what a human coach could see, and tell Pip about you: ${me.hasResume === false ? 'your goals' : 'your resume'}, your Myers-Briggs type and more. Pip keeps notes as you chat, so you never repeat yourself.`)),
-      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('tools', 'context') }, 'Set up Pip')),
+      h('div', {}, h('b', {}, 'Set up Skaiy (2 minutes)'), h('p', { class: 'small' }, `Choose what a human coach could see, and tell Skaiy about you: ${me.hasResume === false ? 'your goals' : 'your resume'}, your Myers-Briggs type and more. Skaiy keeps notes as you chat, so you never repeat yourself.`)),
+      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('tools', 'context') }, 'Set up Skaiy')),
     !me.coachOn && h('p', { class: 'soft' }, 'The coach isn’t switched on yet. Everything else in AI Career Coach works.'),
     S.crisis && h('div', { class: 'crisis', role: 'alert' }, h('b', {}, 'Support is available right now'),
       h('p', {}, 'Call your local emergency number, or find a helpline near you at findahelpline.com. In Australia: Lifeline 13 11 14, any time.')),
     h('div', { class: 'msgs', id: 'msgs' },
       me.messages.length ? me.messages.map(m => h('div', { class: `msg ${m.role}` }, m.role === 'assistant' ? inline(m.content) : m.content))
         : h('div', { class: 'msg assistant' }, `Hi${me.member.name ? ' ' + me.member.name.split(' ')[0] : ''}. ${info.open}`),
-      S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Pip is typing' }, '···')),
+      S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Skaiy is typing' }, '···')),
     !me.messages.length && h('div', { class: 'starters' }, starters.map(s => h('button', { class: 'chip', type: 'button', onclick: () => send(s) }, s))),
     S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
     S.coachTopup && topupButton(me),
     resumeNudge(me, 'nudge-file'),
     newDayBanner(me),
     h('form', { class: 'composer', onsubmit: e => { e.preventDefault(); send(S.coachDraft) } },
-      h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type a message…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const was = e.target.style.height; e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; if (e.target.style.height !== was) scrollChat(); const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending },
+      h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type a message…', 'aria-label': 'Message Skaiy', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const was = e.target.style.height; e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; if (e.target.style.height !== was) scrollChat(); const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending },
         onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(S.coachDraft) } } }, S.coachDraft),
       h('button', { id: 'coach-send', class: 'btn btn-primary', type: 'submit', disabled: S.coachSending || !me.coachOn }, 'Send')),
     me.messages.length > 0 && shareBlock(me),
     me.messages.length > 0 && h('button', { class: 'link-btn', type: 'button', onclick: async () => { if (!S.confirmClear) { S.confirmClear = true; render(); return } S.confirmClear = false; try { await act('coach_clear', { coach: S.coach }) } catch (err) { S.error = err.message } render() } },
       S.confirmClear ? 'Tap again to clear this conversation' : 'Clear this conversation'))
 }
-// "Upload your resume so Pip gets up to speed": in the chat until there is one, or until
+// "Upload your resume so Skaiy gets up to speed": in the chat until there is one, or until
 // they say not now (remembered on this device). The text goes to Your context, encrypted.
 const RESUME_NUDGE_KEY = 'np_resume_nudge'
 function resumeNudge(me, id) {
   if (me.member.demo) return null
-  if (S.resumeNudge === 'done') return h('p', { class: 'small saved-msg', role: 'status' }, '✓ Pip has your resume now. You can see or change it in ', h('button', { class: 'link-btn blue inline', type: 'button', onclick: () => go('tools', 'context') }, 'Your context'), '.')
+  if (S.resumeNudge === 'done') return h('p', { class: 'small saved-msg', role: 'status' }, '✓ Skaiy has your resume now. You can see or change it in ', h('button', { class: 'link-btn blue inline', type: 'button', onclick: () => go('tools', 'context') }, 'Your context'), '.')
   if (me.hasResume !== false || S.resumeNudge === 'off') return null
   try { if (localStorage.getItem(RESUME_NUDGE_KEY) === 'off') return null } catch {}
   const busy = S.resumeNudge === 'busy'
@@ -554,7 +554,7 @@ function resumeNudge(me, id) {
     render()
   } })
   return h('div', { class: 'resume-nudge' },
-    h('div', {}, h('b', {}, 'Get Pip up to speed in seconds'), h('p', { class: 'small' }, 'Upload your resume (Word or PDF) and Pip will know your background, so you don’t have to explain it.')),
+    h('div', {}, h('b', {}, 'Get Skaiy up to speed in seconds'), h('p', { class: 'small' }, 'Upload your resume (Word or PDF) and Skaiy will know your background, so you don’t have to explain it.')),
     h('div', { class: 'row' }, input,
       h('label', { for: id, class: 'btn btn-secondary' + (busy ? ' is-busy' : '') }, busy ? 'Reading it…' : 'Upload your resume'),
       !busy && h('button', { class: 'link-btn', type: 'button', onclick: () => { S.resumeNudge = 'off'; try { localStorage.setItem(RESUME_NUDGE_KEY, 'off') } catch {} render() } }, 'Not now')),
@@ -583,17 +583,17 @@ function membershipCard(me) {
   // A premium pass: the paid membership for free, until a date. Nothing to bill or cancel.
   if (me.member.pass) return h('div', { class: 'card' }, h('span', { class: 'label' }, 'Your membership'),
     h('p', {}, `Premium pass: the full membership, free${until ? ` until ${until}` : ''}. No card, nothing to pay.`),
-    me.usage && h('p', { class: 'small muted' }, `This month: ${me.usage.used.messages} of ${me.usage.caps.messages} Pip messages.` + creditsText(me.usage)),
+    me.usage && h('p', { class: 'small muted' }, `This month: ${me.usage.used.messages} of ${me.usage.caps.messages} Skaiy messages.` + creditsText(me.usage)),
     me.usage && topupButton(me),
-    h('p', { class: 'small muted' }, 'When your pass ends you can join to keep going, and Pip will remember you.'),
+    h('p', { class: 'small muted' }, 'When your pass ends you can join to keep going, and Skaiy will remember you.'),
     h('p', { class: 'small' }, `Sessions with a human career coach are $${me.prices.hourCents / 100} an hour, bought and booked under Tools.`))
   const cancelled = !!me.member.cancelAt
   return h('div', { class: 'card' }, h('span', { class: 'label' }, 'Your membership'),
     h('p', {}, 'AI Career Coach, $25 a month.', cancelled ? ` You’ve cancelled. Your access runs to ${until}.` : until ? ` Your next payment is around ${until}.` : ''),
-    me.usage && h('p', { class: 'small muted' }, `This month: ${me.usage.used.messages} of ${me.usage.caps.messages} Pip messages, ${me.usage.used.resumes} of ${me.usage.caps.resumes} resumes, ${me.usage.used.tailored || 0} of ${me.usage.caps.tailored} tailored resumes, ${me.usage.used.covers} of ${me.usage.caps.covers} cover letters.` + creditsText(me.usage)),
+    me.usage && h('p', { class: 'small muted' }, `This month: ${me.usage.used.messages} of ${me.usage.caps.messages} Skaiy messages, ${me.usage.used.resumes} of ${me.usage.caps.resumes} resumes, ${me.usage.used.tailored || 0} of ${me.usage.caps.tailored} tailored resumes, ${me.usage.used.covers} of ${me.usage.caps.covers} cover letters.` + creditsText(me.usage)),
     me.usage && topupButton(me),
     h('button', { class: 'btn btn-secondary', type: 'button', onclick: async () => { try { const d = await call('/api/newpage/app', { action: 'billing_portal' }); location.href = d.url } catch (e) { S.error = e.message; render() } } }, cancelled ? 'Billing details' : 'Change card or cancel'),
-    h('p', { class: 'small muted' }, 'Cancelling keeps your access to the end of the month you’ve paid for. Pip’s memory is kept for 30 days after that, in case you come back.'),
+    h('p', { class: 'small muted' }, 'Cancelling keeps your access to the end of the month you’ve paid for. Skaiy’s memory is kept for 30 days after that, in case you come back.'),
     h('p', { class: 'small' }, `Sessions with a human career coach are $${me.prices.hourCents / 100} an hour, bought and booked under Tools.`))
 }
 
@@ -602,7 +602,7 @@ function scrollChat() {
   const d = document.getElementById('dock-msgs'); if (d) d.scrollTop = d.scrollHeight
 }
 
-// ── The Pip panel: on every screen but the Coach tab, open or minimised ──
+// ── The Skaiy panel: on every screen but the Coach tab, open or minimised ──
 const DOCK_KEY = 'np_dock'
 S.dock = (() => { try { return localStorage.getItem(DOCK_KEY) === 'open' ? 'open' : 'min' } catch { return 'min' } })()
 const dockShown = () => S.screen === 'app' && !!S.me && S.tab !== 'coach'
@@ -618,32 +618,32 @@ async function openDock(coach, picked = false) {
 function skyDock() {
   if (!dockShown()) return null
   const me = S.me
-  if (S.dock !== 'open') return h('button', { class: 'sky-fab', type: 'button', 'aria-label': 'Open Pip, your AI coach', onclick: () => setDock('open') }, focusIcon(S.coach, 26), h('span', {}, 'Ask Pip'))
+  if (S.dock !== 'open') return h('button', { class: 'sky-fab', type: 'button', 'aria-label': 'Open Skaiy, your AI coach', onclick: () => setDock('open') }, focusIcon(S.coach, 26), h('span', {}, 'Ask Skaiy'))
   const info = me.coaches.find(c => c.id === S.coach) || me.coaches[0]
   const inCompass = S.tab === 'tools' && S.tool === 'compass'
   const msgs = me.messages.slice(-40)
-  return h('section', { class: 'sky-dock', role: 'dialog', 'aria-label': 'Pip, your AI coach' },
+  return h('section', { class: 'sky-dock', role: 'dialog', 'aria-label': 'Skaiy, your AI coach' },
     h('div', { class: 'sd-head' },
-      h('b', {}, 'Pip'),
+      h('b', {}, 'Skaiy'),
       h('button', { class: 'chip focus-btn small', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `Focus: ${info.name}. Change focus`, onclick: () => openSky(ctx) }, focusIcon(info.id, 20), info.name, ' ▾'),
       h('span', { class: 'sd-acts' },
         me.messages.length > 0 && h('button', { class: 'link-btn', type: 'button', disabled: !!S.newChatBusy || S.coachSending, onclick: newChat }, 'New chat'),
         h('button', { class: 'link-btn', type: 'button', onclick: () => go('coach') }, 'Full screen'),
-        h('button', { class: 'sd-min', type: 'button', 'aria-label': 'Minimise Pip', onclick: () => setDock('min') }, '–'))),
-    inCompass && h('p', { class: 'small muted sd-note' }, 'Pip can see your Compass and the step you’re on, and can add to it when you say yes.'),
+        h('button', { class: 'sd-min', type: 'button', 'aria-label': 'Minimise Skaiy', onclick: () => setDock('min') }, '–'))),
+    inCompass && h('p', { class: 'small muted sd-note' }, 'Skaiy can see your Compass and the step you’re on, and can add to it when you say yes.'),
     S.crisis && h('div', { class: 'crisis', role: 'alert' }, h('b', {}, 'Support is available right now'), h('p', {}, 'Call your local emergency number, or find a helpline near you at findahelpline.com. In Australia: Lifeline 13 11 14, any time.')),
     h('div', { class: 'msgs sd-msgs', id: 'dock-msgs', 'aria-live': 'polite' },
       msgs.length ? msgs.map(m => h('div', { class: `msg ${m.role}` }, m.role === 'assistant' ? inline(m.content) : m.content))
         : h('div', { class: 'msg assistant' }, `Hi${me.member.name ? ' ' + me.member.name.split(' ')[0] : ''}. ${info.open}`),
-      S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Pip is typing' }, '···')),
+      S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Skaiy is typing' }, '···')),
     inCompass && !S.coachSending && h('div', { class: 'starters' }, (compassWhere()?.compassStep === 4 ? ['Ask me about things I know', 'Ask me about what I can do', 'Ask me about what I care about'] : ['Help me with this step', 'Suggest some ideas from my answers']).map(t => h('button', { class: 'chip small', type: 'button', onclick: () => sendCoach(t) }, t))),
     S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
     S.coachTopup && topupButton(me),
-    !me.coachOn && h('p', { class: 'soft small' }, 'Pip isn’t switched on yet.'),
+    !me.coachOn && h('p', { class: 'soft small' }, 'Skaiy isn’t switched on yet.'),
     resumeNudge(me, 'dock-nudge-file'),
     newDayBanner(me, true),
     h('form', { class: 'composer sd-composer', onsubmit: e => { e.preventDefault(); sendCoach(S.coachDraft) } },
-      h('textarea', { id: 'dock-box', rows: '1', maxlength: '2000', placeholder: 'Ask Pip…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const b = document.getElementById('dock-send'); if (b) b.disabled = S.coachSending }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCoach(S.coachDraft) } } }, S.coachDraft),
+      h('textarea', { id: 'dock-box', rows: '1', maxlength: '2000', placeholder: 'Ask Skaiy…', 'aria-label': 'Message Skaiy', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const b = document.getElementById('dock-send'); if (b) b.disabled = S.coachSending }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCoach(S.coachDraft) } } }, S.coachDraft),
       h('button', { id: 'dock-send', class: 'btn btn-primary', type: 'submit', disabled: S.coachSending || !me.coachOn }, 'Send')))
 }
 
@@ -661,8 +661,8 @@ const TOOL_GROUPS = [
   ['A human coach', [
     ['session', 'Book a session', 'A 60-minute online session with a human career coach, when you want a person.'],
     ['brief', 'Session brief', 'Four questions so the coach can start on what matters.']]],
-  ['Pip and your privacy', [
-    ['context', 'Your context', 'What Pip knows about you, what a human coach can see, and your controls.']]],
+  ['Skaiy and your privacy', [
+    ['context', 'Your context', 'What Skaiy knows about you, what a human coach can see, and your controls.']]],
   ['Stay on track', [
     ['planner', 'Planner', 'Tasks, time blocks, goals and a morning reminder.'],
     ['notes', 'Notes', 'A private place to type and work things out.'],
@@ -688,7 +688,7 @@ function toolsScreen() {
   compassStatus(ctx).then(c => { const n = c ? (c.done ? 'Finished' : c.step > 0 || c.values.length ? `Step ${c.step + 1} of ${COMPASS_STEPS.length}: ${COMPASS_STEPS[c.step]}` : '') : ''; if (n !== compassNote) { compassNote = n; if (S.tab === 'tools' && !S.tool) render() } })
   const status = { session: me.sessions.upcoming.length ? 'Booked' : me.sessions.remaining ? `${me.sessions.remaining} paid for` : `$${me.prices.hourCents / 100} an hour`, planner: due ? `${due} due today` : open ? `${open} open` : '', compass: compassNote, resume: '', cover: '', apply: me.pipeline?.total ? `${me.pipeline.thisWeek} this week` : '', report: '', linkedin: '', outreach: '', brief: '', progress: '' }
   return h('section', { class: 'screen' },
-    h('div', {}, h('span', { class: 'note' }, 'your toolkit'), h('h2', {}, 'Tools'), h('p', { class: 'muted' }, 'These save to your account, and Pip knows about your tasks.')),
+    h('div', {}, h('span', { class: 'note' }, 'your toolkit'), h('h2', {}, 'Tools'), h('p', { class: 'muted' }, 'These save to your account, and Skaiy knows about your tasks.')),
     SHOWN_GROUPS.map(([group, items]) => [h('h3', { class: 'group' }, group), h('div', { class: 'toolgrid' }, items.map(([id, name, blurb]) => {
       // The report is written from the Compass and check-ins: until there is something there, it points at the Compass.
       const held = id === 'report' && !me.checkins.length && !compassNote
@@ -696,8 +696,8 @@ function toolsScreen() {
         h('b', {}, name), h('span', {}, blurb), held ? h('small', {}, 'Start the Compass first') : status[id] && h('small', {}, status[id]))
     }))]),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'Need to talk something through?'),
-      h('p', { class: 'small' }, `Pip, your AI Coach, is in the Coach tab, with ${me.coaches.length} focus areas: ${me.coaches.map(c => c.name.toLowerCase()).join(', ')}.`),
-      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('coach') }, 'Talk to Pip')))
+      h('p', { class: 'small' }, `Skaiy, your AI Coach, is in the Coach tab, with ${me.coaches.length} focus areas: ${me.coaches.map(c => c.name.toLowerCase()).join(', ')}.`),
+      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('coach') }, 'Talk to Skaiy')))
 }
 
 // ── Me ───────────────────────────────────────────────────────────
@@ -715,7 +715,7 @@ function meScreen() {
       S.busy = false; render(); window.scrollTo({ top: 0 })
     } },
       h('span', { class: 'label' }, 'Check-in'),
-      h('p', { class: 'muted' }, me.plan ? 'Retake it any time to see how far you’ve moved. It takes about two minutes.' : 'Two minutes. It places you, so Pip knows where you’re starting from.'),
+      h('p', { class: 'muted' }, me.plan ? 'Retake it any time to see how far you’ve moved. It takes about two minutes.' : 'Two minutes. It places you, so Skaiy knows where you’re starting from.'),
       h('p', { class: 'small' }, 'How much is each of these like you right now?'),
       STATEMENTS.map(s => h('div', { class: 'stmt' }, h('p', {}, s.text),
         h('div', { class: 'chips', role: 'group', 'aria-label': s.text }, SCALE.map((l, i) =>
@@ -729,11 +729,11 @@ function meScreen() {
       h('ul', { class: 'hist', style: { margin: 0, padding: 0, 'list-style': 'none' } }, [...me.checkins].reverse().map(c =>
         h('li', {}, h('span', {}, fmtDate(c.at)), h('b', {}, QUADRANTS[c.quadrant].name), h('span', { class: 'muted' }, `clarity ${c.clarity}, capacity ${c.capacity}`))))),
     me.member.plan === 'tools' && membershipCard(me),
-    h('div', { class: 'card' }, h('span', { class: 'label' }, 'What Pip remembers'),
+    h('div', { class: 'card' }, h('span', { class: 'label' }, 'What Skaiy remembers'),
       me.memory.length ? [me.memory.map(m => h('div', { class: 'mem' }, h('span', {}, m.note),
         h('button', { class: 'x', type: 'button', 'aria-label': `Forget: ${m.note}`, onclick: async () => { try { await act('memory_delete', { id: m.id }) } catch (err) { S.error = err.message } render() } }, '×'))),
         h('button', { class: 'link-btn', type: 'button', onclick: async () => { try { await act('memory_delete', { all: true }) } catch (err) { S.error = err.message } render() } }, 'Forget everything')]
-        : h('p', { class: 'muted small' }, 'Nothing yet. Pip keeps short notes as you chat, without asking. They appear here, and you can delete any of them, any time.'),
+        : h('p', { class: 'muted small' }, 'Nothing yet. Skaiy keeps short notes as you chat, without asking. They appear here, and you can delete any of them, any time.'),
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('tools', 'context') }, 'Your context: about you, work history, privacy'),
       h('p', { class: 'small muted' }, 'Your coach can also see your plan, progress and check-ins to prepare for your session. What they can see of your chats is up to you.')),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'Your account'),
@@ -741,10 +741,10 @@ function meScreen() {
         h('dt', {}, 'Started'), h('dd', {}, new Date(me.member.startedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }))),
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: signOut }, 'Sign out')),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'New here?'),
-      h('p', { class: 'small muted' }, 'A 30-second look around the app, and short guides to Pip and the Compass.'),
+      h('p', { class: 'small muted' }, 'A 30-second look around the app, and short guides to Skaiy and the Compass.'),
       h('div', { class: 'row' },
         h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => replayOnboard('tour', ctx) }, 'Take the tour again'),
-        h('button', { class: 'link-btn blue', type: 'button', onclick: () => replayOnboard('pip', ctx) }, 'How Pip works'),
+        h('button', { class: 'link-btn blue', type: 'button', onclick: () => replayOnboard('pip', ctx) }, 'How Skaiy works'),
         h('button', { class: 'link-btn blue', type: 'button', onclick: () => replayOnboard('compass', ctx) }, 'How the Compass works'))),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'Support, any time'),
       h('p', { class: 'small' }, 'In crisis, call your local emergency number. Helplines near you: findahelpline.com. In Australia: Lifeline 13 11 14 (24/7), Beyond Blue 1300 22 4636, 13YARN 13 92 76.')))
@@ -788,8 +788,8 @@ function renderTabs() {
   tabbar.hidden = !show
   signoutBtn.hidden = !show || demo   // a demo visitor has nothing to sign out of
   if (!show) return
-  // A demo visitor gets Pip and the tools; the rest needs an account.
-  const tabs = demo ? [['coach', 'Pip'], ['tools', 'Tools']] : TABS.filter(([k]) => !(k === 'plan' && S.me.member.plan === 'tools'))
+  // A demo visitor gets Skaiy and the tools; the rest needs an account.
+  const tabs = demo ? [['coach', 'Skaiy'], ['tools', 'Tools']] : TABS.filter(([k]) => !(k === 'plan' && S.me.member.plan === 'tools'))
   tabbar.replaceChildren(h('div', { class: 'tabbar-in' }, tabs.map(([k, label]) => {
     const needsCheckin = k === 'me' && !S.me.plan
     const btn = h('button', { class: 'tab', type: 'button', 'aria-current': S.tab === k ? 'page' : null, 'data-tab': k, onclick: () => go(k) }, label, needsCheckin && h('span', { class: 'dotbadge', 'aria-label': 'Check-in needed' }))
@@ -811,7 +811,7 @@ function render() {
   else if (S.screen === 'noaccess') node = noAccessScreen()
   else if (S.lessonId) node = lessonScreen()
   else node = ({ today: todayScreen, plan: planScreen, coach: coachScreen, tools: toolsScreen, me: meScreen }[S.tab] || todayScreen)()
-  // A demo visitor has no tab bar: one screen, Pip, and a way back to it from anywhere else.
+  // A demo visitor has no tab bar: one screen, Skaiy, and a way back to it from anywhere else.
   const demo = S.screen === 'app' && !!S.me?.member?.demo
   document.body.classList.toggle('demo-mode', demo)
   document.body.classList.toggle('dock-open', dockShown() && S.dock === 'open')
@@ -824,8 +824,8 @@ function render() {
 }
 
 // ── The demo screen ─────────────────────────────────────────────────
-// The conversation comes first. Beside it (a sheet on a phone) is what Pip has learned so far, and
-// the one way to keep it: the same member carries on if they join (see applyCheckout), so Pip's
+// The conversation comes first. Beside it (a sheet on a phone) is what Skaiy has learned so far, and
+// the one way to keep it: the same member carries on if they join (see applyCheckout), so Skaiy's
 // memory of them comes along. Nothing else competes: no tabs, focus chip, help link or Sign out.
 const DEMO_STARTERS = ['I’m looking for work', 'I want a change', 'I’m not sure what’s next', 'I’m stuck']
 const hoursLeft = d => Math.max(0, Math.round((new Date(d.until) - Date.now()) / 3600e3))
@@ -849,21 +849,21 @@ function demoPanel(me) {
     } catch (err) { S.keepErr = err.message }
     S.keepBusy = false; render()
   }
-  return h('aside', { class: 'demo-know' + (S.sheetOpen ? ' open' : ''), id: 'demo-memory', 'aria-label': 'What Pip knows about you' },
-    h('h3', { class: 'dk-title' }, h('span', {}, 'What Pip knows about you'), h('em', {}, countText(notes.length))),
+  return h('aside', { class: 'demo-know' + (S.sheetOpen ? ' open' : ''), id: 'demo-memory', 'aria-label': 'What Skaiy knows about you' },
+    h('h3', { class: 'dk-title' }, h('span', {}, 'What Skaiy knows about you'), h('em', {}, countText(notes.length))),
     h('ul', { class: 'dk-notes' },
       notes.map(n => h('li', { class: fresh.has(n.id) ? 'new' : '' }, n.note)),
       ...(notes.length ? [] : [0, 1, 2].map(() => h('li', { class: 'ph', 'aria-hidden': 'true' })))),
-    !notes.length && h('p', { class: 'dk-empty' }, 'What Pip learns will appear here as you talk.'),
+    !notes.length && h('p', { class: 'dk-empty' }, 'What Skaiy learns will appear here as you talk.'),
     h('div', { class: 'dk-keep' },
       !S.keepOpen
-        ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { S.keepOpen = true; S.keepErr = ''; render(); document.getElementById('keep-name')?.focus() } }, 'Keep what Pip knows')
+        ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { S.keepOpen = true; S.keepErr = ''; render(); document.getElementById('keep-name')?.focus() } }, 'Keep what Skaiy knows')
         : h('form', { class: 'keep-form', onsubmit: keep },
           h('div', { class: 'field' }, h('label', { for: 'keep-name' }, 'Your name'), h('input', { id: 'keep-name', type: 'text', autocomplete: 'name', maxlength: '80', required: true, value: S.keepName || '', oninput: e => { S.keepName = e.target.value } })),
           h('div', { class: 'field' }, h('label', { for: 'keep-email' }, 'Your email'), h('input', { id: 'keep-email', type: 'email', autocomplete: 'email', maxlength: '200', required: true, value: S.keepEmail || '', oninput: e => { S.keepEmail = e.target.value } })),
           S.keepErr && h('p', { class: 'error', role: 'alert' }, S.keepErr),
           h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'submit', disabled: S.keepBusy }, S.keepBusy ? 'Taking you to Stripe…' : 'Keep it'), h('button', { class: 'link-btn', type: 'button', onclick: () => { S.keepOpen = false; render() } }, 'Not now'))),
-      h('p', { class: 'small muted' }, `This clears itself ${clearsIn(d)}. Join to keep it, and Pip picks up where you left off. Free for 7 days, then $25 a month, cancel in two taps. By joining you agree to our `, h('a', { href: '/terms', target: '_blank', rel: 'noopener' }, 'Terms'), ' and ', h('a', { href: '/privacy', target: '_blank', rel: 'noopener' }, 'Privacy Policy'), '.')),
+      h('p', { class: 'small muted' }, `This clears itself ${clearsIn(d)}. Join to keep it, and Skaiy picks up where you left off. Free for 7 days, then $25 a month, cancel in two taps. By joining you agree to our `, h('a', { href: '/terms', target: '_blank', rel: 'noopener' }, 'Terms'), ' and ', h('a', { href: '/privacy', target: '_blank', rel: 'noopener' }, 'Privacy Policy'), '.')),
     h('button', { class: 'link-btn blue dk-tools', type: 'button', onclick: () => { S.sheetOpen = false; go('tools') } }, 'Open the tools: the Compass, resume and letters'),
     h('button', { class: 'link-btn sheet-close', type: 'button', onclick: () => { S.sheetOpen = false; render() } }, 'Close'))
 }
@@ -871,27 +871,31 @@ function demoPanel(me) {
 function demoCoach(me, send) {
   const d = me.member.demo, notes = me.memory || []
   const firstTurn = !me.messages.some(m => m.role === 'user')
+  // Another focus starts with its own greeting and starter replies.
+  const info = me.coaches.find(c => c.id === S.coach) || me.coaches[0]
+  const starters = S.coach === 'career' ? DEMO_STARTERS : info.starters
   return h('section', { class: 'screen chat demo-screen' },
     h('div', { class: 'demo-grid' },
       h('div', { class: 'demo-chat' },
-        h('div', { class: 'demo-head' }, h('h2', {}, 'Pip'), h('span', { class: 'hand' }, 'your AI career coach'),
+        h('div', { class: 'demo-head' }, h('h2', {}, 'Skaiy'), h('span', { class: 'hand' }, 'your AI career coach'),
           (() => { const info = me.coaches.find(c => c.id === S.coach) || me.coaches[0]; return h('button', { class: 'chip focus-btn', type: 'button', 'aria-haspopup': 'dialog', onclick: () => openSky(ctx) }, focusIcon(info.id, 22), h('span', { class: 'muted' }, 'Focus: '), h('b', {}, info.name), ' ▾') })()),
-        !me.coachOn && h('p', { class: 'soft' }, 'Pip isn’t available right now. Please try the demo again a little later.'),
+        !me.coachOn && h('p', { class: 'soft' }, 'Skaiy isn’t available right now. Please try the demo again a little later.'),
         S.crisis && h('div', { class: 'crisis', role: 'alert' }, h('b', {}, 'Support is available right now'),
           h('p', {}, 'Call your local emergency number, or find a helpline near you at findahelpline.com. In Australia: Lifeline 13 11 14, any time.')),
         h('div', { class: 'msgs', id: 'msgs' },
-          me.messages.map(m => h('div', { class: `msg ${m.role}` }, m.role === 'assistant' ? inline(m.content) : m.content)),
-          S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Pip is typing' }, '···'),
-          firstTurn && !S.coachSending && h('div', { class: 'starters' }, DEMO_STARTERS.map(t => h('button', { class: 'chip', type: 'button', onclick: () => send(t) }, t)))),
+          me.messages.length ? me.messages.map(m => h('div', { class: `msg ${m.role}` }, m.role === 'assistant' ? inline(m.content) : m.content))
+            : h('div', { class: 'msg assistant' }, info.open),
+          S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Skaiy is typing' }, '···'),
+          firstTurn && !S.coachSending && h('div', { class: 'starters' }, starters.map(t => h('button', { class: 'chip', type: 'button', onclick: () => send(t) }, t)))),
         S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
     S.coachTopup && topupButton(me),
         h('div', { class: 'demo-dock' },
           h('button', { class: 'demo-pill', type: 'button', 'aria-haspopup': 'dialog', onclick: () => { S.sheetOpen = true; render() } },
-            h('span', {}, h('i', { class: 'dk-dot', 'aria-hidden': 'true' }), notes.length ? `Pip knows ${countText(notes.length)}` : 'Pip knows nothing yet'), h('span', { 'aria-hidden': 'true' }, '▴')),
+            h('span', {}, h('i', { class: 'dk-dot', 'aria-hidden': 'true' }), notes.length ? `Skaiy knows ${countText(notes.length)}` : 'Skaiy knows nothing yet'), h('span', { 'aria-hidden': 'true' }, '▴')),
           h('form', { class: 'composer', onsubmit: e => { e.preventDefault(); send(S.coachDraft) } },
-            h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type your answer…', 'aria-label': 'Message Pip', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(S.coachDraft) } } }, S.coachDraft),
+            h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type your answer…', 'aria-label': 'Message Skaiy', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(S.coachDraft) } } }, S.coachDraft),
             h('button', { id: 'coach-send', class: 'btn btn-primary', type: 'submit', disabled: S.coachSending || !me.coachOn }, 'Send')),
-          h('p', { class: 'fine' }, 'Pip is an AI. It’s coaching, not therapy. In crisis? Call your local emergency number, or find a helpline at ', h('a', { href: 'https://findahelpline.com' }, 'findahelpline.com'), '.'))),
+          h('p', { class: 'fine' }, 'Skaiy is an AI. It’s coaching, not therapy. In crisis? Call your local emergency number, or find a helpline at ', h('a', { href: 'https://findahelpline.com' }, 'findahelpline.com'), '.'))),
       demoPanel(me)),
     S.sheetOpen && h('div', { class: 'demo-scrim', onclick: () => { S.sheetOpen = false; render() } }))
 }
@@ -905,7 +909,7 @@ function renderDemoBar() {
   if (!demoBar) { demoBar = h('div', { class: 'demobar', role: 'region', 'aria-label': 'Demo' }); document.body.prepend(demoBar); document.body.classList.add('has-demobar') }
   const left = Math.max(0, d.caps.messages - d.messagesUsed)
   demoBar.replaceChildren(
-    h('span', {}, h('b', {}, d.test ? 'Test demo' : 'Demo'), ` · clears ${clearsIn(d)}`, d.test ? ` · ${left} of ${d.caps.messages} messages left` : left <= 3 ? ` · ${left} message${left === 1 ? '' : 's'} left with Pip` : ''),
+    h('span', {}, h('b', {}, d.test ? 'Test demo' : 'Demo'), ` · clears ${clearsIn(d)}`, d.test ? ` · ${left} of ${d.caps.messages} messages left` : left <= 3 ? ` · ${left} message${left === 1 ? '' : 's'} left with Skaiy` : ''),
     h('span', { class: 'demobar-actions' },
       h('button', { class: 'demobar-btn', type: 'button', onclick: () => { S.feedbackOpen = !S.feedbackOpen; S.feedbackSent = false; render() } }, 'Give feedback')))
   if (S.feedbackOpen) demoBar.append(feedbackForm())
@@ -946,11 +950,11 @@ async function start() {
     if (!(await act('me'))) return
     const [wanted, sub] = location.hash.slice(1).split('/')
     if (wanted === 'lesson' && sub) { S.lessonId = sub; S.tab = 'plan' }
-    S.tab = S.lessonId ? 'plan' : TABS.some(([k]) => k === wanted) ? wanted : (S.me.member.demo ? 'coach' : 'today')  // a demo opens on Pip
+    S.tab = S.lessonId ? 'plan' : TABS.some(([k]) => k === wanted) ? wanted : (S.me.member.demo ? 'coach' : 'today')  // a demo opens on Skaiy
     S.tool = S.tab === 'tools' && TOOLS.some(([k]) => k === sub) ? sub : null
     S.screen = 'app'
     const paid = new URL(location.href).searchParams.get('paid')
-    if (paid) { S.info = paid === 'credits' ? 'Thanks. Your extra Pip messages are being added. If they don’t show within a minute, refresh this page.' : paid === 'renew' ? 'Thanks. Your renewal is being applied. If it doesn’t show within a minute, refresh this page.' : 'Thanks. Your extra hours are being added. If they don’t show within a minute, refresh this page.'; history.replaceState(null, '', location.pathname + location.hash) }
+    if (paid) { S.info = paid === 'credits' ? 'Thanks. Your extra Skaiy messages are being added. If they don’t show within a minute, refresh this page.' : paid === 'renew' ? 'Thanks. Your renewal is being applied. If it doesn’t show within a minute, refresh this page.' : 'Thanks. Your extra hours are being added. If they don’t show within a minute, refresh this page.'; history.replaceState(null, '', location.pathname + location.hash) }
   } catch (e) {
     S.screen = 'login'; S.info = e.message
   }

@@ -1,5 +1,5 @@
 // The memory page: for someone whose AI Career Coach membership has ended. Opened from
-// the link in the reminder emails. They can see what Pip holds, download it, or
+// the link in the reminder emails. They can see what Skaiy holds, download it, or
 // delete it for good. Nothing here is built from their data except text.
 const main = document.getElementById('main')
 const token = new URL(location.href).searchParams.get('t') || ''
@@ -27,13 +27,13 @@ async function show() {
   const hello = s.name ? `Hi ${s.name}. ` : ''
   let lead
   if (s.state === 'purged') lead = 'Your memory has been permanently deleted. Nothing is held.'
-  else if (s.hasAccess) lead = `${hello}You’re a member again, so Pip remembers you as normal. Open the AI Career Coach app to carry on.`
-  else if (s.state === 'trash') lead = `${hello}Pip’s memory of you is in the Trash. Pip can’t use it. It will be permanently deleted on ${fmt(s.deletedOn)}.`
-  else lead = `${hello}Pip is still holding what it knows about you. On ${s.trashOn ? fmt(s.trashOn) : 'day 30'} it moves to the Trash, and 12 months after that it’s permanently deleted.`
+  else if (s.hasAccess) lead = `${hello}You’re a member again, so Skaiy remembers you as normal. Open the AI Career Coach app to carry on.`
+  else if (s.state === 'trash') lead = `${hello}Skaiy’s memory of you is in the Trash. Skaiy can’t use it. It will be permanently deleted on ${fmt(s.deletedOn)}.`
+  else lead = `${hello}Skaiy is still holding what it knows about you. On ${s.trashOn ? fmt(s.trashOn) : 'day 30'} it moves to the Trash, and 12 months after that it’s permanently deleted.`
   const box = el('div', null, { class: 'card' })
-  box.append(el('span', 'What’s held', { class: 'label' }), el('p', 'Your chats with Pip, the notes Pip keeps about you, your work history, your answers about yourself, your private notes, and anything you shared with your coach. It’s all encrypted. Your Compass, documents, tasks and progress are separate.'))
+  box.append(el('span', 'What’s held', { class: 'label' }), el('p', 'Your chats with Skaiy, the notes Skaiy keeps about you, your work history, your answers about yourself, your private notes, and anything you shared with your coach. It’s all encrypted. Your Compass, documents, tasks and progress are separate.'))
   main.replaceChildren(
-    el('div', null, {}, el('span', 'your privacy', { class: 'note' }), el('h1', 'Pip’s memory of you'), el('p', lead)),
+    el('div', null, {}, el('span', 'your privacy', { class: 'note' }), el('h1', 'Skaiy’s memory of you'), el('p', lead)),
     s.state === 'purged' ? null : box,
     s.state === 'purged' ? null : el('div', null, { class: 'card' },
       el('span', 'Your choices', { class: 'label' }),

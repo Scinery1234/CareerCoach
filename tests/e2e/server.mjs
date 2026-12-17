@@ -7,7 +7,7 @@ import { extname, join } from 'node:path'
 import { fakeSupabase } from '../helpers/fake-supabase.js'
 process.env.JWT_SECRET = 'e2e'; process.env.SUPABASE_URL = 'http://x'; process.env.SUPABASE_SERVICE_KEY = 'k'; process.env.SUPABASE_ANON_KEY = 'k'; process.env.RESEND_API_KEY = 're'; process.env.STRIPE_SECRET_KEY = 'sk'
 process.env.NEWPAGE_MEMORY_KEY ||= Buffer.from(Array.from({ length: 32 }, (_, i) => i * 7 % 256)).toString('base64') // member data is only stored encrypted
-process.env.ANTHROPIC_API_KEY = 'sk-ant-e2e'  // Pip is scripted below; nothing leaves this machine
+process.env.ANTHROPIC_API_KEY = 'sk-ant-e2e'  // Skaiy is scripted below; nothing leaves this machine
 process.env.STRIPE_SECRET_KEY ||= 'sk_test_e2e'
 process.env.NEXT_PUBLIC_URL = 'http://localhost:4173'
 const ME = { id: '11111111-1111-4111-8111-111111111111', email: 'sam@example.com', name: 'Sam Lee', status: 'active', source: 'tools', plan_started_at: new Date().toISOString(), sessions_included: 0 }
@@ -54,4 +54,4 @@ http.createServer(async (req, res) => {
   const f = join(ROOT, p)
   if (existsSync(f) && !f.endsWith('/')) { res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }); res.end(readFileSync(f)); return }
   res.writeHead(404); res.end('nope ' + p)
-}).listen(4173, () => console.log('ready: open http://localhost:4173/__login to use the app as the seeded member (no AI key: Pip and the writers are off, everything else works)'))
+}).listen(4173, () => console.log('ready: open http://localhost:4173/__login to use the app as the seeded member (no AI key: Skaiy and the writers are off, everything else works)'))

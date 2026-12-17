@@ -204,13 +204,20 @@ class PortedGuards(unittest.TestCase):
 
 
 class FeatureSwitch(unittest.TestCase):
-    def test_reads_features_js_and_is_off_today(self):
+    def test_reads_features_js_resume_on_cover_off(self):
         saved = np_features._cache
         try:
             np_features._cache = None
-            self.assertFalse(np_features.feature_on("resume"))
+            self.assertTrue(np_features.feature_on("resume"))
             self.assertFalse(np_features.feature_on("cover"))
             self.assertTrue(np_features.feature_on("compass"), "anything not listed stays on")
+        finally:
+            np_features._cache = saved
+
+    def test_a_switched_off_resume_writer_answers_404(self):
+        saved = np_features._cache
+        try:
+            np_features._cache = {"resume": False}
             code, body = api.handle({"action": "start", "token": token()})
             self.assertEqual((code, body["code"]), (404, "feature_off"))
         finally:

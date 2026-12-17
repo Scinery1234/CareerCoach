@@ -63,7 +63,7 @@ export const READINGS_LAUNCH = {
       '- Does it honour your top values?',
       '- Does it meet your must-haves?',
       '- Does it connect to your North Star, even loosely?',
-      'Three yeses means you’ve confirmed your direction, and next week you test it in the real world. A no is a question worth talking through with Pip, or in your session with your coach.'
+      'Three yeses means you’ve confirmed your direction, and next week you test it in the real world. A no is a question worth talking through with Skaiy, or in your session with your coach.'
     ]
   },
   'l2-test': {
@@ -104,7 +104,7 @@ export const READINGS_LAUNCH = {
       '## After',
       'Write your notes the same day, and send a short thank-you. If something they said stays with you, follow it up.',
       '## Try this',
-      'Write a list of five people. Send two messages today. Pip can help you word them.'
+      'Write a list of five people. Send two messages today. Skaiy can help you word them.'
     ]
   },
   'l2-tasters': {
@@ -149,7 +149,7 @@ export const READINGS_LAUNCH = {
       '- **For your bottom option:** what would you miss if you let it go?',
       '## Why it works',
       'Most fears shrink once they have a plan attached. “If it doesn’t work out after six months, I’ll go back to operations work, which I know I can get” is a lot less frightening than “what if it fails?”.',
-      'If the fear feels bigger than the facts, and keeps coming back, Pip’s CBT focus can help you look at it calmly.',
+      'If the fear feels bigger than the facts, and keeps coming back, Skaiy’s CBT focus can help you look at it calmly.',
       '## Try this',
       'Write both answers in a few lines each. Read them back tomorrow.'
     ]
@@ -191,7 +191,7 @@ export const READINGS_LAUNCH = {
     body: [
       'Every move stalls at some point. Life gets busy, a door closes, or the energy dips. Having a plan for it is what keeps you going.',
       '## Decide now',
-      '- **Who you’ll talk to:** a friend, your coach, or Pip.',
+      '- **Who you’ll talk to:** a friend, your coach, or Skaiy.',
       '- **The smallest step:** the one you’ll take to get going again, even on a bad week.',
       '## A stall is information',
       'When you stall, ask what got in the way, not what’s wrong with you. Sometimes the step was too big. Sometimes the direction needs adjusting. Either is useful to know.',

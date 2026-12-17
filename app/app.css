@@ -234,7 +234,7 @@
 .revise .field label { font-weight: 600; font-size: 14px; }
 .base-draft { background: #fff; border: 1.5px solid var(--rule); border-radius: 8px; padding: 18px 20px; font-size: 15px; line-height: 1.5; } .base-draft p { margin: 0 0 10px; }
 
-/* ── Pip, the AI Coach: header and the slide-in panel ── */
+/* ── Skaiy, the AI Coach: header and the slide-in panel ── */
 .sky-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; }
 .sky-head h2 { margin: 0; }
 .sky-focus { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
@@ -435,7 +435,7 @@ input.sr-only:focus-visible + label.btn { outline: 3px solid var(--ink); outline
   .composer textarea { min-height: 44px; max-height: 88px; }
 }
 
-/* ── The demo screen: the conversation first, what Pip knows beside it ── */
+/* ── The demo screen: the conversation first, what Skaiy knows beside it ── */
 .keep-form { display: flex; flex-direction: column; gap: 10px; }
 .toolcard.held { opacity: .7; border-style: dashed; }
 
@@ -502,7 +502,7 @@ body.demo-mode #foot { display: none; }
 .summary .sum-list { margin: 0; padding-left: 20px; }
 .summary .sum-list li { margin: 2px 0; }
 
-/* ── Pip panel: on every screen but the Coach tab, open beside the work or minimised ── */
+/* ── Skaiy panel: on every screen but the Coach tab, open beside the work or minimised ── */
 .sky-fab { position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 20; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 18px 6px 10px; border-radius: 99px; border: 2px solid var(--ink); background: var(--hl); color: var(--ink); font: 700 16px var(--body); cursor: pointer; box-shadow: 0 6px 18px rgba(21,32,59,.22); }
 .sky-dock { position: fixed; z-index: 30; left: 8px; right: 8px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); height: min(50dvh, 460px); display: flex; flex-direction: column; gap: 8px; background: #fff; border: 2px solid var(--ink); border-radius: 18px; padding: 10px 12px; box-shadow: 0 12px 36px rgba(21,32,59,.28); }
 .sd-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -556,7 +556,7 @@ body.demo-mode #foot { display: none; }
 .start-today { display: flex; flex-direction: column; gap: 10px; }
 .start-result { background: var(--paper-2); border-left: 4px solid var(--hl); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
 .start-result p { margin: 0; }
-/* "Upload your resume" in the chat, until Pip has one */
+/* "Upload your resume" in the chat, until Skaiy has one */
 .resume-nudge { display: flex; flex-direction: column; gap: 8px; background: var(--hl); border: 2px solid var(--ink); border-radius: 14px; padding: 12px 14px; margin: 8px 0; }
 .resume-nudge p { margin: 2px 0 0; }
 .resume-nudge .btn { background: #fff; }
@@ -619,7 +619,7 @@ body.ob-tour .tabbar .tab.ob-hl { opacity: 1; background: var(--hl); border-radi
 @media (max-width: 359px) { .ob-steps { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .ob-card, .ob-back-drop, .ob-dots span { transition: none; } }
 
-/* "It's a new day": offer a fresh chat (Pip keeps its notes; the old chat is kept). */
+/* "It's a new day": offer a fresh chat (Skaiy keeps its notes; the old chat is kept). */
 .newday { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; background: var(--hl); border: 1.5px solid var(--ink); border-radius: 14px; padding: 12px 14px; font-size: 15px; line-height: 1.4; }
 .newday > div { flex: 1 1 220px; }
 .newday .btn { min-height: 44px; flex: 0 0 auto; }

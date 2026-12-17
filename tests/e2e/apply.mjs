@@ -14,23 +14,23 @@ const text = async () => (await p.evaluate(() => document.body.textContent)).rep
 const nav = async hash => { await p.goto('http://localhost:4173/app/index.html' + hash); await p.reload() }
 const step = async (name, fn) => { try { await fn(); console.log('ok  ', name) } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); await shot('fail-' + name.replace(/\W+/g, '-')) } }
 
-await step('Today loads with the alerts card and Pip’s offer', async () => {
+await step('Today loads with the alerts card and Skaiy’s offer', async () => {
   await nav('#today'); await p.waitForSelector('.ap-alerts', { timeout: 8000 })
   const t = await text()
   if (!/(1 new job that look|Jobs that looked like a fit)/.test(t)) throw new Error('alerts heading missing: ' + t.slice(0, 300))
   if (!/Looks like a strong fit, from the summary/.test(t)) throw new Error('verdict words missing')
-  if (!/Pip can help with applying/.test(t)) throw new Error('offer card missing')
+  if (!/Skaiy can help with applying/.test(t)) throw new Error('offer card missing')
   await shot('today')
 })
 await step('Not now hides the offer and is remembered', async () => {
   await p.click('text=Not now'); await p.waitForTimeout(500)
-  if (/Pip can help with applying/.test(await text())) throw new Error('offer still shown')
-  await p.reload(); await p.waitForSelector('.ap-alerts'); if (/Pip can help with applying/.test(await text())) throw new Error('offer came back after reload')
+  if (/Skaiy can help with applying/.test(await text())) throw new Error('offer still shown')
+  await p.reload(); await p.waitForSelector('.ap-alerts'); if (/Skaiy can help with applying/.test(await text())) throw new Error('offer came back after reload')
 })
 await step('Applications tool renders every card', async () => {
   await nav('#tools/apply'); await p.waitForSelector('text=Add one I applied for elsewhere', { timeout: 8000 })
   const t = await text()
-  for (const s of ['New jobs, early', 'Standard answers', 'The browser helper', 'A weekly rhythm', 'Pip and your applications', 'Nothing logged yet']) if (!t.includes(s)) throw new Error('missing card: ' + s)
+  for (const s of ['New jobs, early', 'Standard answers', 'The browser helper', 'A weekly rhythm', 'Skaiy and your applications', 'Nothing logged yet']) if (!t.includes(s)) throw new Error('missing card: ' + s)
   await shot('applications-empty')
 })
 await step('Add an application by hand, then change its status', async () => {
@@ -85,7 +85,7 @@ await step('Cover letter screen renders', async () => {
   await nav('#tools/cover'); await p.waitForSelector('text=Cover letter', { timeout: 8000 })
 })
 await step('Coach tab lists the Applying focus', async () => {
-  await nav('#coach'); await p.waitForTimeout(800); await p.click('text=What can Pip help with?'); await p.waitForTimeout(500); await shot('coach-focuses')
+  await nav('#coach'); await p.waitForTimeout(800); await p.click('text=What can Skaiy help with?'); await p.waitForTimeout(500); await shot('coach-focuses')
   if (!/Applying/.test(await text())) throw new Error('Applying focus not listed')
 })
 console.log('\nerrors:', errors.length ? errors : 'none')

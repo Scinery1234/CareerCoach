@@ -1,4 +1,4 @@
-// Getting started: the three onboarding emails (Pip, the Compass, the toolkit), the box inside the
+// Getting started: the three onboarding emails (Skaiy, the Compass, the toolkit), the box inside the
 // daily Program email, the welcome email's first steps, and which members the cron sends them to.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -45,7 +45,7 @@ const { memberDailyEmail } = await import('../lib/newpage-member-daily.js')
 test('three getting-started emails, each pointing at the right place in the app', () => {
   assert.deepEqual(ONBOARD_DAYS, [1, 3, 5])
   const pip = onboardEmail({ day: 1, name: 'Ana Reyes', brand: 'dwl' })
-  assert.equal(pip.subject, 'Meet Pip, your AI coach')
+  assert.equal(pip.subject, 'Meet Skaiy, your AI coach')
   assert.match(pip.html, /Hi Ana,/); assert.match(pip.html, /Getting started · 1 of 3/)
   assert.ok(pip.html.includes('https://dowithlife.com/app#coach'))
   assert.match(pip.html, /coaching, not therapy/)
@@ -81,13 +81,13 @@ test('only today’s onboarding email is due, never a backlog or a repeat', () =
 
 test('the daily Program email carries the getting-started box on those days', () => {
   const box = onboardBox(1, { brand: 'dwl' })
-  assert.match(box, /Getting started/); assert.match(box, /Meet Pip/)
+  assert.match(box, /Getting started/); assert.match(box, /Meet Skaiy/)
   const h = memberDailyEmail({ day: 1, quadrant: 'explore', name: 'Jo', brand: 'dwl', gettingStarted: box }).html
   assert.ok(h.includes('Getting started') && h.indexOf('Getting started') < h.indexOf('Go gently'))
   assert.ok(!memberDailyEmail({ day: 1, quadrant: 'explore', name: 'Jo', brand: 'dwl' }).html.includes('Getting started'))
 })
 
-test('the welcome email links straight to Pip, the Compass and Your context', () => {
+test('the welcome email links straight to Skaiy, the Compass and Your context', () => {
   const w = toolsWelcomeEmail({ name: 'Ana Reyes', link: 'https://dowithlife.com/app?t=abc', brand: 'dwl' }).html
   for (const h of ['?t=abc#coach', '?t=abc#tools/compass', '?t=abc#tools/context', '?t=abc#me']) assert.ok(w.includes(h), h)
   assert.match(w, /30-second tour/); assert.match(w, /three short notes/)
@@ -100,10 +100,10 @@ test('the cron sends getting started to new members not in the Program emails, o
   const r = await run()
   assert.equal(r.failed, 0, JSON.stringify(r))
   const to = e => sent.filter(s => [].concat(s.to).includes(e))
-  assert.equal(to('new1@x.co')[0]?.subject, 'Meet Pip, your AI coach')
+  assert.equal(to('new1@x.co')[0]?.subject, 'Meet Skaiy, your AI coach')
   assert.match(to('new1@x.co')[0].from, /Do With Life/)
   assert.match(to('new3@x.co')[0]?.html, /You’re on step 3, North Star/)
-  assert.equal(to('new2@x.co')[0]?.subject, 'Meet Pip, your AI coach', 'day 2 catches up a missed day 1')
+  assert.equal(to('new2@x.co')[0]?.subject, 'Meet Skaiy, your AI coach', 'day 2 catches up a missed day 1')
   assert.equal(to('old@x.co').length, 0); assert.equal(to('off@x.co').length, 0)
   // The Program member gets one email, their day 1, with the box in it.
   assert.equal(to('prog@x.co').length, 1); assert.match(to('prog@x.co')[0].html, /Getting started/)

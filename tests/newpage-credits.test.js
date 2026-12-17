@@ -1,4 +1,4 @@
-// Pip message top-ups: $10 for 100 messages, used only once the month's 300 are gone.
+// Skaiy message top-ups: $10 for 100 messages, used only once the month's 300 are gone.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fakeSupabase } from './helpers/fake-supabase.js'
@@ -17,7 +17,7 @@ const { PRICE, CREDITS_PACK } = await import('../lib/newpage-pricing.js')
 const member = () => db.rows('newpage_members').find(m => m.id === 'm1')
 const useAll = () => { db.rows('newpage_usage').push({ member_id: 'm1', month: monthKey(), kind: 'messages', count: TOOLS_CAPS.messages }) }
 
-test('the allowance is 300 Pip messages a month, and a top-up is $10 for 100', () => {
+test('the allowance is 300 Skaiy messages a month, and a top-up is $10 for 100', () => {
   assert.equal(TOOLS_CAPS.messages, 300)
   assert.equal(PRICE.creditsCents, 1000)
   assert.equal(CREDITS_PACK, 100)
@@ -68,7 +68,7 @@ test('past the allowance, each message spends one credit; within it, none', asyn
   assert.equal(member().message_credits, 98)
 })
 
-test('credits only cover Pip messages, not other limits', async () => {
+test('credits only cover Skaiy messages, not other limits', async () => {
   db.rows('newpage_usage').push({ member_id: 'm1', month: monthKey(), kind: 'covers', count: TOOLS_CAPS.covers })
   const a = await usageAllowance(member(), 'covers')
   assert.equal(a.ok, false)

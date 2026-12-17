@@ -1,5 +1,5 @@
 // With the job-search features switched off in features.js (the default for now), they are
-// gone from Pip's focus list, from Pip's prompt and tools, and from the member API.
+// gone from Skaiy's focus list, from Skaiy's prompt and tools, and from the member API.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
@@ -29,28 +29,30 @@ async function act(body) {
   return r
 }
 
-test('every job-search feature starts switched off', () => {
-  for (const k of ['resume', 'cover', 'linkedin', 'outreach', 'apply', 'extension', 'interview', 'offer', 'applying']) assert.equal(featureOn(k), false, k)
+test('the resume writer is on; the other job-search features start switched off', () => {
+  assert.equal(featureOn('resume'), true)
+  for (const k of ['cover', 'linkedin', 'outreach', 'apply', 'extension', 'interview', 'offer', 'applying']) assert.equal(featureOn(k), false, k)
   assert.equal(featureOn('compass'), true, 'anything not listed stays on')
-  assert.ok(Object.values(FEATURES).every(v => v === false))
+  assert.ok(Object.entries(FEATURES).every(([k, v]) => v === (k === 'resume')))
 })
 
-test('Pip has seven focus areas, without Interview, Offer or Applying', () => {
+test('Skaiy has seven focus areas, without Interview, Offer or Applying', () => {
   assert.deepEqual(COACH_IDS, ['career', 'recovery', 'action', 'exec', 'charge', 'cbt', 'clarity'])
   assert.equal(isCoach('interview'), false)
   assert.equal(focusCount(), 'seven')
 })
 
-test('Pip’s prompt points only to tools and focuses that are on', () => {
+test('Skaiy’s prompt points only to tools and focuses that are on', () => {
   for (const coach of ['career', 'clarity']) {
     const p = coachSystem({ member: ME, tasks: [], memory: [], coach })
-    assert.doesNotMatch(p, /Resume writer|cover letter|LinkedIn|outreach|Interview|Offer and negotiation|Applying|ten focus areas/i, coach)
+    assert.doesNotMatch(p, /cover letter|LinkedIn|outreach|Offer and negotiation|ten focus areas/i, coach)
+    assert.doesNotMatch(p, /\bInterview\b|\bApplying\b/, `${coach}: no switched-off focus names`)
   }
   assert.match(coachSystem({ member: ME, tasks: [], memory: [], coach: 'career' }), /the Compass/, 'the Career focus still points to the Compass')
 })
 
 test('the member API answers 404 for a switched-off tool, and still serves the rest', async () => {
-  for (const body of [{ action: 'resume_tailor' }, { action: 'cover_draft' }, { action: 'apply_list' }, { action: 'extension_pair' }, { action: 'alert_list' }, { action: 'doc_generate', kind: 'linkedin' }, { action: 'doc_generate', kind: 'outreach' }]) {
+  for (const body of [{ action: 'cover_draft' }, { action: 'apply_list' }, { action: 'extension_pair' }, { action: 'alert_list' }, { action: 'doc_generate', kind: 'linkedin' }, { action: 'doc_generate', kind: 'outreach' }]) {
     const r = await act(body)
     assert.equal(r.code, 404, JSON.stringify(body))
     assert.equal(r.body.code, 'feature_off')

@@ -29,7 +29,7 @@ function renderTools() {
   const t = TRIAL || 0
   document.querySelector('#form-screen .note').textContent = t ? 'free trial' : 'join'
   document.querySelector('#form-screen h1').replaceChildren(t ? 'Start your ' : 'Start ', Object.assign(document.createElement('span'), { className: 'hl', textContent: t ? (t === 7 ? 'free week' : `${t} free days`) : 'AI Career Coach' }))
-  document.querySelector('#form-screen .lead').textContent = t ? `Pip the AI Coach, the Compass, the Career Direction Report, your planner and notes. Free for ${t === 7 ? 'a week' : t + ' days'}, then $25 a month. Cancel in two taps, any time.` : 'Pip the AI Coach, the Compass, the Career Direction Report, your planner and notes. $25 a month, cancel any time.'
+  document.querySelector('#form-screen .lead').textContent = t ? `Skaiy the AI Coach, the Compass, the Career Direction Report, your planner and notes. Free for ${t === 7 ? 'a week' : t + ' days'}, then $25 a month. Cancel in two taps, any time.` : 'Skaiy the AI Coach, the Compass, the Career Direction Report, your planner and notes. $25 a month, cancel any time.'
   $('hours-field').hidden = true; $('j-code').closest('.field').hidden = true
   const box = $('summary'); box.replaceChildren()
   const row = (l, r, cls) => { const d = document.createElement('div'); d.className = 'sum ' + (cls || ''); const a = document.createElement('span'), b = document.createElement('span'); a.textContent = l; b.textContent = r; d.append(a, b); box.append(d) }
@@ -37,7 +37,7 @@ function renderTools() {
   else { row('AI Career Coach membership, monthly', '$25 / month'); row('Today', '$25', 'total') }
   text($('j-submit'), S.busy ? 'One moment…' : t ? 'Try for free' : 'Pay $25 and start')
   $('j-submit').disabled = S.busy
-  text($('j-fine'), (t ? `Card details on the next page, nothing charged today. We email you three days before the trial ends. After it, $25 a month until you cancel, which you can do any time from the app. ` : 'Pay by card on the next page. Renews each month at $25 until you cancel, which you can do any time from the app. You keep access to the end of the month you’ve paid for. ') + 'Each month includes 300 messages to Pip; everything else is unlimited. Coaching, not therapy. For people 18 and over.')
+  text($('j-fine'), (t ? `Card details on the next page, nothing charged today. We email you three days before the trial ends. After it, $25 a month until you cancel, which you can do any time from the app. ` : 'Pay by card on the next page. Renews each month at $25 until you cancel, which you can do any time from the app. You keep access to the end of the month you’ve paid for. ') + 'Each month includes 300 messages to Skaiy; everything else is unlimited. Coaching, not therapy. For people 18 and over.')
 }
 
 async function post(body) {
@@ -94,8 +94,8 @@ function showDone({ scholarship = false, email = '', session = null, checking = 
   if (!problem) {
     const steps = plan === 'tools' ? [
       checking ? 'We’ll sign you in here in a moment, and a welcome email is on its way.' : signedIn ? 'Tap the button below to open AI Career Coach.' : `Open the welcome email we’ve sent${email ? ' to ' + email : ''}. Its button signs you straight in.`,
-      'Do the 2-minute check-in under Me, so Pip knows where you’re starting from.',
-      'Say hello to Pip in the Coach tab, then look in Tools for the Compass and the writers.'
+      'Do the 2-minute check-in under Me, so Skaiy knows where you’re starting from.',
+      'Say hello to Skaiy in the Coach tab, then look in Tools for the Compass and the writers.'
     ] : [
       signedIn ? 'Tap the button below to open your AI Career Coach.' : `Open the welcome email we’ve sent${email ? ' to ' + email : ''}. Its button signs you straight in. (Check your junk folder if it’s not there in a few minutes.)`,
       'Do your 2-minute check-in, or open Today if you’ve taken the quiz. That’s your plan for the four weeks.',

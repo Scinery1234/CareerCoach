@@ -1,4 +1,4 @@
-// The demo: an empty member that Pip opens the conversation with, memory the visitor can watch
+// The demo: an empty member that Skaiy opens the conversation with, memory the visitor can watch
 // fill, and the way to keep it by paying. Runs the real endpoints over the in-memory database.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -32,7 +32,7 @@ async function act(session, body) { const r = res(); await app({ method: 'POST',
 async function pay(body, demo) { const r = res(); await checkout({ method: 'POST', headers: { 'x-forwarded-for': `10.1.0.${++ip}` }, body: { ...body, ...(demo ? { demo } : {}) } }, r); return r }
 const memberOf = session => db.rows('newpage_members').find(m => m.id === readToken(session, 'session').sub)
 
-test('a demo is an empty member that Pip opens the conversation with: no Sam, no sample data', async () => {
+test('a demo is an empty member that Skaiy opens the conversation with: no Sam, no sample data', async () => {
   const session = await start()
   const m = memberOf(session)
   assert.equal(m.source, 'demo')
@@ -53,7 +53,7 @@ test('a demo is an empty member that Pip opens the conversation with: no Sam, no
   assert.match(DEMO_OPENER, /what should I call you/i)
 })
 
-test('Pip runs the getting-to-know-you conversation and the notes it saves are the visitor’s memory', async () => {
+test('Skaiy runs the getting-to-know-you conversation and the notes it saves are the visitor’s memory', async () => {
   const session = await start()
   const sent = []
   const origFetch = globalThis.fetch
@@ -74,8 +74,8 @@ test('Pip runs the getting-to-know-you conversation and the notes it saves are t
     assert.equal(memberOf(session).demo_messages, 1)
   } finally { globalThis.fetch = origFetch }
   assert.match(sent[0].system, /THIS IS A FREE DEMO/)
-  assert.ok(sent[0].system.includes(DEMO_OPENER), 'Pip knows what it opened with')
-  assert.equal(sent[0].messages[0].role, 'user', 'the API conversation starts with the visitor, not Pip’s opener')
+  assert.ok(sent[0].system.includes(DEMO_OPENER), 'Skaiy knows what it opened with')
+  assert.equal(sent[0].messages[0].role, 'user', 'the API conversation starts with the visitor, not Skaiy’s opener')
   assert.ok(sent[0].tools.some(t => t.name === 'save_memory'), 'memory is on in the demo')
   assert.ok(!/check-in on the Me tab/.test(sent[0].system), 'no sending a stranger to a form')
   assert.equal(db.rows('newpage_memory').filter(x => x.member_id === memberOf(session).id).every(x => isEncrypted(x.note)), true, 'notes are encrypted at rest')
@@ -94,7 +94,7 @@ test('the demo prompt only applies to a demo, and says what matters', () => {
   assert.match(off, /check-in on the Me tab/, 'a normal new member is still pointed at the check-in')
 })
 
-test('Pip stops at the demo’s message limit', async () => {
+test('Skaiy stops at the demo’s message limit', async () => {
   const session = await start()
   const id = memberOf(session).id
   for (let i = 0; i < DEMO.caps.messages; i++) await demoSpend(id, 'messages')
@@ -137,7 +137,7 @@ let created = []
 setStripe({ checkout: { sessions: { create: async p => { created.push(p); return { url: 'https://stripe.test/pay' } }, retrieve: async id => stripeSessions[id] } } })
 const stripeSessions = {}
 
-test('starting checkout from a demo carries the demo member into the Stripe session, and cancelling returns to Pip', async () => {
+test('starting checkout from a demo carries the demo member into the Stripe session, and cancelling returns to Skaiy', async () => {
   const s = await start(); const id = memberOf(s).id
   const r = await pay({ action: 'start', name: 'Sam Lee', email: 'Sam@Example.com' }, s)
   assert.equal(r.code, 200, JSON.stringify(r.body))
@@ -169,7 +169,7 @@ test('keeping is refused for an ended demo, a forged token, or an email that alr
 
 test('paying turns the demo member into the paid member: same member, same memory, signed straight back in', async () => {
   const s = await start(); const id = memberOf(s).id
-  // The visitor talks, Pip saves what it learns.
+  // The visitor talks, Skaiy saves what it learns.
   const origFetch = globalThis.fetch; let n = 0
   globalThis.fetch = async () => (++n === 1
     ? new Response(JSON.stringify({ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't', name: 'save_memory', input: { note: 'Wants a role with school-hours shifts near Geelong.' } }] }), { status: 200 })
@@ -190,12 +190,12 @@ test('paying turns the demo member into the paid member: same member, same memor
   assert.equal(m.data_key, keyBefore, 'same key, so the memory still opens')
   assert.ok(new Date(m.access_until) - Date.now() > 7 * 24 * 3600e3, 'trial plus a day of grace, not the 24 hours of the demo')
   assert.equal(db.rows('newpage_members').filter(x => x.email === 'sam@example.com').length, 1, 'no second member')
-  // Everything Pip learned is still there, through the same session the visitor already holds.
+  // Everything Skaiy learned is still there, through the same session the visitor already holds.
   const me = (await act(s, { action: 'me' })).body
   assert.equal(me.member.demo, null, 'no longer a demo')
   assert.equal(me.member.plan, 'tools')
   assert.deepEqual(me.memory.map(x => x.note), ['Wants a role with school-hours shifts near Geelong.'])
-  assert.equal(me.messages.length, 3, 'Pip’s opener and the conversation so far')
+  assert.equal(me.messages.length, 3, 'Skaiy’s opener and the conversation so far')
   // The page they land on after Stripe signs them in as that member.
   const c = res(); await checkout({ method: 'POST', headers: { 'x-forwarded-for': '10.2.0.1' }, body: { action: 'claim', sid: session.id } }, c)
   assert.equal(c.code, 200, JSON.stringify(c.body))
@@ -221,7 +221,7 @@ test('a converted member is never swept, and an unconverted demo past its time i
   assert.ok(!db.rows('newpage_members').some(m => m.id === stale.id), 'the expired demo goes')
 })
 
-test('the demo does not start while Pip is switched off, and says so instead of opening a dead chat', async () => {
+test('the demo does not start while Skaiy is switched off, and says so instead of opening a dead chat', async () => {
   const key = process.env.ANTHROPIC_API_KEY
   delete process.env.ANTHROPIC_API_KEY
   const before = db.rows('newpage_members').length
@@ -231,7 +231,7 @@ test('the demo does not start while Pip is switched off, and says so instead of 
     const r = res(); await demoApi({ method: 'POST', headers: { 'x-forwarded-for': '10.9.0.2' }, body: { action: 'start', code: '', website: '' } }, r)
     assert.equal(r.code, 503)
     assert.equal(r.body.code, 'unavailable')
-    assert.match(r.body.error, /Pip isn’t switched on yet/)
+    assert.match(r.body.error, /Skaiy isn’t switched on yet/)
     assert.equal(db.rows('newpage_members').length, before, 'no member was created')
   } finally { process.env.ANTHROPIC_API_KEY = key }
   const ok = res(); await demoApi({ method: 'POST', headers: { 'x-forwarded-for': '10.9.0.3' }, body: { action: 'info' } }, ok)

@@ -168,7 +168,7 @@ async function renderMember(aside, id, msg = '') {
   where.append(el('span', 'Where they are', { class: 'label' }),
     el('p', m.quadrant ? `Plan: ${m.quadrant}. ${d.position.complete ? 'Finished the four weeks.' : `Week ${d.position.week}, day ${d.position.day}.`} ${d.stepsDone} program steps ticked off.` : 'No plan yet: they haven’t done the check-in.'),
     el('p', c ? `Latest check-in: clarity ${c.clarity}/16, capacity ${c.capacity}/16 (${c.quadrant}) on ${fmtD(c.created_at)}.` : 'No check-ins yet.', { class: 'small' }),
-    el('p', `Last signed in: ${m.last_login_at ? fmtD(m.last_login_at) : 'never'}. Access: ${m.access_until ? 'until ' + fmtD(m.access_until) : 'no end date'}. Sessions: ${m.sessions_included ?? 1} included. Bought Pip messages left: ${m.message_credits || 0}. Site: ${m.brand === 'dwl' ? 'Do With Life' : 'AI Career Coach'}.`, { class: 'small muted' }))
+    el('p', `Last signed in: ${m.last_login_at ? fmtD(m.last_login_at) : 'never'}. Access: ${m.access_until ? 'until ' + fmtD(m.access_until) : 'no end date'}. Sessions: ${m.sessions_included ?? 1} included. Bought Skaiy messages left: ${m.message_credits || 0}. Site: ${m.brand === 'dwl' ? 'Do With Life' : 'AI Career Coach'}.`, { class: 'small muted' }))
   if (d.goals.length) { const ul = el('ul', null, { class: 'small' }); for (const g of d.goals) ul.append(el('li', `${g.done ? '✓ ' : ''}${g.title}${g.target ? ' (by ' + g.target + ')' : ''}`)); where.append(el('span', 'Their goals', { class: 'label' }), ul) }
 
   where.append(el('p', d.programEmails ? `Program emails sent: ${d.emails.length ? d.emails.map(x => `${x.kind} (${fmtD(x.sent_at)})`).join(', ') : 'none yet'}.` : 'They have turned program emails off.', { class: 'small muted' }))
@@ -184,11 +184,11 @@ async function renderMember(aside, id, msg = '') {
   const readList = [
     m.quadrant && `their plan and check-ins (below)`,
     d.compass && 'their Compass (below)',
-    d.briefAt && `the session brief Pip wrote with them on ${fmtD(d.briefAt)} (“View session brief” under Account)`,
+    d.briefAt && `the session brief Skaiy wrote with them on ${fmtD(d.briefAt)} (“View session brief” under Account)`,
     latestShare && `the context they shared on ${fmtD(latestShare.at)}`,
     d.privacy.chats && 'their chats, which they let you read'
   ].filter(Boolean)
-  prep.append(el('p', readList.length ? `To read first: ${readList.join('; ')}.` : 'They haven’t shared anything beyond their plan yet. You could ask them to share their context from Your context in the app, or to write a session brief with Pip (Tools).', { class: 'small' }))
+  prep.append(el('p', readList.length ? `To read first: ${readList.join('; ')}.` : 'They haven’t shared anything beyond their plan yet. You could ask them to share their context from Your context in the app, or to write a session brief with Skaiy (Tools).', { class: 'small' }))
   if (!['share', 'all'].includes(d.privacy.level)) prep.append(el('p', 'They haven’t let you see their context. Only their plan, check-ins, goals and Compass show here.', { class: 'small muted' }))
 
   // Their Compass (program work; members are told their coach sees it)
@@ -205,31 +205,31 @@ async function renderMember(aside, id, msg = '') {
     line('Next actions', cp.actions)
   }
 
-  // Pip's memory: only what the member has let Coach see
+  // Skaiy's memory: only what the member has let Coach see
   const pv = d.privacy
   const LEVEL = { private: 'Nothing: they keep their chats private', share: 'Only what they choose to share', all: 'All their chats' }
   const mem = el('div', null, { class: 'card' })
-  mem.append(el('span', 'Pip memory and privacy', { class: 'label' }),
+  mem.append(el('span', 'Skaiy memory and privacy', { class: 'label' }),
     el('p', `They let you see: ${pv.level ? LEVEL[pv.level] : 'nothing yet (they haven’t chosen)'}.`),
     el('p', pv.encryption ? 'Stored encrypted.' : 'Private storage isn’t set up, so nothing can be shared with you yet.', { class: 'small muted' }))
   if (pv.memoryState === 'trash') mem.append(el('p', `Their memory is in the Trash${pv.deleteOn ? ` and is permanently deleted on ${fmtD(pv.deleteOn)}` : ''}. You can’t see it.`, { class: 'small' }))
   else if (pv.trashOn) mem.append(el('p', `Their membership ended. Their memory moves to the Trash on ${fmtD(pv.trashOn)}.`, { class: 'small' }))
-  const msgs = (arr, who) => { const ul = el('div', null, { class: 'mp-chat' }); for (const x of arr) ul.append(el('p', `${x.role === 'user' ? who : 'Pip'}${x.focus ? ' (' + x.focus + ')' : ''}: ${x.content}`, { class: x.role === 'user' ? 'me' : '' })); return ul }
+  const msgs = (arr, who) => { const ul = el('div', null, { class: 'mp-chat' }); for (const x of arr) ul.append(el('p', `${x.role === 'user' ? who : 'Skaiy'}${x.focus ? ' (' + x.focus + ')' : ''}: ${x.content}`, { class: x.role === 'user' ? 'me' : '' })); return ul }
   for (const sh of pv.shares) {
     const det = el('details', null, { class: 'mp-share' }, el('summary', `${sh.kind === 'chat' ? 'A chat' : 'Their context'} · shared ${fmtD(sh.at)}${sh.content.note ? ' · “' + sh.content.note.slice(0, 60) + '”' : ''}`))
     if (sh.kind === 'chat') det.append(msgs(sh.content.messages || [], m.name || 'Them'))
     else {
       for (const [k, v] of Object.entries(sh.content.about || {})) det.append(el('p', `${k}: ${v}`, { class: 'small' }))
-      if ((sh.content.notes || []).length) { det.append(el('b', 'Notes Pip keeps')); const ul = el('ul'); for (const n of sh.content.notes) ul.append(el('li', n)); det.append(ul) }
+      if ((sh.content.notes || []).length) { det.append(el('b', 'Notes Skaiy keeps')); const ul = el('ul'); for (const n of sh.content.notes) ul.append(el('li', n)); det.append(ul) }
       if (sh.content.resume) det.append(el('details', null, {}, el('summary', 'Their resume'), el('pre', sh.content.resume, { class: 'mp-pre' })))
       for (const f of sh.content.uploads || []) det.append(el('details', null, {}, el('summary', `Document: ${f.name}`), el('pre', f.text, { class: 'mp-pre' })))
     }
     mem.append(det)
   }
   if (pv.chats) {
-    const det = el('details', null, { class: 'mp-share' }, el('summary', `Their chats and what Pip has learned (${pv.chats.messages.length} messages)`))
+    const det = el('details', null, { class: 'mp-share' }, el('summary', `Their chats and what Skaiy has learned (${pv.chats.messages.length} messages)`))
     det.append(msgs(pv.chats.messages, m.name || 'Them'))
-    if (pv.chats.notes.length) { det.append(el('b', 'Notes Pip keeps')); const ul = el('ul'); for (const n of pv.chats.notes) ul.append(el('li', n)); det.append(ul) }
+    if (pv.chats.notes.length) { det.append(el('b', 'Notes Skaiy keeps')); const ul = el('ul'); for (const n of pv.chats.notes) ul.append(el('li', n)); det.append(ul) }
     for (const [k, v] of Object.entries(pv.chats.about)) det.append(el('p', `${k}: ${v}`, { class: 'small' }))
     if (pv.chats.resume) det.append(el('details', null, {}, el('summary', 'Their resume'), el('pre', pv.chats.resume, { class: 'mp-pre' })))
     for (const f of pv.chats.uploads || []) det.append(el('details', null, {}, el('summary', `Document: ${f.name}`), el('pre', f.text, { class: 'mp-pre' })))
@@ -271,7 +271,7 @@ async function renderMember(aside, id, msg = '') {
   for (const t of d.tasks) {
     const r = el('div', null, { class: 'mp-task' + (t.done ? ' done' : '') })
     const when = [t.due ? fmtD(t.due) : '', t.block_start ? t.block_start.slice(0, 5) + (t.block_mins ? ` (${t.block_mins} min)` : '') : ''].filter(Boolean).join(' · ')
-    r.append(el('span', `${t.done ? '✓ ' : ''}${t.title}`), el('small', [when, t.source === 'vik' ? 'from you' : t.source === 'coach' ? 'from Pip' : t.source === 'compass' ? 'Compass' : ''].filter(Boolean).join(' · '), { class: 'muted' }))
+    r.append(el('span', `${t.done ? '✓ ' : ''}${t.title}`), el('small', [when, t.source === 'vik' ? 'from you' : t.source === 'coach' ? 'from Skaiy' : t.source === 'compass' ? 'Compass' : ''].filter(Boolean).join(' · '), { class: 'muted' }))
     if (t.source === 'vik') {
       const x = el('button', '×', { type: 'button', class: 'mp-x', 'aria-label': `Remove ${t.title}` })
       x.addEventListener('click', async () => { try { await api('POST', { id, deleteTask: t.id }, MEMBERS); await renderMember(aside, id) } catch (err) { alert(err.message) } })
@@ -299,8 +299,8 @@ async function renderMember(aside, id, msg = '') {
   date.addEventListener('click', async () => { const v = prompt('Access ends on (YYYY-MM-DD), or leave blank for no end date:', m.access_until ? m.access_until.slice(0, 10) : ''); if (v === null) return; try { await api('POST', { id, accessUntil: v.trim() || null }, MEMBERS) } catch (e) { alert(e.message) } loadMembers(); renderMember(aside, id) })
   const more = btn('+1 session')
   more.addEventListener('click', async () => { try { await api('POST', { id, sessionsIncluded: (m.sessions_included ?? 1) + 1 }, MEMBERS) } catch (e) { alert(e.message) } loadMembers(); renderMember(aside, id) })
-  const credits = btn('Set Pip credits')
-  credits.addEventListener('click', async () => { const v = prompt(`Bought Pip messages left for ${m.email} (used after the monthly allowance):`, String(m.message_credits || 0)); if (v === null) return; try { await api('POST', { id, messageCredits: Number(v.trim()) }, MEMBERS) } catch (e) { alert(e.message) } loadMembers(); renderMember(aside, id) })
+  const credits = btn('Set Skaiy credits')
+  credits.addEventListener('click', async () => { const v = prompt(`Bought Skaiy messages left for ${m.email} (used after the monthly allowance):`, String(m.message_credits || 0)); if (v === null) return; try { await api('POST', { id, messageCredits: Number(v.trim()) }, MEMBERS) } catch (e) { alert(e.message) } loadMembers(); renderMember(aside, id) })
   const brief = btn('View session brief')
   brief.addEventListener('click', async () => {
     try {
@@ -319,8 +319,8 @@ async function renderMember(aside, id, msg = '') {
       view.hidden = false; closePanel(); view.scrollIntoView({ block: 'start' })
     } catch (e) { alert(e.message) }
   })
-  const erase = btn('Delete Pip memory now')
-  erase.addEventListener('click', async () => { if (!confirm(`Permanently delete everything Pip holds for ${m.email}: chats, notes, resume, answers and shares? This can’t be undone. Use it for a deletion request.`)) return; try { await api('POST', { id, eraseMemory: true }, MEMBERS) } catch (e) { alert(e.message) } loadMembers(); renderMember(aside, id) })
+  const erase = btn('Delete Skaiy memory now')
+  erase.addEventListener('click', async () => { if (!confirm(`Permanently delete everything Skaiy holds for ${m.email}: chats, notes, resume, answers and shares? This can’t be undone. Use it for a deletion request.`)) return; try { await api('POST', { id, eraseMemory: true }, MEMBERS) } catch (e) { alert(e.message) } loadMembers(); renderMember(aside, id) })
   const arow = el('div', null, { class: 'row' }); arow.append(sel, renew, date, more, credits, brief, erase)
   acct.append(el('span', 'Account', { class: 'label' }), arow)
 
@@ -405,12 +405,12 @@ $('health-btn').addEventListener('click', async () => {
 async function loadDemo() {
   try {
     const d = await api('GET', null, '/api/newpage/demo')
-    $('demo-stats').textContent = `Last 30 days: ${d.stats.visitors30d} demo visitors, ${d.stats.messages30d} Pip messages, ${d.stats.docs30d} documents. ${d.stats.feedbackTotal} pieces of feedback in total. Limits per visitor: ${d.caps.messages} messages, ${d.caps.docs} documents; across everyone per day: ${d.dailyCap.messages} messages, ${d.dailyCap.docs} documents.`
+    $('demo-stats').textContent = `Last 30 days: ${d.stats.visitors30d} demo visitors, ${d.stats.messages30d} Skaiy messages, ${d.stats.docs30d} documents. ${d.stats.feedbackTotal} pieces of feedback in total. Limits per visitor: ${d.caps.messages} messages, ${d.caps.docs} documents; across everyone per day: ${d.dailyCap.messages} messages, ${d.dailyCap.docs} documents.`
     const cb = $('demo-codes'); cb.replaceChildren()
     const active = d.codes.filter(c => c.active)
     cb.append(el('p', active.length ? `Invitation-only. Codes: ${active.map(c => `${c.code} (${c.uses}${c.max_uses ? ' of ' + c.max_uses : ''} used)`).join(', ')}. Share as /demo?code=THECODE.` : 'Open to anyone with the link.', { class: 'small' }))
     for (const c of active) { const b = btn(`Stop ${c.code}`); b.addEventListener('click', async () => { await api('POST', { action: 'code_off', code: c.code }, '/api/newpage/demo'); loadDemo() }); cb.append(b) }
-    $('tester-about').textContent = `People on this list can use the test demo at ${location.origin}/demo/test: ${d.testCaps.messages} messages with Pip for ${d.testDays} days. They enter their email there and we email them a link. Their ${d.testDays} days start when they first open it. Adding someone again gives them a new one once theirs has ended.`
+    $('tester-about').textContent = `People on this list can use the test demo at ${location.origin}/demo/test: ${d.testCaps.messages} messages with Skaiy for ${d.testDays} days. They enter their email there and we email them a link. Their ${d.testDays} days start when they first open it. Adding someone again gives them a new one once theirs has ended.`
     const tl = $('tester-list'); tl.replaceChildren()
     if (!d.testers.length) tl.append(el('p', 'No testers yet.', { class: 'small muted' }))
     for (const t of d.testers) {

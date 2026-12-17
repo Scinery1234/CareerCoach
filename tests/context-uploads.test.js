@@ -30,14 +30,14 @@ test('uploaded documents keep only well-formed entries, within the limits', () =
   assert.deepEqual(cleanUploads({ files: 'nope' }), [])
 })
 
-test('Pip invites a resume upload only when there is none, and never in the demo', () => {
+test('Skaiy invites a resume upload only when there is none, and never in the demo', () => {
   const base = { member, tasks: [], memory: [] }
   assert.match(coachSystem(base), /Upload your resume/)
   assert.doesNotMatch(coachSystem({ ...base, resume: 'Ten years in retail.' }), /Upload your resume/)
   assert.doesNotMatch(coachSystem({ ...base, demo: true }), /Upload your resume/)
 })
 
-test('Pip sees the other documents, shortened, as member text', () => {
+test('Skaiy sees the other documents, shortened, as member text', () => {
   const s = coachSystem({ member, tasks: [], memory: [], resume: 'CV', uploads: [{ name: 'Review.docx', text: 'Strong stakeholder work. ' + 'z'.repeat(5000) }] })
   assert.match(s, /Other documents they uploaded/)
   assert.match(s, /<member>Review\.docx: Strong stakeholder work/)
@@ -69,7 +69,7 @@ test('the coach’s Compass summary is empty until something is filled in', () =
   assert.equal(c.updatedAt, '2026-12-01')
 })
 
-test('Pip points someone without a direction to the Compass, wherever they are with it', async () => {
+test('Skaiy points someone without a direction to the Compass, wherever they are with it', async () => {
   const { compassNudge } = await import('../lib/newpage-coach.js')
   const { cleanCompass } = await import('../lib/newpage-tools.js')
   assert.match(compassNudge(null), /suggest the Compass/)

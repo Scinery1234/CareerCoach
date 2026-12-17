@@ -44,7 +44,7 @@ function prepBox(ctx, me) {
         h('label', { class: 'check', for: 'sess-share' },
           h('input', { id: 'sess-share', type: 'checkbox', ...(shareOn(me) ? { checked: '' } : {}), onchange: e => { L.share = e.target.checked; ctx.render() } }),
           h('span', {}, 'Share my context with my coach for this session')),
-        h('p', { class: 'small muted' }, 'A copy of your answers, work history, documents and what Pip has learned, as they are now. Your chats stay private. You can take it back any time in Your context.'),
+        h('p', { class: 'small muted' }, 'A copy of your answers, work history, documents and what Skaiy has learned, as they are now. Your chats stay private. You can take it back any time in Your context.'),
         shareOn(me) && level !== 'share' && h('p', { class: 'small' }, level === 'private'
           ? 'This changes Your context from “Nothing” to “Only what I share”.'
           : 'This sets Your context to “Only what I share”.')))
@@ -54,7 +54,7 @@ export function sessionScreen(ctx) {
   if (ctx.S.me.member.demo) return h('section', { class: 'screen' }, h('button', { class: 'link-btn back', type: 'button', onclick: () => ctx.go('tools') }, '← Tools'), h('h2', {}, 'A session with a human coach'), h('p', {}, 'Members can book 60-minute online sessions with a human career coach, a qualified career counsellor and psychotherapist, from here. Booking isn’t part of the demo.'), h('a', { class: 'btn btn-primary', href: '/join' }, 'Join AI Career Coach'))
   const me = ctx.S.me, s = me.sessions
   const back = h('button', { class: 'link-btn back', type: 'button', onclick: () => { L.done = null; ctx.go('tools') } }, '← Tools')
-  const head = h('div', {}, back, h('h2', {}, 'A session with a human coach'), h('p', { class: 'muted' }, 'A 60-minute online session with a human career coach, a qualified career counsellor and psychotherapist. Pip is here any time; a session is for when you want a person: a big decision, a pattern that keeps repeating, or interview practice. Your coach sees your Compass and what you choose to share beforehand, so you start where you are.'))
+  const head = h('div', {}, back, h('h2', {}, 'A session with a human coach'), h('p', { class: 'muted' }, 'A 60-minute online session with a human career coach, a qualified career counsellor and psychotherapist. Skaiy is here any time; a session is for when you want a person: a big decision, a pattern that keeps repeating, or interview practice. Your coach sees your Compass and what you choose to share beforehand, so you start where you are.'))
 
   const upcoming = s.upcoming.length > 0 && h('div', { class: 'card' }, h('span', { class: 'label' }, 'Booked'),
     s.upcoming.map(u => h('p', {}, h('b', {}, `${fmtDay(u.date)}, ${fmtTime(u.time)}`), ' (Sydney time). The link and calendar invite are in your email.')),

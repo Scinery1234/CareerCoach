@@ -53,7 +53,7 @@
           <select id="g-source" style="min-height:50px;border:1.5px solid #C9D3E3;border-radius:12px;padding:10px 14px;background:#fff;font-size:17px"><option value="pass">Premium pass (free paid membership)</option><option value="purchase">Paid</option><option value="scholarship">Scholarship</option><option value="manual">Other</option></select></div>
         <div class="field"><label for="g-access">How long they have access</label>
           <select id="g-access" style="min-height:50px;border:1.5px solid #C9D3E3;border-radius:12px;padding:10px 14px;background:#fff;font-size:17px"><option value="1w">1 week</option><option value="2w">2 weeks</option><option value="4w">4 weeks (the program)</option><option value="1m" selected>1 month</option><option value="3m">3 months</option><option value="6m">6 months</option><option value="12m">12 months</option><option value="none">No end date (for testing)</option></select></div>
-        <p class="small muted" id="g-pass-note">A premium pass is the $25 membership for free: everything a paying member has, with the same monthly limits (300 Pip messages), until the date. No card. When it ends they can join to keep going.</p>
+        <p class="small muted" id="g-pass-note">A premium pass is the $25 membership for free: everything a paying member has, with the same monthly limits (300 Skaiy messages), until the date. No card. When it ends they can join to keep going.</p>
         <div class="field" id="g-site-field"><label for="g-site">Which site (for the welcome email)</label>
           <select id="g-site" style="min-height:50px;border:1.5px solid #C9D3E3;border-radius:12px;padding:10px 14px;background:#fff;font-size:17px"><option value="dwl">Do With Life</option><option value="aicc">AI Career Coach</option></select></div>
         <label class="check" for="g-welcome"><input id="g-welcome" type="checkbox" checked><span>Send the welcome email</span></label>
@@ -61,14 +61,14 @@
         <button class="btn btn-primary" type="submit" id="g-go">Give access</button>
         <p id="g-status" role="status"></p>
       </form>
-      <p class="soft" id="enc-warn" role="alert" hidden><b>Private storage isn’t set up.</b> Add <code>NEWPAGE_MEMORY_KEY</code> in Vercel (see the setup notes) and redeploy. Until then Pip can’t keep notes, members can’t save their answers or share anything with you, and resumes are stored as plain text.</p>
+      <p class="soft" id="enc-warn" role="alert" hidden><b>Private storage isn’t set up.</b> Add <code>NEWPAGE_MEMORY_KEY</code> in Vercel (see the setup notes) and redeploy. Until then Skaiy can’t keep notes, members can’t save their answers or share anything with you, and resumes are stored as plain text.</p>
       <div class="card" id="brief-view" hidden></div>
       <div class="card"><span class="label">Everyone with access</span><div id="member-list"><p class="muted small">Loading…</p></div></div>
     </section>
 
     <section class="screen" id="demo" hidden>
       <h2>Demo and feedback</h2>
-      <p>Anyone with the link <b>/demo</b> can try AI Career Coach for 24 hours: Pip opens the conversation, gets to know them and saves notes they can see, and joining keeps it. Add an invite code below to make it invitation-only; remove all codes to open it again.</p>
+      <p>Anyone with the link <b>/demo</b> can try AI Career Coach for 24 hours: Skaiy opens the conversation, gets to know them and saves notes they can see, and joining keeps it. Add an invite code below to make it invitation-only; remove all codes to open it again.</p>
       <div class="card"><div id="demo-stats" class="small muted">Loading…</div>
         <div class="row" style="margin-top:8px"><input id="dc-code" type="text" placeholder="New invite code, e.g. FRIENDS" maxlength="40" style="min-height:44px;border:1.5px solid #C9D3E3;border-radius:10px;padding:6px 10px;font:inherit;font-size:15px"><input id="dc-max" type="number" min="1" placeholder="Max uses (optional)" style="min-height:44px;border:1.5px solid #C9D3E3;border-radius:10px;padding:6px 10px;font:inherit;font-size:15px;width:170px"><button class="btn btn-secondary" type="button" id="dc-add" style="min-height:44px;font-size:14px;padding:6px 12px">Add code</button></div>
         <div id="demo-codes"></div></div>

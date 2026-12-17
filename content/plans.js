@@ -17,7 +17,7 @@ export const PLANS = {
         'Put it in your calendar at the same time each day, so you’re not relying on willpower.',
         'At the end of the week, write one line: what changed, even slightly, on the days you did it?'
       ],
-      withNewPage: 'Pip’s Recovery focus is a calm space to talk through how you’re really going, and your planner keeps the reset in your calendar with reminders.'
+      withNewPage: 'Skaiy’s Recovery focus is a calm space to talk through how you’re really going, and your planner keeps the reset in your calendar with reminders.'
     },
     {
       title: 'Lighten the load',
@@ -27,7 +27,7 @@ export const PLANS = {
         'Circle the career worry that takes up the most room. Next to it, write the smallest thing that would make it feel lighter: sending one email, asking one question, or deciding not to decide until next month.',
         'Pick one thing on the list to drop, delay or hand to someone else this week, and do it.'
       ],
-      withNewPage: 'Reducing the charge is a short, guided conversation with Pip for the dread or heaviness a worry brings. You rate how strong the feeling is from 1 to 10, make some room for it, and rate it again at the end.'
+      withNewPage: 'Reducing the charge is a short, guided conversation with Skaiy for the dread or heaviness a worry brings. You rate how strong the feeling is from 1 to 10, make some room for it, and rate it again at the end.'
     },
     {
       title: 'A gentle look ahead',
@@ -37,7 +37,7 @@ export const PLANS = {
         'Finish this sentence three times, quickly, without editing: “I’d like more of…”',
         'Look at what repeats. That’s a clue, not a decision. Keep these notes for next week.'
       ],
-      withNewPage: 'Pip, your AI Coach, helps you put words to what you notice, and its Recovery focus is there if it’s a heavy week.'
+      withNewPage: 'Skaiy, your AI Coach, helps you put words to what you notice, and its Recovery focus is there if it’s a heavy week.'
     },
     {
       title: 'Check in and make a gentle map',
@@ -48,7 +48,7 @@ export const PLANS = {
         'Your North Star: write a short paragraph picturing your number one value fully lived by your number one “I am”, in an ordinary week. Don’t worry about jobs. Then write what work would need to be like for you to have energy left over: the most hours a week, how much stress is okay, and where you’d like to work.',
         'Choose your next small step. If you feel steadier, try the Explore plan. If you’re still low on energy, repeat weeks 1 and 2 and be kind to yourself. That’s pacing, not failing. If you’ve felt flat or exhausted for more than a few weeks, it’s worth talking to your GP or a counsellor.'
       ],
-      withNewPage: 'The Compass takes you through your values, who you are, your North Star and what you need from work, in small pieces at your own pace. It saves to your account, and Pip knows what you find. Pip helps you choose the next step.',
+      withNewPage: 'The Compass takes you through your values, who you are, your North Star and what you need from work, in small pieces at your own pace. It saves to your account, and Skaiy knows what you find. Skaiy helps you choose the next step.',
       tool: 'compass'
     }
   ],
@@ -62,7 +62,7 @@ export const PLANS = {
         'Strengths: write three things you know (subjects, industries, how things work), three things you can do well (skills people ask you for) and three things you care about, even if you’re not paid for them.',
         'Ask two people who know you well: “When do you see me at my best?” Write down what they say, word for word.'
       ],
-      withNewPage: 'Pip talks through anything that surprises you, and your planner keeps the two conversations in your calendar.'
+      withNewPage: 'Skaiy talks through anything that surprises you, and your planner keeps the two conversations in your calendar.'
     },
     {
       title: 'Generate options',
@@ -84,7 +84,7 @@ export const PLANS = {
         'Choose what to test: lay your top ideas from week 2 beside your values, your strengths and your North Star. Pick a top choice and a second choice, and write one line on why each made the list.',
         'Plan three small experiments for your top two choices: a 20-minute coffee chat with someone doing the work, a free taster (a short course, a webinar, a day of volunteering), and a close read of five job ads. Put each in your calendar with a date, and do the first one this week.'
       ],
-      withNewPage: 'The Compass takes you through all of this in ten short steps: values, who you are, your North Star, what you need, strengths, mixing ideas, sorting them, choosing, a plan and first steps. You can use your answers from weeks 1 and 2 as you go. It saves to your account, and Pip knows what you find. Your planner schedules each experiment.',
+      withNewPage: 'The Compass takes you through all of this in ten short steps: values, who you are, your North Star, what you need, strengths, mixing ideas, sorting them, choosing, a plan and first steps. You can use your answers from weeks 1 and 2 as you go. It saves to your account, and Skaiy knows what you find. Your planner schedules each experiment.',
       tool: 'compass'
     },
     {
@@ -96,7 +96,7 @@ export const PLANS = {
         'Write a simple plan: Now (what you’ll do in the next month), Building (skills or contacts to build over 3 to 6 months) and Making the move (what the move itself looks like). Put your first three steps in your calendar with dates.',
         'Retake the quiz. You may well be in Launch.'
       ],
-      withNewPage: 'Pip helps you make sense of what you learned and turns your plan into goals and tasks in your planner. Pip’s Clarity compass focus is there if you’re torn.'
+      withNewPage: 'Skaiy helps you make sense of what you learned and turns your plan into goals and tasks in your planner. Skaiy’s Clarity compass focus is there if you’re torn.'
     }
   ],
 
@@ -109,7 +109,7 @@ export const PLANS = {
         'Shrink it until it takes 15 minutes or less. Ask: what is the very first physical action? “Open a new email and write the first line” is a first action. “Sort out my career” isn’t. Do it this week, at a set time.',
         'Afterwards, notice what made starting hard. Fear of getting it wrong? Too many steps? Low energy? Not knowing where to begin? Write one line.'
       ],
-      withNewPage: 'Pip’s Action focus helps you work out what’s underneath the avoidance, without judgement.'
+      withNewPage: 'Skaiy’s Action focus helps you work out what’s underneath the avoidance, without judgement.'
     },
     {
       title: 'Find your reason',
@@ -120,7 +120,7 @@ export const PLANS = {
         'Your North Star: write a short paragraph picturing your number one value fully lived by your number one “I am”, in an ordinary week. It can be about any part of life.',
         'Your goal: write it in one sentence, like “Get a role as … by …”, then check it against your North Star. Does it serve your number one value? If not, adjust the goal until it does. This is the reason to come back to when starting feels heavy.'
       ],
-      withNewPage: 'The Compass takes you through your values, who you are and your North Star, then helps you choose a direction and plan your first steps. It saves to your account, and Pip knows what you find. Pip’s Executive function focus helps you get your goal into clear steps.',
+      withNewPage: 'The Compass takes you through your values, who you are and your North Star, then helps you choose a direction and plan your first steps. It saves to your account, and Skaiy knows what you find. Skaiy’s Executive function focus helps you get your goal into clear steps.',
       tool: 'compass'
     },
     {
@@ -133,7 +133,7 @@ export const PLANS = {
         'Show up to your three blocks, even if you only do 10 minutes. Work in 25-minute stretches with a timer, then take a 5-minute break.',
         'If a block slips, don’t ask why you failed. Ask what got in the way, and what would make it easier next time. Move the block to another day instead of skipping it.'
       ],
-      withNewPage: 'Pip’s Executive function focus helps you break goals down, your planner holds the blocks and emails you a reminder each morning, and Pip’s Action focus is there when a block slips.'
+      withNewPage: 'Skaiy’s Executive function focus helps you break goals down, your planner holds the blocks and emails you a reminder each morning, and Skaiy’s Action focus is there when a block slips.'
     },
     {
       title: 'Finish something you can see',
@@ -143,7 +143,7 @@ export const PLANS = {
         'Write down your wins from the month, including the small ones. Reread your North Star paragraph, then pick your next milestone and book its blocks.',
         'Retake the quiz and see where you are.'
       ],
-      withNewPage: 'Your planner holds the steps and the Progress Report shows how far you’ve come, and Pip helps you choose the next milestone.'
+      withNewPage: 'Your planner holds the steps and the Progress Report shows how far you’ve come, and Skaiy helps you choose the next milestone.'
     }
   ],
 
@@ -157,7 +157,7 @@ export const PLANS = {
         'Your North Star: write a short paragraph picturing your number one value fully lived by your number one “I am”. Does your direction fit that picture? If it’s close, keep it. If something’s off, switch to one of your other two roles, or write what you’d change.',
         'Write your plan in three lines: Now (the next month), Building (the next 3 to 6 months) and Making the move. The “Now” line is the rest of this plan: test it in the real world, weigh it up, and decide.'
       ],
-      withNewPage: 'The Compass takes you through all of this in ten short steps: values, who you are, your North Star, what you need from work, strengths, mixing and sorting ideas, choosing, a plan and first steps. It saves to your account, and Pip knows what you find. Pip can help you pressure-test your choice.',
+      withNewPage: 'The Compass takes you through all of this in ten short steps: values, who you are, your North Star, what you need from work, strengths, mixing and sorting ideas, choosing, a plan and first steps. It saves to your account, and Skaiy knows what you find. Skaiy can help you pressure-test your choice.',
       tool: 'compass'
     },
     {
@@ -169,7 +169,7 @@ export const PLANS = {
         'Try one small taster if you can: a short course, a volunteer shift, a side project, or a day shadowing someone.',
         'After each test, write two lines: what gave you energy, and what drained it.'
       ],
-      withNewPage: 'Pip helps you plan who to talk to and what to ask, and makes sense of what you learn. Your planner holds the steps.'
+      withNewPage: 'Skaiy helps you plan who to talk to and what to ask, and makes sense of what you learn. Your planner holds the steps.'
     },
     {
       title: 'Weigh it up and decide',
@@ -180,7 +180,7 @@ export const PLANS = {
         'Notice the option you keep hoping scores well. That’s information too.',
         'Choose one to go with for the next three months. It doesn’t have to be forever, just your best bet for now.'
       ],
-      withNewPage: 'Pip’s Clarity compass focus takes you through a hard decision one question at a time, and never tells you what to choose.'
+      withNewPage: 'Skaiy’s Clarity compass focus takes you through a hard decision one question at a time, and never tells you what to choose.'
     },
     {
       title: 'Plan the move and take the first step',
@@ -191,7 +191,7 @@ export const PLANS = {
         'Decide what you’ll do if it stalls: who you’ll talk to, and the smallest step you’ll take to get going again.',
         'Do your weekly review: what’s moving, what’s stuck, and what’s next? Then retake the quiz.'
       ],
-      withNewPage: 'The Compass ends with a plan and first steps in your planner, and the Career Direction Report puts it all on one page. Pip can help you pressure-test your plan before you start.'
+      withNewPage: 'The Compass ends with a plan and first steps in your planner, and the Career Direction Report puts it all on one page. Skaiy can help you pressure-test your plan before you start.'
     }
   ]
 }

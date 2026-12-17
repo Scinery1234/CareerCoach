@@ -50,7 +50,7 @@ const cleanTime = v => (typeof v === 'string' && TIME_RE.test(v) ? v : null)
 const cleanMins = v => (Number.isInteger(Number(v)) && Number(v) >= 5 && Number(v) <= 600 ? Number(v) : null)
 
 // The Compass is program work and stays as it is. The resume and the "about you"
-// answers are part of Pip's memory, so they are encrypted with the member's key.
+// answers are part of Skaiy's memory, so they are encrypted with the member's key.
 const PRIVATE_TOOLS = ['profile', 'about', 'steer', 'apply', 'uploads']
 
 async function getTool(member, tool) {
@@ -62,7 +62,7 @@ async function setTool(member, tool, value) {
   await supabase.from('newpage_tools').upsert({ member_id: member.id, tool, data: sealJson(v, `tool:${tool}`, value), updated_at: new Date().toISOString() }, { onConflict: 'member_id,tool' })
 }
 
-// Where they are with applying and whether Pip should offer. `matches` (the match
+// Where they are with applying and whether Skaiy should offer. `matches` (the match
 // tables of recent tailored resumes) is only to hand in the coach action.
 function applyState({ docs, applications, applySettings, matches = [], dismissals = [] }) {
   const stage = applyStage({ docs, apps: applications })
@@ -100,7 +100,7 @@ async function load(member, coach = 'career') {
     supabase.from('newpage_alerts').select('dismiss_reason, created_at').eq('member_id', memberId).eq('state', 'dismissed').gte('created_at', new Date(Date.now() - 14 * 86400000).toISOString()).limit(200),
     getTool(member, 'chat').catch(() => null)
   ])
-  // "New chat": earlier messages in this focus are kept but left out of the chat and of what Pip reads.
+  // "New chat": earlier messages in this focus are kept but left out of the chat and of what Skaiy reads.
   const since = Date.parse(chatRaw?.[coach] || '') || 0
   const alertRows = (alerts.data || []).sort((a, b) => (b.fit?.score || 0) - (a.fit?.score || 0) || String(b.created_at).localeCompare(String(a.created_at)))
   const dismissals = (dismissed.data || []).map(d => ({ reason: d.dismiss_reason, created_at: d.created_at }))
@@ -157,8 +157,8 @@ async function contextOf(member, coach = 'career') {
   }
 }
 
-// A copy of what Pip knows about them, for the human coach: their answers, work history,
-// other documents and Pip's notes, as they are now. The member can take it back any time.
+// A copy of what Skaiy knows about them, for the human coach: their answers, work history,
+// other documents and Skaiy's notes, as they are now. The member can take it back any time.
 async function shareContextNow(member, note) {
   const v = await writeVault(member)
   if (!v) return false
@@ -311,7 +311,7 @@ export default async function handler(req, res) {
       return res.json({ data })
     }
 
-    // Other documents for Pip and the coach: text only (the file itself is never kept).
+    // Other documents for Skaiy and the coach: text only (the file itself is never kept).
     case 'upload_add': {
       if (!rateLimit(req, res, { max: 30, windowMs: 60 * 60 * 1000, key: `np-upload-${member.id}` })) return
       const text = String(b.text || '').replace(/\u0000/g, '').slice(0, UPLOAD_CHARS)
@@ -553,7 +553,7 @@ export default async function handler(req, res) {
       return res.json({ ok: true })
     }
     case 'apply_offer_set': {
-      // The Today card's "Not now" (later) or "Talk to Pip" (yes), or a change in the Applications tool.
+      // The Today card's "Not now" (later) or "Talk to Skaiy" (yes), or a change in the Applications tool.
       const data = await load(member)
       const prev = data.applySettings.offer
       const answer = b.answer === 'reset' ? null : b.answer
@@ -824,7 +824,7 @@ export default async function handler(req, res) {
       return res.json({ ...(await me(updated, coachOf(b.coach))), result: { quadrant: r.quadrant, clarity: r.clarity, capacity: r.capacity, struggling: answers.feel === 5, lowMood: answers.feel === 4, severeBurnout: r.severeBurnout } })
     }
 
-    // ── Pip's memory: what it knows, who can see it, and the member's controls ──
+    // ── Skaiy's memory: what it knows, who can see it, and the member's controls ──
     case 'context_get':
       return res.json(await contextOf(member, coachOf(b.coach)))
 
@@ -852,8 +852,8 @@ export default async function handler(req, res) {
       const note = cleanNote(b.note)
       if (!note) return res.status(400).json({ error: 'Write the note first.' })
       const { memory } = await load(member)
-      if (isDuplicateNote(note, memory.map(m => m.note))) return res.status(400).json({ error: 'Pip already has that.' })
-      if (memory.length >= MEMORY_LIMIT) return res.status(400).json({ error: `Pip keeps up to ${MEMORY_LIMIT} notes. Delete one to make room.` })
+      if (isDuplicateNote(note, memory.map(m => m.note))) return res.status(400).json({ error: 'Skaiy already has that.' })
+      if (memory.length >= MEMORY_LIMIT) return res.status(400).json({ error: `Skaiy keeps up to ${MEMORY_LIMIT} notes. Delete one to make room.` })
       const v = await writeVault(member)
       await supabase.from('newpage_memory').insert({ member_id: member.id, note: sealText(v, 'mem', note) })
       return res.json(await contextOf(member, coachOf(b.coach)))
@@ -895,7 +895,7 @@ export default async function handler(req, res) {
       await supabase.from('newpage_shares').delete().eq('id', b.id).eq('member_id', member.id)
       return res.json(await contextOf(member, coachOf(b.coach)))
 
-    // Everything Pip holds about them, as a file; and erasing it.
+    // Everything Skaiy holds about them, as a file; and erasing it.
     case 'data_export':
       return res.json({ export: await exportMemory(member) })
     case 'data_delete': {
@@ -904,7 +904,7 @@ export default async function handler(req, res) {
       return res.json(await contextOf({ ...member, data_key: null, _vault: null }, coachOf(b.coach)))
     }
 
-    // A fresh conversation (say, on a new day). Nothing is deleted, and Pip's notes about them stay.
+    // A fresh conversation (say, on a new day). Nothing is deleted, and Skaiy's notes about them stay.
     case 'coach_new': {
       const coach = coachOf(b.coach)
       const prev = await getTool(member, 'chat').catch(() => null)
@@ -939,9 +939,9 @@ export default async function handler(req, res) {
       const data = await load(member, coach)
       let [cp, aboutRaw, profile, uploadsRaw, recent] = await Promise.all([getTool(member, 'compass'), getTool(member, 'about'), getTool(member, 'profile'), getTool(member, 'uploads'),
         supabase.from('newpage_docs').select('kind, content').eq('member_id', member.id).eq('kind', 'resume').order('created_at', { ascending: false }).limit(5)])
-      // Pip keeps its own notes as it learns, unless the member has switched that off.
+      // Skaiy keeps its own notes as it learns, unless the member has switched that off.
       const learn = member.learn !== false && !!vault
-      // Pip's private self-checks: the most recent steer for this focus shapes the next replies.
+      // Skaiy's private self-checks: the most recent steer for this focus shapes the next replies.
       const steerAll = (await getTool(member, 'steer')) || {}
       const current = steerAll[coach] && Date.now() - new Date(steerAll[coach].at).getTime() < 3 * 24 * 60 * 60 * 1000 ? steerAll[coach] : null
       const system = coachSystem({
@@ -1028,7 +1028,7 @@ export default async function handler(req, res) {
         reply = await runCoach({ system, messages: toApiMessages(data.messages, text), tools, learn })
       } catch (err) {
         console.error('Coach failed:', err)
-        return res.status(502).json({ error: err.status ? aiMessage(err) : 'Pip couldn’t answer just now. Please try again in a minute.' })
+        return res.status(502).json({ error: err.status ? aiMessage(err) : 'Skaiy couldn’t answer just now. Please try again in a minute.' })
       }
       await store([{ role: 'user', content: text }, { role: 'assistant', content: reply.text }])
 
@@ -1054,7 +1054,7 @@ export default async function handler(req, res) {
           check = cleanCheck(await askJson({ system: 'You are a careful, fair reviewer of coaching conversations. Answer in the exact shape asked.', prompt: checkPrompt({ kind, recent, week, memberAims: aims, focus: COACH_NAME(coach) }), schema: CHECK_SCHEMA, maxTokens: 600 }))
           const next = { ...steerAll, [coach]: { at: new Date().toISOString(), kind, n: nUser, on_track: check.on_track, summary: check.summary, steer: check.steer } }
           await setTool(member, 'steer', next)
-        } catch (err) { console.error('Pip self-check failed (reply was still sent):', err.message) }
+        } catch (err) { console.error('Skaiy self-check failed (reply was still sent):', err.message) }
       }
       return res.json({ ...(await me(member, coach)), usedTools: reply.used.map(u => u.name), compassAdded, strengthsAdded, ...(check ? { selfCheck: { kind, onTrack: check.on_track } } : {}) })
     }

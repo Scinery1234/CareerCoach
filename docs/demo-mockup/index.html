@@ -67,7 +67,7 @@
   .btn-secondary { background:#fff; border:2px solid var(--ink); }
   .fine { margin:6px 0 0; font-size:12px; color:var(--muted); line-height:1.4; }
 
-  /* what Pip knows */
+  /* what Skaiy knows */
   .know { background:#fff; border:1.5px solid var(--rule); border-radius:16px; padding:18px; align-self:start; display:flex; flex-direction:column; gap:10px; }
   .know h2 { margin:0; font:700 12px var(--body); letter-spacing:.8px; text-transform:uppercase; color:var(--muted); display:flex; justify-content:space-between; }
   .know h2 em { font-style:normal; font-weight:500; letter-spacing:0; text-transform:none; }
@@ -101,7 +101,7 @@
 <div class="wrap">
   <div class="intro">
     <h1>Demo screen: proposed layout</h1>
-    <p>This is a working mock. Tap a starter or type a message, then watch the panel. The replies are scripted; the real ones come from Pip.</p>
+    <p>This is a working mock. Tap a starter or type a message, then watch the panel. The replies are scripted; the real ones come from Skaiy.</p>
   </div>
   <div class="tools">
     <div class="seg" role="group" aria-label="Screen size"><button id="v-desktop" class="on">Computer</button><button id="v-phone">Phone</button></div>
@@ -114,9 +114,9 @@
         <div class="top"><span class="brand"><i></i>AI Career Coach</span></div>
         <div class="grid">
           <section class="chat">
-            <div class="chat-head"><b>Pip</b><span>your AI career coach</span></div>
+            <div class="chat-head"><b>Skaiy</b><span>your AI career coach</span></div>
             <div class="msgs" id="msgs">
-              <div class="msg assistant">Hi, I’m Pip, an AI career coach. I remember what you tell me, so I’d like to get to know you. What should I call you, and what’s on your mind about work right now?</div>
+              <div class="msg assistant">Hi, I’m Skaiy, an AI career coach. I remember what you tell me, so I’d like to get to know you. What should I call you, and what’s on your mind about work right now?</div>
               <div class="starters" id="starters">
                 <button class="chip">I’m looking for work</button>
                 <button class="chip">I want a change</button>
@@ -124,24 +124,24 @@
                 <button class="chip">I’m stuck</button>
               </div>
             </div>
-            <button class="pill" id="pill"><span><span class="dot"></span><span id="pillcount">Pip knows nothing yet</span></span><span>▴</span></button>
+            <button class="pill" id="pill"><span><span class="dot"></span><span id="pillcount">Skaiy knows nothing yet</span></span><span>▴</span></button>
             <form class="composer" id="form">
-              <textarea id="box" rows="1" placeholder="Type your answer…" aria-label="Message Pip"></textarea>
+              <textarea id="box" rows="1" placeholder="Type your answer…" aria-label="Message Skaiy"></textarea>
               <button class="btn btn-primary" type="submit">Send</button>
             </form>
-            <p class="fine">Pip is an AI. It’s coaching, not therapy. In crisis? Call your local emergency number, or find a helpline at findahelpline.com.</p>
+            <p class="fine">Skaiy is an AI. It’s coaching, not therapy. In crisis? Call your local emergency number, or find a helpline at findahelpline.com.</p>
           </section>
           <aside class="know" id="know">
-            <h2>What Pip knows about you <em id="count">nothing yet</em></h2>
+            <h2>What Skaiy knows about you <em id="count">nothing yet</em></h2>
             <ul id="notes"><li class="ph"></li><li class="ph"></li><li class="ph"></li></ul>
-            <p class="empty" id="empty">What Pip learns will appear here as you talk.</p>
+            <p class="empty" id="empty">What Skaiy learns will appear here as you talk.</p>
             <div class="keep">
-              <button class="btn btn-primary" id="keepbtn" type="button">Keep what Pip knows</button>
+              <button class="btn btn-primary" id="keepbtn" type="button">Keep what Skaiy knows</button>
               <form class="keepform" id="keepform" onsubmit="return false">
                 <input placeholder="Your name" aria-label="Your name"><input placeholder="Your email" type="email" aria-label="Your email">
                 <button class="btn btn-primary" type="submit">Keep it</button>
               </form>
-              <p>This clears itself in about 24 hours. Join to keep it, and Pip picks up where you left off. Free for 7 days, then $25 a month.</p>
+              <p>This clears itself in about 24 hours. Join to keep it, and Skaiy picks up where you left off. Free for 7 days, then $25 a month.</p>
             </div>
             <a class="tools-link" href="#" onclick="return false">Explore the writing tools</a>
             <button class="sheet-close" id="close" type="button">Close</button>
@@ -154,13 +154,13 @@
   <div class="notes-list">
     <h2>What changed from today’s demo</h2>
     <ul>
-      <li><b>The conversation comes first.</b> It starts at the top of the screen, and Pip’s opening message is fully visible.</li>
+      <li><b>The conversation comes first.</b> It starts at the top of the screen, and Skaiy’s opening message is fully visible.</li>
       <li><b>Nothing else competes.</b> No tab bar, focus chip, help link, disclaimer paragraph or Sign out.</li>
-      <li><b>One tap to start talking.</b> The starters answer Pip’s question for you.</li>
-      <li><b>“What Pip knows” sits beside the chat</b> on a computer, and becomes a pill and a sheet on a phone. New notes light up as Pip saves them.</li>
+      <li><b>One tap to start talking.</b> The starters answer Skaiy’s question for you.</li>
+      <li><b>“What Skaiy knows” sits beside the chat</b> on a computer, and becomes a pill and a sheet on a phone. New notes light up as Skaiy saves them.</li>
       <li><b>Keep appears once,</b> with the price and the 24-hour clock next to it. The top bar only says the demo clears in 24 hours.</li>
     </ul>
-    <p class="small">Message count only appears in the bar once there are 3 or fewer left. Tools stay reachable from the small link and from Pip’s own suggestions.</p>
+    <p class="small">Message count only appears in the bar once there are 3 or fewer left. Tools stay reachable from the small link and from Skaiy’s own suggestions.</p>
   </div>
 </div>
 
@@ -180,7 +180,7 @@ function addNote(text) {
   const ph = notesEl.querySelector('.ph'); if (ph) ph.remove()
   const li = document.createElement('li'); li.className = 'new'; li.textContent = text; notesEl.append(li)
   notes++; $('#count').textContent = plural(notes); $('#empty').style.display = 'none'
-  $('#pillcount').textContent = 'Pip knows ' + plural(notes)
+  $('#pillcount').textContent = 'Skaiy knows ' + plural(notes)
 }
 function send(text) {
   text = text.trim(); if (!text || busy) return

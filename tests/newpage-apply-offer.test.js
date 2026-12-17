@@ -1,5 +1,5 @@
 // Phase 2: where a member is with applying, the patterns worth naming, and whether
-// Pip should offer help. All in code, so Pip is told facts rather than asked to guess.
+// Skaiy should offer help. All in code, so Skaiy is told facts rather than asked to guess.
 import './helpers/all-features.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -80,7 +80,7 @@ test('offering: once, then only when something changes, and never after a second
   assert.equal(recordOffer({ answer: 'no' }, { answer: 'maybe' })?.answer, 'no', 'a bad answer leaves the record alone')
 })
 
-test('the prompt block: stage as a fact, patterns as things Pip may raise, and the offer rule', () => {
+test('the prompt block: stage as a fact, patterns as things Skaiy may raise, and the offer rule', () => {
   assert.equal(applyPromptLines({ stage: 'not_yet', decision: 'offer' }), '')
   const offer = applyPromptLines({ stage: 'ready', decision: 'offer' })
   assert.match(offer, /have a resume ready but have not logged an application/)
@@ -106,7 +106,7 @@ test('the prompt block: stage as a fact, patterns as things Pip may raise, and t
   assert.ok(!/Bring it up/.test(inFocus) && /resume ready/.test(inFocus))
 })
 
-test('Pip’s system prompt carries the block in every focus, and the Applying focus has its rules', () => {
+test('Skaiy’s system prompt carries the block in every focus, and the Applying focus has its rules', () => {
   const apply = { stage: 'ready', decision: 'offer', offer: null, patterns: [] }
   const career = coachSystem({ member, tasks: [], memory: [], apply })
   assert.match(career, /Where they are with applying/)
