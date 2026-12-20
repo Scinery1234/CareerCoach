@@ -180,6 +180,16 @@ test('joining on dowithlife.com: Stripe returns people to dowithlife.com and the
   assert.match(mail.from, /^Do With Life </)
   assert.match(mail.subject, /Welcome to Do With Life/)
   assert.match(mail.html, /https:\/\/dowithlife\.com\/app\?t=/)
+  assert.match(mail.html, /\/app\?t=[^"#]+"/, 'no tool asked for: the usual first screen')
+})
+
+test('a premium pass email can open straight on the Compass, and only on a known tool', async () => {
+  const { grantMember } = await import('../lib/newpage-grant.js')
+  await grantMember({ email: 'tester@example.com', source: 'tools', pass: true, access: '1m', sessionsIncluded: 0, plan: 'tools', brand: 'dwl', openOn: 'compass' })
+  assert.match(sent.at(-1).html, /https:\/\/dowithlife\.com\/app\?t=[^"#]+#tools\/compass"/)
+  await grantMember({ email: 'tester2@example.com', source: 'tools', pass: true, access: '1m', sessionsIncluded: 0, plan: 'tools', brand: 'dwl', openOn: '"><script>' })
+  assert.match(sent.at(-1).html, /\/app\?t=[^"#]+"/)
+  assert.doesNotMatch(sent.at(-1).html, /<script>/)
 })
 
 test('rejoining after access ended starts the four weeks again; renewing while active does not', async () => {

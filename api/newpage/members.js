@@ -228,7 +228,7 @@ export default async function handler(req, res) {
   const pass = b.source === 'pass'
   if (pass && !['1w', '2w', '4w', '1m', '3m', '6m', '12m'].includes(b.access)) return res.status(400).json({ error: 'Choose how long the pass lasts.' })
   const source = pass ? 'tools' : SOURCES.includes(b.source) ? b.source : 'manual'
-  const r = await grantMember({ email, name, source, pass, access: b.access || '4w', sessionsIncluded: source === 'tools' ? 0 : 1, plan: source === 'tools' ? 'tools' : 'program', addToExisting: false, welcome: b.welcome !== false, brand: pass ? (b.brand === 'aicc' ? 'aicc' : 'dwl') : undefined })
+  const r = await grantMember({ email, name, source, pass, access: b.access || '4w', sessionsIncluded: source === 'tools' ? 0 : 1, plan: source === 'tools' ? 'tools' : 'program', addToExisting: false, welcome: b.welcome !== false, brand: pass ? (b.brand === 'aicc' ? 'aicc' : 'dwl') : undefined, openOn: pass ? b.openOn : '' })
   if (r.error) return res.status(500).json({ error: r.error })
   res.json({ ok: true, pass, accessUntil: b.access && b.access !== 'none' ? new Date(Date.now() + (ACCESS[b.access] || 0)).toISOString() : null, welcomeSent: b.welcome !== false ? r.welcomeSent : false, quadrant: r.quadrant, restored: r.restored })
 }

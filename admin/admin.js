@@ -328,7 +328,7 @@ async function renderMember(aside, id, msg = '') {
 }
 
 // The pass explainer and site choice only matter for a premium pass; "No end date" isn't a pass.
-const passUi = () => { const pass = $('g-source').value === 'pass'; $('g-pass-note').hidden = !pass; $('g-site-field').hidden = !pass; $('g-access').querySelector('[value="none"]').disabled = pass; if (pass && $('g-access').value === 'none') $('g-access').value = '1m' }
+const passUi = () => { const pass = $('g-source').value === 'pass'; $('g-pass-note').hidden = !pass; $('g-site-field').hidden = !pass; $('g-open-field').hidden = !pass; $('g-access').querySelector('[value="none"]').disabled = pass; if (pass && $('g-access').value === 'none') $('g-access').value = '1m' }
 $('g-source').addEventListener('change', passUi); passUi()
 $('grant-form').addEventListener('submit', async e => {
   e.preventDefault()
@@ -341,7 +341,7 @@ $('grant-form').addEventListener('submit', async e => {
   go.disabled = true; go.textContent = 'Giving access…'
   $('g-status').className = ''
   try {
-    const r = await api('POST', { email, name: $('g-name').value.trim(), source: $('g-source').value, welcome: $('g-welcome').checked, access: $('g-access').value, brand: $('g-site').value }, MEMBERS)
+    const r = await api('POST', { email, name: $('g-name').value.trim(), source: $('g-source').value, welcome: $('g-welcome').checked, access: $('g-access').value, brand: $('g-site').value, openOn: $('g-open').value }, MEMBERS)
     const until = r.accessUntil ? ` until ${new Date(r.accessUntil).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''
     const what = r.pass ? `Premium pass given to ${email}${until}.` : `${r.restored ? 'Access restored for' : 'Access given to'} ${email}${until}.`
     const mail = r.welcomeSent ? ' Welcome email sent.' : $('g-welcome').checked ? ' But the welcome email failed to send: check the email settings.' : ' No email sent.'
