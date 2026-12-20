@@ -13,7 +13,7 @@ import { notesScreen, noteFrom, flushNotes } from './notes.js'
 import { contextScreen, markContextStale } from './context.js'
 import { fileToB64, resumeFileProblem } from './docfiles.js'
 import { copyText } from './ui.js'
-import { featureOn } from '/features.js'
+import { featureOn, featureFor } from '/features.js'
 import { FEELINGS as DAY_FEELINGS, TIMES as DAY_TIMES, suggestStart } from './triage.js'
 
 const KEY = 'np_app_session'
@@ -134,7 +134,7 @@ const COACH_NAMES = c => { const n = (S.me.coaches.find(x => x.id === c) || {}).
 // One task in the program: a tick-box, how long it takes, and a button that takes them to the right tool or coach.
 function taskRow(week, i, task) {
   const action = task.tool
-    ? featureOn(task.tool) && h('button', { class: 'link-btn blue', type: 'button', onclick: () => go('tools', task.tool) }, TOOL_LABELS[task.tool] || 'Open')
+    ? toolOn(task.tool) && h('button', { class: 'link-btn blue', type: 'button', onclick: () => go('tools', task.tool) }, TOOL_LABELS[task.tool] || 'Open')
     : task.coach
       ? h('button', { class: 'link-btn blue', type: 'button', onclick: () => askCoach(task.prompt || '', task.coach) }, `Talk to ${COACH_NAMES(task.coach)}`)
       : null
@@ -669,11 +669,13 @@ const TOOL_GROUPS = [
     ['progress', 'Progress Report', 'What you did, what changed, and your next 30 days.']]]
 ]
 // Tools switched off in features.js are left out, and a group with nothing left is dropped.
-const SHOWN_GROUPS = TOOL_GROUPS.map(([group, items]) => [group, items.filter(([id]) => featureOn(id))]).filter(([, items]) => items.length)
-const TOOLS = SHOWN_GROUPS.flatMap(([, items]) => items)
+// A member can have one switched on early (me.member.features), so this is worked out per member.
+const toolOn = id => featureFor(id, S.me?.member?.features)
+const shownGroups = () => TOOL_GROUPS.map(([group, items]) => [group, items.filter(([id]) => toolOn(id))]).filter(([, items]) => items.length)
+const shownTools = () => shownGroups().flatMap(([, items]) => items)
 let compassNote = ''
 function toolsScreen() {
-  if (S.tool && !featureOn(S.tool)) S.tool = null
+  if (S.tool && !toolOn(S.tool)) S.tool = null
   if (S.tool === 'session') return sessionScreen(ctx)
   if (S.tool === 'planner') return plannerScreen(ctx)
   if (S.tool === 'notes') return notesScreen(ctx)
@@ -689,7 +691,7 @@ function toolsScreen() {
   const status = { session: me.sessions.upcoming.length ? 'Booked' : me.sessions.remaining ? `${me.sessions.remaining} paid for` : `$${me.prices.hourCents / 100} an hour`, planner: due ? `${due} due today` : open ? `${open} open` : '', compass: compassNote, resume: '', cover: '', apply: me.pipeline?.total ? `${me.pipeline.thisWeek} this week` : '', report: '', linkedin: '', outreach: '', brief: '', progress: '' }
   return h('section', { class: 'screen' },
     h('div', {}, h('span', { class: 'note' }, 'your toolkit'), h('h2', {}, 'Tools'), h('p', { class: 'muted' }, 'These save to your account, and Skaiy knows about your tasks.')),
-    SHOWN_GROUPS.map(([group, items]) => [h('h3', { class: 'group' }, group), h('div', { class: 'toolgrid' }, items.map(([id, name, blurb]) => {
+    shownGroups().map(([group, items]) => [h('h3', { class: 'group' }, group), h('div', { class: 'toolgrid' }, items.map(([id, name, blurb]) => {
       // The report is written from the Compass and check-ins: until there is something there, it points at the Compass.
       const held = id === 'report' && !me.checkins.length && !compassNote
       return h('button', { class: 'toolcard' + (held ? ' held' : ''), type: 'button', onclick: () => go('tools', held ? 'compass' : id) },
@@ -951,7 +953,7 @@ async function start() {
     const [wanted, sub] = location.hash.slice(1).split('/')
     if (wanted === 'lesson' && sub) { S.lessonId = sub; S.tab = 'plan' }
     S.tab = S.lessonId ? 'plan' : TABS.some(([k]) => k === wanted) ? wanted : (S.me.member.demo ? 'coach' : 'today')  // a demo opens on Skaiy
-    S.tool = S.tab === 'tools' && TOOLS.some(([k]) => k === sub) ? sub : null
+    S.tool = S.tab === 'tools' && shownTools().some(([k]) => k === sub) ? sub : null
     S.screen = 'app'
     const paid = new URL(location.href).searchParams.get('paid')
     if (paid) { S.info = paid === 'credits' ? 'Thanks. Your extra Skaiy messages are being added. If they don’t show within a minute, refresh this page.' : paid === 'renew' ? 'Thanks. Your renewal is being applied. If it doesn’t show within a minute, refresh this page.' : 'Thanks. Your extra hours are being added. If they don’t show within a minute, refresh this page.'; history.replaceState(null, '', location.pathname + location.hash) }

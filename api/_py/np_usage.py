@@ -34,6 +34,18 @@ def _rest(method, path, body=None, prefer=None):
     return json.loads(raw) if raw else None
 
 
+def early_features(member_id):
+    """The features switched on early for this member (newpage_members.early_features).
+    A network error counts as none, so a failed lookup never switches a feature on."""
+    try:
+        rows = _rest("GET", f"newpage_members?id=eq.{urllib.parse.quote(member_id)}&select=early_features")
+        got = (rows[0].get("early_features") if rows else None) or []
+        return [k for k in got if isinstance(k, str)]
+    except Exception as e:
+        print("early features lookup failed:", repr(e))
+        return []
+
+
 def member_access(member_id):
     """(ok, message). False only when Supabase says the membership is not active or has ended;
     a network error lets the request through, like the allowance check."""

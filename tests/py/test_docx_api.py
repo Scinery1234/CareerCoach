@@ -62,5 +62,56 @@ class Docx(unittest.TestCase):
             api.extract_text("a.exe", b"x")
 
 
+def post(body):
+    """Drive the endpoint's do_POST without a socket. Returns (status, json)."""
+    raw = json.dumps(body).encode()
+    h = api.handler.__new__(api.handler)
+    h.headers = {"Content-Length": str(len(raw))}
+    h.rfile, h.wfile, out = io.BytesIO(raw), io.BytesIO(), {}
+    h.send_response = lambda code: out.__setitem__("code", code)
+    h.send_header = lambda *a: None
+    h.end_headers = lambda: None
+    h.do_POST()
+    return out["code"], json.loads(h.wfile.getvalue())
+
+
+class EarlyCover(unittest.TestCase):
+    """The cover letter writer is off in features.js but can be switched on for one member."""
+    LETTER = {"action": "cover", "data": {"name": "Sam", "paragraphs": ["a"], "recipient": ["Hiring Manager"]}}
+
+    def setUp(self):
+        self.saved = (np_features._cache, api.member_access, api.early_features)
+        np_features._cache = {"resume": True, "cover": False}
+        api.member_access = lambda mid: (True, "")
+
+    def tearDown(self):
+        np_features._cache, api.member_access, api.early_features = self.saved
+
+    def test_off_for_a_member_without_it(self):
+        api.early_features = lambda mid: []
+        code, body = post({**self.LETTER, "token": token()})
+        self.assertEqual((code, body.get("code")), (404, "feature_off"))
+
+    def test_on_for_a_member_with_it_switched_on_early(self):
+        seen = []
+        api.early_features = lambda mid: seen.append(mid) or ["cover"]
+        code, body = post({**self.LETTER, "token": token()})
+        self.assertEqual(code, 200, body)
+        self.assertTrue(body["docx"])
+        self.assertEqual(seen, ["x"], "looked up for the signed-in member")
+
+    def test_a_failed_lookup_counts_as_off(self):
+        import np_usage
+        saved = np_usage._rest
+        try:
+            def boom(*a, **k): raise OSError("down")
+            np_usage._rest = boom
+            self.assertEqual(np_usage.early_features("x"), [])
+            np_usage._rest = lambda *a, **k: [{"early_features": ["cover", 3]}]
+            self.assertEqual(np_usage.early_features("x"), ["cover"])
+        finally:
+            np_usage._rest = saved
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -488,3 +488,6 @@ ALTER TABLE newpage_payments ADD CONSTRAINT newpage_payments_kind_check CHECK (k
 -- Which site a member joined on: 'dwl' (dowithlife.com) or 'aicc' (aicareercoach.net).
 -- Their emails and links use that site's name, colours and address.
 ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS brand text NOT NULL DEFAULT 'aicc' CHECK (brand IN ('aicc','dwl'));
+
+-- Features switched on early for one member, ahead of features.js (e.g. {cover}).
+ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS early_features text[] NOT NULL DEFAULT '{}';

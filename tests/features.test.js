@@ -15,17 +15,19 @@ process.env.NEWPAGE_MEMORY_KEY ||= randomBytes(32).toString('base64')
 delete process.env.ANTHROPIC_API_KEY
 
 const ME = { id: '11111111-1111-4111-8111-111111111111', email: 'sam@example.com', name: 'Sam', status: 'active', source: 'tools', plan: 'tools', plan_started_at: new Date().toISOString() }
-globalThis.__fakeSupabase = fakeSupabase({ newpage_members: [ME], newpage_content: [] })
+// One member has the cover letter writer switched on early, ahead of everyone else.
+const EARLY = { ...ME, id: '22222222-2222-4222-8222-222222222222', email: 'early@example.com', early_features: ['cover', 'not-a-feature'] }
+globalThis.__fakeSupabase = fakeSupabase({ newpage_members: [ME, EARLY], newpage_content: [] })
 
-const { FEATURES, featureOn } = await import('../features.js')
+const { FEATURES, featureOn, featureFor } = await import('../features.js')
 const { COACH_IDS, isCoach } = await import('../lib/newpage-coaches.js')
 const { coachSystem, focusCount } = await import('../lib/newpage-coach.js')
 const { signSession } = await import('../lib/newpage-auth.js')
 const { default: handler } = await import('../api/newpage/app.js')
 
-async function act(body) {
+async function act(body, who = ME) {
   const r = { code: 200, body: null, status(c) { r.code = c; return r }, json(b) { r.body = b; return r }, end() { return r } }
-  await handler({ method: 'POST', headers: { authorization: `Bearer ${signSession(ME.id)}` }, body }, r)
+  await handler({ method: 'POST', headers: { authorization: `Bearer ${signSession(who.id)}` }, body }, r)
   return r
 }
 
@@ -60,4 +62,20 @@ test('the member API answers 404 for a switched-off tool, and still serves the r
   const me = await act({ action: 'me' })
   assert.equal(me.code, 200, JSON.stringify(me.body))
   assert.ok(me.body.coaches.every(c => !['interview', 'offer', 'applying'].includes(c.id)))
+})
+
+test('a feature switched on early for one member works for them and no one else', async () => {
+  assert.equal(featureFor('cover', ['cover']), true)
+  assert.equal(featureFor('cover', []), false)
+  assert.equal(featureFor('cover', 'cover'), false, 'only a list counts')
+  for (const action of ['cover_draft', 'cover_analyse']) {
+    const r = await act({ action }, EARLY)
+    assert.notEqual(r.body?.code, 'feature_off', action)
+    assert.equal((await act({ action })).body.code, 'feature_off', `${action}: still off for everyone else`)
+  }
+  assert.equal((await act({ action: 'doc_generate', kind: 'linkedin' }, EARLY)).body.code, 'feature_off', 'only what was switched on')
+  const me = await act({ action: 'me' }, EARLY)
+  assert.deepEqual(me.body.member.features, ['cover'], 'unknown keys are dropped')
+  assert.deepEqual((await act({ action: 'me' })).body.member.features, [])
+  assert.match(coachSystem({ member: EARLY, tasks: [], memory: [], coach: 'career' }), /cover letter/, 'Skaiy can point them to it')
 })

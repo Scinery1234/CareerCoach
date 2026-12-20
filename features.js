@@ -14,3 +14,10 @@ export const FEATURES = {
 }
 
 export const featureOn = key => FEATURES[key] !== false
+
+// A feature that is off for everyone can be switched on early for one member: their row in
+// newpage_members lists it in early_features (set in the database, never in the code).
+export const featureFor = (key, early = []) => featureOn(key) || (Array.isArray(early) && early.includes(key))
+
+// The keys a member's early_features may name, kept to the switches above.
+export const cleanEarly = early => Array.isArray(early) ? early.filter(k => typeof k === 'string' && k in FEATURES) : []

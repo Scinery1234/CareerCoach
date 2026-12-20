@@ -21,7 +21,7 @@ import { sessionState, bookingProblem } from '../../lib/newpage-members.js'
 import { sendConfirmation } from '../../lib/resend.js'
 import { stripe, renewSessionParams, hoursSessionParams, creditsSessionParams } from '../../lib/newpage-stripe.js'
 import { cleanHours, PRICE, CREDITS_PACK } from '../../lib/newpage-pricing.js'
-import { featureOn } from '../../features.js'
+import { featureOn, featureFor } from '../../features.js'
 import { createOutlookEvent } from '../../lib/outlook.js'
 import { createGoogleCalendarEvent } from '../../lib/google-calendar.js'
 import {
@@ -223,7 +223,8 @@ export default async function handler(req, res) {
     }
   }
 
-  // Features switched off in features.js answer as if they weren't there.
+  // Features switched off in features.js answer as if they weren't there, unless this member
+  // has it switched on early (newpage_members.early_features).
   const FEATURE_OF = {
     resume_tailor: 'resume', resume_save: 'resume', doc_template: 'resume', doc_save: 'resume',
     cover_analyse: 'cover', cover_draft: 'cover', cover_revise: 'cover', cover_review: 'cover', cover_gaps: 'cover',
@@ -233,7 +234,7 @@ export default async function handler(req, res) {
   }
   const DOC_FEATURE = { resume: 'resume', cover: 'cover', linkedin: 'linkedin', outreach: 'outreach' }
   const gate = FEATURE_OF[b.action] || (b.action === 'doc_generate' && DOC_FEATURE[b.kind])
-  if (gate && !featureOn(gate)) return res.status(404).json({ error: 'That tool isn’t available.', code: 'feature_off' })
+  if (gate && !featureFor(gate, member.early_features)) return res.status(404).json({ error: 'That tool isn’t available.', code: 'feature_off' })
 
   try {
   switch (b.action) {
