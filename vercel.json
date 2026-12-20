@@ -41,7 +41,7 @@
       "includeFiles": "{api/_py/**,features.js}"
     },
     "api/newpage/app.js": {
-      "maxDuration": 60
+      "maxDuration": 300
     },
     "api/newpage/applycheck.js": {
       "maxDuration": 300
