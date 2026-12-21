@@ -48,7 +48,11 @@ function adTrack(name, params = {}) {
   try { if (typeof window.track === 'function') window.track(name, params) } catch {}
 }
 
+// "This is me" devices (track.js, ?me=on) send no quiz events.
+const isMe = () => { try { return localStorage.getItem('acc_me') === '1' || new URLSearchParams(location.search).get('me') === 'on' } catch { return false } }
+
 function track(event, extra = {}) {
+  if (isMe()) return
   if (event === 'buy_click') adTrack('cta', { place: 'quiz_' + (extra.where || '') })
   const body = JSON.stringify({ sessionId: SID, event, ...extra, source: { ...source, brand: BRAND } })
   try {
