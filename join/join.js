@@ -109,12 +109,20 @@ function showDone({ scholarship = false, email = '', session = null, checking = 
   window.scrollTo({ top: 0 })
 }
 
+// The ad conversion (StartTrial on Meta, purchase on Google), sent once per checkout, so a reload
+// of the thank-you page doesn't count it twice. track.js only sends it when ad ids are set.
+function trialStarted(sid) {
+  try { if (localStorage.getItem('acc_conv') === sid) return; localStorage.setItem('acc_conv', sid) } catch {}
+  if (window.track) window.track('start_trial', { value: 0, currency: 'AUD' })
+}
+
 async function claim(sid) {
   showDone({ checking: true })
   // Stripe usually confirms within a second or two, so check often rather than waiting long.
   for (let i = 0; i < 8; i++) {
     try {
       const d = await post({ action: 'claim', sid })
+      trialStarted(sid)
       showDone({ email: d.email, session: d.session }); return
     } catch (e) {
       if (e.code !== 'not_paid') { showDone({ problem: e.message }); return }
