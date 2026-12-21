@@ -67,7 +67,7 @@ test('the emails are built from the member, their week, and wording that can be 
   assert.ok(wk.html.includes('Hi Jo') && wk.html.includes('Open this week') && wk.html.includes('https://x.test/optout?t=1') && /Week 2 of AI Career Coach starts today/.test(wk.html))
   assert.ok(!wk.html.includes('{week_goal}') && !wk.html.includes('{first_task}'), 'all placeholders are filled')
   const renew = buildProgramEmail({ kind: 'renew', key: 'renew', daysLeft: 2 }, { member: m })
-  assert.ok(renew.html.includes('$500') && renew.html.includes('2 days') && /next month is on me/.test(renew.html) && renew.html.includes('30 days'))
+  assert.ok(renew.html.includes('$500') && renew.html.includes('2 days') && /next month is on us/.test(renew.html) && renew.html.includes('30 days'))
   const sch = buildProgramEmail({ kind: 'renewScholarship', key: 'renew', daysLeft: 2 }, { member: member({ source: 'scholarship' }) })
   assert.ok(!sch.html.includes('$500') && /decide together/.test(sch.html))
   assert.ok(/book/i.test(buildProgramEmail({ kind: 'book', key: 'book' }, { member: m }).html))
@@ -77,7 +77,7 @@ test('the emails are built from the member, their week, and wording that can be 
   const edited = buildProgramEmail({ kind: 'quiet', key: 'quiet-1' }, { member: m })
   assert.equal(edited.subject, 'Hello again Jo'); assert.ok(edited.html.includes('Edited words for Jo.') && edited.html.includes('Come back'))
   resetContentForTests()
-  assert.equal(PROGRAM_MAILS.quiet.subject, 'Checking in')
+  assert.equal(PROGRAM_MAILS.quiet.subject, 'Still with us, {first}?')
   // member text is escaped
   const nasty = buildProgramEmail({ kind: 'quiet', key: 'quiet-1' }, { member: member({ name: '<script>x</script> Bob' }) })
   assert.ok(!nasty.html.includes('<script>'))

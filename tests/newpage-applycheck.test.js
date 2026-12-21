@@ -38,7 +38,7 @@ test('one note to the member who asked; off, demo and paused members hear nothin
   assert.deepEqual(r.body, { ok: true, total: 1, skipped: 3, failed: 0 })
   assert.equal(sent.length, 1)
   assert.equal(sent[0].to, 'on@example.com')
-  assert.equal(sent[0].subject, 'Your week in applications')
+  assert.equal(sent[0].subject, 'Your AI Career Coach week: 1 of 2 applications')
   assert.match(sent[0].html, /Hi On\. 1 of 2 this week\./)
   assert.match(sent[0].html, /Talk to Skaiy about this week/)
   assert.match(sent[0].html, /Turn it off any time under Tools, Applications/)

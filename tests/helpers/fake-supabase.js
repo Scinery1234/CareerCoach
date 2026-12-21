@@ -23,6 +23,7 @@ export function fakeSupabase(seed = {}) {
       upsert(payload, opts = {}) { q.op = 'upsert'; q.payload = payload; q.onConflict = opts.onConflict || null; q.ignoreDuplicates = !!opts.ignoreDuplicates; return api },
       delete() { q.op = 'delete'; return api },
       eq(k, v) { q.filters.push(r => r[k] === v); return api },
+      ilike(k, v) { const re = new RegExp('^' + String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.') + '$', 'i'); q.filters.push(r => re.test(String(r[k] ?? ''))); return api },
       neq(k, v) { q.filters.push(r => r[k] !== v); return api },
       is(k, v) { q.filters.push(r => (v === null ? r[k] == null : r[k] === v)); return api },
       in(k, vs) { q.filters.push(r => vs.includes(r[k])); return api },

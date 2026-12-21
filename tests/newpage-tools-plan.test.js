@@ -73,6 +73,6 @@ test('the membership starts with a card-required free trial, which can be switch
   assert.ok(/free week/.test(w.html) && /nothing is charged until it ends/.test(w.html) && /\$25 a month/.test(w.html))
   assert.ok(!/free week/.test(toolsWelcomeEmail({ name: 'Ana Reyes', link: 'https://x/app?t=1' }).html))
   const e = trialEndingEmail({ name: 'Ana Reyes', ends: new Date('2027-02-10T00:00:00Z') })
-  assert.match(e.subject, /Your free week ends/)
+  assert.match(e.subject, /Your AI Career Coach free week ends/)
   assert.ok(/\$25 a month/.test(e.html) && /Change card or cancel/.test(e.html) && /Hi Ana/.test(e.html))
 })
