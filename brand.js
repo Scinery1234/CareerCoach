@@ -9,6 +9,10 @@
   if (!dwl) return
 
   var root = document.documentElement
+  // Lines only AI Career Coach shows, such as "AI Career Coach is by Do With Life": on Do With Life
+  // they would read "Do With Life is by Do With Life", so they are hidden before the page paints.
+  var hide = document.createElement('style'); hide.textContent = '[data-aicc-only]{display:none!important}'
+  document.head.appendChild(hide)
   root.setAttribute('data-brand', 'dwl')
   var head = document.head
   function link(rel, href, extra) { var l = document.createElement('link'); l.rel = rel; l.href = href; if (extra) for (var k in extra) l.setAttribute(k, extra[k]); head.appendChild(l) }
