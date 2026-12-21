@@ -43,7 +43,13 @@ function sessionId() {
 }
 const SID = sessionId()
 
+// Ad conversions (track.js): a Try for free press is InitiateCheckout, a plan request is Lead.
+function adTrack(name, params = {}) {
+  try { if (typeof window.track === 'function') window.track(name, params) } catch {}
+}
+
 function track(event, extra = {}) {
+  if (event === 'buy_click') adTrack('cta', { place: 'quiz_' + (extra.where || '') })
   const body = JSON.stringify({ sessionId: SID, event, ...extra, source: { ...source, brand: BRAND } })
   try {
     if (navigator.sendBeacon && navigator.sendBeacon('/api/newpage/event', new Blob([body], { type: 'application/json' }))) return
@@ -272,6 +278,7 @@ async function submitLead(e) {
     const data = await res.json().catch(() => ({}))
     if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.')
     S.sending = false
+    adTrack('Lead', { place: 'quiz' })
     go('done', { leadId: data.leadId || null })
   } catch (err) {
     S.sending = false
