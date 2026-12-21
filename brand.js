@@ -4,12 +4,14 @@
 (function () {
   var dwl = /(^|\.)dowithlife\.com$/i.test(location.hostname) || /[?&]brand=dwl\b/.test(location.search)
   window.BRAND = dwl
-    ? { id: 'dwl', name: 'Do With Life', by: 'Purposefields' }
-    : { id: 'aicc', name: 'AI Career Coach', by: 'Purposefields' }
+    ? { id: 'dwl', name: 'Do With Life', by: 'Do With Life' }
+    : { id: 'aicc', name: 'AI Career Coach', by: 'Do With Life' }
   if (!dwl) return
 
   var root = document.documentElement
   root.setAttribute('data-brand', 'dwl')
+  // On Do With Life the "AI Career Coach is by Do With Life" credit would read oddly, so hide it.
+  var hide = document.createElement('style'); hide.textContent = '.by-dwl{display:none}'; document.head.appendChild(hide)
   var head = document.head
   function link(rel, href, extra) { var l = document.createElement('link'); l.rel = rel; l.href = href; if (extra) for (var k in extra) l.setAttribute(k, extra[k]); head.appendChild(l) }
   link('stylesheet', 'https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap')
