@@ -1,5 +1,6 @@
 // AI Career Coach admin: sign in with the Purposefields admin login, then send the
 // launch email in batches.
+import { initInsights, currentSite } from './insights.js'
 const $ = id => document.getElementById(id)
 let token = null
 try { token = sessionStorage.getItem('np_admin_token') } catch {}
@@ -19,6 +20,7 @@ async function api(method, body, url = '/api/newpage/launch') {
 function signOut() {
   token = null
   try { sessionStorage.removeItem('np_admin_token') } catch {}
+  $('overview').hidden = true
   $('members').hidden = true
   $('health').hidden = true
   $('demo').hidden = true
@@ -29,6 +31,7 @@ function signOut() {
 
 async function showLaunch() {
   $('login').hidden = true
+  initInsights(api, () => loadMembers())
   $('launch').hidden = false
   $('members').hidden = false
   $('health').hidden = false
@@ -120,13 +123,17 @@ async function loadMembers() {
       }
       box.append(up)
     }
-    for (const m of members) {
+    const site = currentSite()
+    const shown = site === 'all' ? members : members.filter(m => (m.brand === 'dwl' ? 'dwl' : 'aicc') === site)
+    if (site !== 'all') box.append(el('p', `Showing ${shown.length} of ${members.length} members: ${site === 'dwl' ? 'Do With Life' : 'AI Career Coach'} only. Change “Site” in the Overview to see everyone.`, { class: 'small muted' }))
+    for (const m of shown) {
       const ended = m.access_until && new Date(m.access_until).getTime() < today
       const access = m.access_until ? (ended ? `ended ${fmtD(m.access_until)}` : `until ${fmtD(m.access_until)}`) : 'no end date'
       const row = el('div', null, { class: 'mrow' })
       const who = el('div', null, { class: 'mwho' })
       who.append(el('b', m.name || m.email), el('span', m.name ? m.email : '', { class: 'small muted' }))
       const chips = el('div', null, { class: 'mchips' })
+      chips.append(el('span', m.brand === 'dwl' ? 'Do With Life' : 'AI Career Coach', { class: 'mchip site-chip ' + (m.brand === 'dwl' ? 'dwl' : 'aicc') }))
       for (const t of [m.pass ? 'premium pass' : m.source === 'tools' ? 'paying member' : '', m.next_session ? `next session ${fmtSlot(m.next_session)}` : '', m.quadrant || 'no plan yet', `access ${access}`, `session ${m.sessions_used}/${m.sessions_included ?? 1}`, m.status !== 'active' ? m.status.toUpperCase() : '', m.memory_state && m.memory_state !== 'active' ? `memory ${m.memory_state === 'trash' ? 'in the Trash' : 'deleted'}` : '', m.last_login_at ? '' : 'never signed in']) if (t) chips.append(el('span', t, { class: 'mchip' + (t === m.status.toUpperCase() ? ' warn' : '') }))
       const open = btn('Open', 'btn btn-primary')
       open.addEventListener('click', () => openMember(m.id))
@@ -434,3 +441,6 @@ $('t-add').addEventListener('click', async () => {
 $('dc-add').addEventListener('click', async () => {
   try { await api('POST', { action: 'code', code: $('dc-code').value, maxUses: $('dc-max').value || null }, '/api/newpage/demo'); $('dc-code').value = ''; $('dc-max').value = ''; loadDemo() } catch (e) { alert(e.message) }
 })
+
+// The Overview's "Open" buttons open that member's coach panel.
+window.addEventListener('admin:open-member', e => { $('members').scrollIntoView({ behavior: 'smooth' }); openMember(e.detail) })
