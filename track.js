@@ -2,7 +2,7 @@
 // loads. Events: 'cta' when a start button is pressed, 'start_trial' on the thank-you page.
 // Google Ads conversions: set ga4 to your GA4 id and import the GA4 events into Google Ads,
 // or set gadsLabel to 'AW-XXXXXXXX/yyyyyyy' to fire a conversion directly.
-window.ACC = window.ACC || { ga4: '', meta: '', gadsLabel: '' }
+window.ACC = window.ACC || { ga4: '', meta: '518822054055645', gadsLabel: '' }
 ;(function () {
   const A = window.ACC
   const add = (src, cb) => { const s = document.createElement('script'); s.async = true; s.src = src; s.onload = cb; document.head.append(s) }
