@@ -4,7 +4,7 @@
 (function () {
   var dwl = /(^|\.)dowithlife\.com$/i.test(location.hostname) || /[?&]brand=dwl\b/.test(location.search)
   window.BRAND = dwl
-    ? { id: 'dwl', name: 'Do With Life', by: 'Do With Life' }
+    ? { id: 'dwl', name: 'Do With Life', by: '' }
     : { id: 'aicc', name: 'AI Career Coach', by: 'Do With Life' }
   if (!dwl) return
 

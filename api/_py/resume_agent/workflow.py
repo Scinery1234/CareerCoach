@@ -7,7 +7,7 @@ sessions saved at the old gate still work.
 
 The gates are decided here in code, not by the model, so the agent can never
 skip content approval or run the script without a Y. The same word lists are
-mirrored in Do With Life lib/newpage-resume-flow.js; keep them in step.
+mirrored in the AI Career Coach lib/newpage-resume-flow.js; keep them in step.
 """
 import re
 from enum import Enum

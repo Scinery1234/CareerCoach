@@ -5,7 +5,7 @@ The JSON in phase 2 is the approved draft itself, serialised by code, so the
 approved wording reaches the Word file unchanged. The script and its execution
 are code too (script.py, execute.py).
 
-Do With Life lib/newpage-resume-prompt.js holds a copy of SYSTEM_PROMPT and the
+The AI Career Coach lib/newpage-resume-prompt.js holds a copy of SYSTEM_PROMPT and the
 prompt builders. Change them here first, then copy them across.
 """
 import json
