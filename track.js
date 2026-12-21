@@ -7,6 +7,28 @@
 window.ACC = window.ACC || { ga4: 'G-5MZ4MWCVXR', meta: '518822054055645', gadsLabel: '' }
 ;(function () {
   const A = window.ACC
+  // "This is me": open any page with ?me=on once on each of your devices (and each site) and
+  // nothing from that browser is counted: no Google Analytics, no Meta Pixel, no quiz tracking.
+  // ?me=off counts it again. Stored in this browser only (localStorage 'acc_me').
+  const meParam = new URLSearchParams(location.search).get('me')
+  try {
+    if (meParam === 'on') localStorage.setItem('acc_me', '1')
+    if (meParam === 'off') localStorage.removeItem('acc_me')
+  } catch {}
+  let isMe = false
+  try { isMe = localStorage.getItem('acc_me') === '1' } catch {}
+  if (meParam === 'on' || meParam === 'off') {
+    const note = () => {
+      const d = document.createElement('div')
+      d.setAttribute('role', 'status')
+      d.textContent = isMe ? 'This browser is you: your visits here aren’t counted.' : 'This browser is counted again.'
+      d.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#15203B;color:#fff;padding:12px 18px;border-radius:12px;font:15px/1.4 system-ui,sans-serif;z-index:99999;box-shadow:0 6px 24px rgba(0,0,0,.25)'
+      document.body.append(d)
+      setTimeout(() => d.remove(), 5000)
+    }
+    if (document.body) note(); else document.addEventListener('DOMContentLoaded', note)
+  }
+  if (isMe) { window.ACC_ME = true; window.track = function () {}; return }
   const add = (src, cb) => { const s = document.createElement('script'); s.async = true; s.src = src; s.onload = cb; document.head.append(s) }
   const brand = /(^|\.)dowithlife\.com$/i.test(location.hostname) ? 'dwl' : 'aicc'
   // The page address sent to Google keeps only campaign tags. Email links can carry sign-in

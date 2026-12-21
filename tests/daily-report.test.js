@@ -77,3 +77,15 @@ test('a report key reads the report but is not an admin token', () => {
   assert.equal(verifyReportKey(`Bearer nonsense`), false)
   assert.equal(verifyReportKey(undefined), false)
 })
+
+test('your own accounts are left out of the report', () => {
+  const mine = { ...rows, members: [...rows.members.map(m => m.id === 'm2' ? { ...m, stripe_subscription_id: 'sub_me' } : m)], subscriptions: [{ id: 'sub_me', status: 'past_due', created: 1, metadata: { kind: 'newpage_tools', brand: 'aicc' }, items: { data: [] } }] }
+  const all = buildReport({ now: NOW, rows: mine })
+  assert.equal(all.sites[1].usage.revenueCents.n, 2500)
+  assert.match(all.text, /Ben: membership payment failed/)
+  const r = buildReport({ now: NOW, rows: mine, excludeEmails: [' BEN@x.co '] })
+  assert.equal(r.sites[1].usage.revenueCents.n, 0)
+  assert.equal(r.sites[1].usage.skaiyMessages.n, 0)
+  assert.doesNotMatch(r.text, /Ben/)
+  assert.equal(r.sites[0].usage.newMembers.n, 1)
+})
