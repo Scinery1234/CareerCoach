@@ -16,13 +16,30 @@
 .mp-x{border:0;background:none;cursor:pointer;width:44px;height:44px;font-size:24px;color:#56607A;border-radius:10px}.mp-x:hover{background:#EEF2F9}
 .mp-when{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.mp .field input,.mp .field select,.mp textarea{width:100%;min-height:46px;border:1.5px solid #C9D3E3;border-radius:10px;padding:8px 10px;font:inherit;font-size:16px;background:#fff}.mp textarea{min-height:70px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mp-chat{display:flex;flex-direction:column;gap:6px;margin:8px 0}.mp-chat p{margin:0;padding:8px 10px;border-radius:10px;background:#F5F7FB;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.mp-chat p.me{background:#EEF9D0}.mp-share{background:#fff;border:1.5px solid #DCE3EE;border-radius:10px;padding:0 12px;margin-top:8px}.mp-share summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}.mp-share[open]{padding-bottom:10px}.mp-pre{white-space:pre-wrap;font-family:inherit;font-size:14px;background:#F5F7FB;border-radius:8px;padding:10px}.mp-task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px dashed #C9D3E3}.mp-task span{overflow-wrap:anywhere}.mp-task small{grid-column:1}.mp-task .mp-x{grid-column:2;grid-row:1 / span 2}.mp-task.done span{color:#56607A;text-decoration:line-through}.g-ok{background:#E8F6EC;border:1.5px solid #2E8B57;border-radius:10px;padding:10px 12px;font-weight:600}.g-warn{background:#FFF4E0;border:1.5px solid #C77700;border-radius:10px;padding:10px 12px;font-weight:600}.mp-soon{background:#FFF8DC;border:1.5px solid #E8D9A0;border-radius:12px;padding:10px 14px;margin-bottom:14px}.mp-soon .mrow{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center}.mp-soon .mrow:last-child{border-bottom:0}
+.ov-wide{max-width:1120px}
+#overview h2{margin-bottom:4px}.ov-h{font-family:var(--display);font-size:20px;margin:22px 0 8px}.ov-sub{margin:-4px 0 10px}
+#ov-controls{display:flex;flex-wrap:wrap;gap:10px 18px;margin:10px 0 4px}.seg{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.seg-l{font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#56607A;margin-right:4px}
+.seg button{min-height:44px;border:1.5px solid #C9D3E3;background:#fff;border-radius:99px;padding:6px 14px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;color:#15203B}.seg button[aria-pressed="true"]{background:#15203B;border-color:#15203B;color:#fff}.seg button:focus-visible{outline:3px solid #D4F36B;outline-offset:2px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}@media(min-width:900px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}.tile{background:#fff;border:1.5px solid #DCE3EE;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile-l{font-size:13px;font-weight:700;color:#56607A}.tile-v{font-family:var(--display);font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}.tile-s{font-size:14px;color:#56607A}.tile-s.up{color:#1E7B46}.tile-s.down{color:#B03A2E}.tile-s2{font-size:13px;color:#56607A;overflow-wrap:anywhere}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}.ov-grid .card,#ov-body>.card{margin-top:14px}
+.fn-row{display:grid;grid-template-columns:minmax(110px,160px) minmax(80px,1fr) 44px;gap:2px 10px;align-items:center;padding:6px 0;border-radius:6px}.fn-c:empty{display:none}.fn-c{grid-column:2 / -1}.fn-row:focus-visible{outline:3px solid #D4F36B}
+.fn-l{font-size:15px}.fn-bar{height:14px;background:#F5F7FB;border-radius:4px;overflow:hidden}.fn-bar span{display:block;height:100%;border-radius:0 4px 4px 0}.fn-n{text-align:right;font-variant-numeric:tabular-nums}.fn-c{font-size:13px;color:#56607A}
+@media(max-width:560px){.fn-row{grid-template-columns:1fr 44px}.fn-bar{grid-column:1 / -1;grid-row:2}.fn-c{grid-column:1 / -1}.att{flex-wrap:wrap}.att-t{flex:1 1 calc(100% - 40px)}.att .site-chip{margin-left:34px}.att-b{margin-left:auto}}
+.ov-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.tile,.card{min-width:0}#ov-body{min-width:0;overflow-wrap:anywhere}
+.att{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #C9D3E3}.att:last-child{border-bottom:0}.att-i{flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;background:#56607A}.att.serious .att-i{background:#C0392B}.att.warning .att-i{background:#C77700}.att-t{flex:1;overflow-wrap:anywhere}.att-b{min-height:44px;font-size:15px;padding:6px 14px}
+.site-chip{font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px;white-space:nowrap}.site-chip.dwl{background:#FFE9DB;color:#8A2E00}.site-chip.aicc{background:#E3ECFA;color:#1F3E73}
+.ov-table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.ov-table th{text-align:left;font-size:13px;color:#56607A;font-weight:700;padding:6px 8px;border-bottom:1.5px solid #DCE3EE}.ov-table td{padding:6px 8px;border-bottom:1px solid #EDF1F7}.ov-table td:not(:first-child),.ov-table th:not(:first-child){text-align:right}
+.dchart svg{width:100%;height:auto;display:block}.dchart rect[tabindex]:focus{outline:none;fill:rgba(212,243,107,.35)}.dchart rect[tabindex]:hover{fill:rgba(21,32,59,.05)}.dlegend{display:flex;gap:14px;margin:6px 0}.lg{display:inline-flex;align-items:center;gap:6px}.lg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.ov-sel{min-height:44px;border:1.5px solid #C9D3E3;border-radius:10px;padding:6px 10px;font:inherit;font-size:15px;background:#fff}
+.g-warn.small{font-size:15px}
 @media(max-width:520px){.mp-when{grid-template-columns:1fr}}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 </style>
 <script type="module" src="/admin/admin.js"></script>
 </head>
 <body>
-<div class="paper">
+<div class="paper wide">
   <div class="margin-line" aria-hidden="true"></div>
   <header class="top"><h1 class="sr-only">AI Career Coach admin</h1><div class="top-in"><span class="brand"><span>AI Career Coach</span></span><span class="count">Admin · <a href="/admin/content">Edit content</a></span></div></header>
   <main class="col">
@@ -35,6 +52,13 @@
         <p class="error" id="login-error" role="alert" hidden></p>
         <button class="btn btn-primary" type="submit">Sign in</button>
       </form>
+    </section>
+
+    <section class="screen" id="overview" hidden>
+      <h2>Overview</h2>
+      <p class="muted">How Do With Life and AI Career Coach are doing. Choose a site and a period; the members list below follows the site you pick.</p>
+      <div id="ov-controls"></div>
+      <div id="ov-body" aria-live="polite"></div>
     </section>
 
     <section class="screen" id="health" hidden>
