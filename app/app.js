@@ -464,6 +464,9 @@ async function sendCoach(text) {
     if (inCompass) await compassFlush(ctx)
     const data = await act('coach', { message: text, coach: S.coach, ...(inCompass ? { where: compassWhere() } : {}) })
     if (data?.crisis) S.crisis = true
+    // Once support lines have come up in this chat, stop selling for the rest of the session.
+    const lastReply = String([...(S.me?.messages || [])].reverse().find(m => m.role === 'assistant')?.content || '')
+    if (data?.crisis || /13 11 14|findahelpline|\b000\b/.test(lastReply)) S.safety = true
     if (data?.compassAdded?.length || Object.values(data?.strengthsAdded || {}).some(a => a.length)) compassMerge(ctx, data.compassAdded, data.strengthsAdded)
   } catch (err) {
     me.messages = me.messages.slice(0, -1)
@@ -857,7 +860,9 @@ function demoPanel(me) {
       notes.map(n => h('li', { class: fresh.has(n.id) ? 'new' : '' }, n.note)),
       ...(notes.length ? [] : [0, 1, 2].map(() => h('li', { class: 'ph', 'aria-hidden': 'true' })))),
     !notes.length && h('p', { class: 'dk-empty' }, 'What Skaiy learns will appear here as you talk.'),
-    h('div', { class: 'dk-keep' },
+    S.safety ? h('div', { class: 'dk-keep' },
+      h('p', { class: 'small muted' }, 'There’s nothing to decide here today. Look after yourself first. In Australia, Lifeline is 13 11 14, any time, or 000 in an emergency.'))
+    : h('div', { class: 'dk-keep' },
       !S.keepOpen
         ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { S.keepOpen = true; S.keepErr = ''; render(); document.getElementById('keep-name')?.focus() } }, 'Keep what Skaiy knows')
         : h('form', { class: 'keep-form', onsubmit: keep },
@@ -897,7 +902,7 @@ function demoCoach(me, send) {
           h('form', { class: 'composer', onsubmit: e => { e.preventDefault(); send(S.coachDraft) } },
             h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type your answer…', 'aria-label': 'Message Skaiy', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(S.coachDraft) } } }, S.coachDraft),
             h('button', { id: 'coach-send', class: 'btn btn-primary', type: 'submit', disabled: S.coachSending || !me.coachOn }, 'Send')),
-          h('p', { class: 'fine' }, 'Skaiy is an AI. It’s coaching, not therapy. In crisis? Call your local emergency number, or find a helpline at ', h('a', { href: 'https://findahelpline.com' }, 'findahelpline.com'), '.'))),
+          h('p', { class: 'fine' }, 'Skaiy is an AI. It’s coaching, not therapy. In crisis? In Australia call Lifeline on 13 11 14 or 000 in an emergency. Elsewhere, find a helpline at ', h('a', { href: 'https://findahelpline.com' }, 'findahelpline.com'), '.'))),
       demoPanel(me)),
     S.sheetOpen && h('div', { class: 'demo-scrim', onclick: () => { S.sheetOpen = false; render() } }))
 }
