@@ -444,3 +444,21 @@ $('dc-add').addEventListener('click', async () => {
 
 // The Overview's "Open" buttons open that member's coach panel.
 window.addEventListener('admin:open-member', e => { $('members').scrollIntoView({ behavior: 'smooth' }); openMember(e.detail) })
+
+// Overview: a key for the scheduled Claude task that sends the daily Ads and Usage summary.
+$('report-key-btn').addEventListener('click', async () => {
+  const out = $('report-key-out')
+  out.textContent = 'Creating…'
+  try {
+    const { key } = await api('POST', null, '/api/newpage/report')
+    const input = document.createElement('input')
+    Object.assign(input, { type: 'text', readOnly: true, value: key })
+    input.setAttribute('aria-label', 'Report key')
+    input.style.cssText = 'width:100%;margin-top:10px;font-family:monospace;font-size:13px'
+    const copy = document.createElement('button')
+    Object.assign(copy, { type: 'button', className: 'btn', textContent: 'Copy' })
+    copy.style.marginTop = '8px'
+    copy.addEventListener('click', async () => { input.select(); try { await navigator.clipboard.writeText(key); copy.textContent = 'Copied' } catch { document.execCommand('copy') } })
+    out.replaceChildren(input, copy)
+  } catch (e) { out.textContent = e.message }
+})
