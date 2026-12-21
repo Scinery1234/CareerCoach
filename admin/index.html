@@ -59,6 +59,12 @@
       <p class="muted">How Do With Life and AI Career Coach are doing. Choose a site and a period; the members list below follows the site you pick.</p>
       <div id="ov-controls"></div>
       <div id="ov-body" aria-live="polite"></div>
+      <div class="card" id="report-key-card">
+        <h3>Daily summary from Claude</h3>
+        <p class="small muted">A scheduled Claude task reads yesterday's ads and usage for both sites from <b>/api/newpage/report</b> and sends you a summary each morning. It needs a report key: it can read that summary and nothing else, and lasts a year. Paste it only into Claude's secure credential form, never into a chat.</p>
+        <button class="btn" type="button" id="report-key-btn">Create a report key</button>
+        <div id="report-key-out" role="status"></div>
+      </div>
     </section>
 
     <section class="screen" id="health" hidden>
