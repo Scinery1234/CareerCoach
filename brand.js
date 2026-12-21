@@ -4,8 +4,8 @@
 (function () {
   var dwl = /(^|\.)dowithlife\.com$/i.test(location.hostname) || /[?&]brand=dwl\b/.test(location.search)
   window.BRAND = dwl
-    ? { id: 'dwl', name: 'Do With Life', by: 'Purposefields' }
-    : { id: 'aicc', name: 'AI Career Coach', by: 'Purposefields' }
+    ? { id: 'dwl', name: 'Do With Life', by: 'Do With Life' }
+    : { id: 'aicc', name: 'AI Career Coach', by: 'Do With Life' }
   if (!dwl) return
 
   var root = document.documentElement

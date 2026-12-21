@@ -1,4 +1,4 @@
-// AI Career Coach admin: sign in with the Purposefields admin login, then send the
+// AI Career Coach admin: sign in with the Do With Life admin login, then send the
 // launch email in batches.
 const $ = id => document.getElementById(id)
 let token = null

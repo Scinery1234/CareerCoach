@@ -1,6 +1,6 @@
 # New Page brand guide
 
-Use this guide to design, write or build anything for **New Page**, the 4-week career program by **Purposefields**. Follow it exactly unless you're told otherwise. The live reference is the quiz at `vikashan.com.au/newpage` and the program page at `vikashan.com.au/`. The code is in `newpage/styles.css`.
+Use this guide to design, write or build anything for **New Page**, the 4-week career program by **Do With Life**. Follow it exactly unless you're told otherwise. The live reference is the quiz at `vikashan.com.au/newpage` and the program page at `vikashan.com.au/`. The code is in `newpage/styles.css`.
 
 ---
 
@@ -26,7 +26,7 @@ Things New Page is not:
 
 | Name | Use |
 |---|---|
-| **Purposefields** | The organisation New Page is by. Always "by Purposefields" or "a career program by Purposefields". The web address stays a subdomain of vikashan.org, and that is fine. |
+| **Do With Life** | The organisation New Page is by. Always "by Do With Life" or "a career program by Do With Life". The web address stays a subdomain of vikashan.org, and that is fine. |
 | **New Page** | The program. Title case in sentences ("Join New Page"). The logo wordmark is always lowercase: **new page**. |
 | **Vik** | The coach (Vikashan). Use "Vik" in friendly copy and emails, which are signed "Vik". |
 | **Vikashan** | Vik's coaching practice and the home of the website address. Don't use it as New Page's publisher name. |
@@ -181,7 +181,7 @@ It looks like a highlighter stroke across the lower half of the words. Use it on
   - extra 1:1 hours $250
   - full refund within 7 days, or the next month free if you do the four weeks and don't move forward
   - prices include GST
-  - 5 full scholarships a month, supported by Purposefields
+  - 5 full scholarships a month, supported by Do With Life
   - free 20-minute discovery call
 - **The quadrants are a coaching tool, never a label or diagnosis.** Always say "you're in Explore" (a place right now), never "you are an Explorer".
 - **Use real content.** No invented testimonials, statistics or client stories. Leave a clear placeholder instead, like [CLIENT STORY].

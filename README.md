@@ -1,6 +1,6 @@
 # AI Career Coach (aicareercoach.net)
 
-Skaiy, an AI career coach that remembers you, with the tools around it (resume writer and tailoring, cover letter writer, the Compass, LinkedIn and outreach writers, planner, notes, a career direction report), sold as a $25-a-month membership. Members can add paid 60-minute online sessions with a human career coach, booked from inside the app. By Purposefields.
+Skaiy, an AI career coach that remembers you, with the tools around it (resume writer and tailoring, cover letter writer, the Compass, LinkedIn and outreach writers, planner, notes, a career direction report), sold as a $25-a-month membership. Members can add paid 60-minute online sessions with a human career coach, booked from inside the app. By Do With Life.
 
 This branch is a standalone product. It carries the Skaiy and tools stack from the New Page program (the `vikashan` repo) with the four-week program, the quiz funnel and the scholarship path removed, and the human coach sold by the hour instead of included. `main` still holds The Compass, the earlier standalone tool.
 

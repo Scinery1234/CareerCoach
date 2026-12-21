@@ -6,7 +6,7 @@ import { listItems, applyRows, resetContentForTests } from '../lib/newpage-conte
 
 const member = { name: 'Jo', quadrant: 'launch', plan_started_at: new Date().toISOString() }
 
-test('Purposefields principles are in Skaiy’s instructions on every message', () => {
+test('Do With Life principles are in Skaiy’s instructions on every message', () => {
   for (const coach of ['career', 'recovery', 'interview']) {
     const sys = coachSystem({ member, tasks: [], memory: [], coach })
     assert.ok(sys.includes(PRINCIPLES.summary), coach)

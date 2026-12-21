@@ -75,7 +75,7 @@ export default async function handler(req, res) {
         payment_method: pkg.stripe_payment_method_id,
         confirm: true,
         off_session: true,
-        description: `Purposefields payment plan — instalment ${pkg.instalments_paid + 1} of ${pkg.instalments_total}`,
+        description: `Do With Life payment plan — instalment ${pkg.instalments_paid + 1} of ${pkg.instalments_total}`,
         receipt_email: pkg.clients.email,
         metadata: { packageId: pkg.id, instalment: String(pkg.instalments_paid + 1) }
       })

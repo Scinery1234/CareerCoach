@@ -42,7 +42,7 @@ const stamp = (date, time) => date.replace(/-/g, '') + 'T' + (time || '09:00').r
 
 // Every scheduled task (it has a date) as an all-day or timed event.
 export function ics(tasks) {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Purposefields//AI Career Coach//EN', 'CALSCALE:GREGORIAN']
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Do With Life//AI Career Coach//EN', 'CALSCALE:GREGORIAN']
   const now = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'
   for (const t of tasks) {
     if (!t.due) continue

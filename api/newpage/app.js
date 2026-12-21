@@ -1034,7 +1034,7 @@ export default async function handler(req, res) {
       await store([{ role: 'user', content: text }, { role: 'assistant', content: reply.text }])
 
       // Every 5th member message: check against the week's objective and the member's own aims.
-      // Every 10th: check against Purposefields' principles. Private; the result steers later replies.
+      // Every 10th: check against Do With Life's principles. Private; the result steers later replies.
       const nUser = data.messages.filter(m => m.role === 'user').length + 1
       const kind = checkDue(nUser)
       let check = null
