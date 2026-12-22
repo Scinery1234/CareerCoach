@@ -101,13 +101,36 @@ const post = (path, body) => fetch(path, {
 })
 
 // Screens
+// Saves an answer and moves on to the next question, or to the result after the last one.
+function pickAnswer(q, idx, v) {
+  S.answers[q.key] = v
+  save()
+  track('answer', { question: q.key, index: idx + 1 })
+  render()
+  setTimeout(() => {
+    const next = buildQuestions(S.answers)
+    if (idx >= next.length - 1) {
+      if (S.answers.feel === FEEL_STRUGGLING) { track('safety_shown'); go('safety', { safetyFrom: 'quiz' }) }
+      else showResult()
+    } else go('q', { idx: idx + 1 })
+  }, 220)
+}
+
+// The first question is on the start screen itself: people arriving from an ad can answer
+// straight away, instead of reading an intro and pressing a start button first.
 function startScreen() {
+  const q = buildQuestions(S.answers)[0]
+  const pick = v => { track('start'); pickAnswer(q, 0, v) }
   return h('section', { class: 'screen' },
-    h('span', { class: 'kicker' }, '3 minutes · free · no account'),
+    h('span', { class: 'kicker' }, 'About 10 quick taps · 2 minutes · free'),
     h('h1', {}, 'Where are you at with ', h('em', {}, 'your career?')),
-    h('p', { class: 'lead' }, '10 quick questions. You’ll see where you are right now, and get a 4-week plan for working out your direction and your next move.'),
-    h('p', { class: 'muted' }, 'There are no right answers. Go with your first instinct.'),
-    h('button', { class: 'btn btn-main', type: 'button', onclick: () => { track('start'); go('q', { idx: 0 }) } }, 'Let’s start'),
+    h('p', { class: 'lead' }, 'See where you are right now, and get a 4-week plan for your next move. No account needed.'),
+    h('div', { class: 'first-q' },
+      h('span', { class: 'label' }, q.section),
+      q.prompt && h('p', { class: 'muted' }, q.prompt),
+      h('h2', {}, q.text),
+      h('div', { class: 'answers', role: 'group', 'aria-label': q.text },
+        q.opts.map(o => h('button', { class: 'answer', type: 'button', 'aria-pressed': String(S.answers[q.key] === o.v), onclick: () => pick(o.v) }, o.l)))),
     h('p', { class: 'small muted' }, 'For people 18 and over. This is coaching, not therapy. If you’re going through a hard time, ',
       h('button', { class: 'inline-link', type: 'button', onclick: () => go('safety', { safetyFrom: 'start' }) }, 'support is available any time'), '.')
   )
@@ -118,19 +141,7 @@ function questionScreen() {
   const idx = Math.min(S.idx, list.length - 1)
   const q = list[idx]
   const last = idx === list.length - 1
-  const pick = v => {
-    S.answers[q.key] = v
-    save()
-    track('answer', { question: q.key, index: idx + 1 })
-    render()
-    setTimeout(() => {
-      const next = buildQuestions(S.answers)
-      if (idx >= next.length - 1) {
-        if (S.answers.feel === FEEL_STRUGGLING) { track('safety_shown'); go('safety', { safetyFrom: 'quiz' }) }
-        else showResult()
-      } else go('q', { idx: idx + 1 })
-    }, 220)
-  }
+  const pick = v => pickAnswer(q, idx, v)
   return h('section', { class: 'screen' },
     h('span', { class: 'label' }, q.section),
     q.prompt && h('p', { class: 'muted' }, q.prompt),
