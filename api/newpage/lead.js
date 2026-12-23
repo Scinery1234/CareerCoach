@@ -6,6 +6,9 @@ import { planEmail } from '../../lib/newpage-emails.js'
 import { refreshContent } from '../../lib/newpage-content.js'
 import { validateAnswers, score, offersIntroCall, TIMEFRAMES, BLOCKERS, COACH } from '../../quiz-logic.js'
 import { brandOf, brandFrom } from '../../lib/newpage-emails.js'
+import { readToken } from '../../lib/newpage-auth.js'
+import { cleanPicks, directionsFor, picksText } from '../../content/directions.js'
+import { cleanJobAd } from '../../lib/newpage-jobad.js'
 import { isExpired } from '../../lib/newpage-members.js'
 
 // The quiz lead: scores the answers on the server, saves the lead, and emails the 4-week plan in
@@ -40,6 +43,11 @@ export default async function handler(req, res) {
   const B = brandOf(body.brand)
   const optIn = body.optIn === true
   const result = score(answers)
+  // What they got on screen, to put at the top of the email: directions from their three taps, or
+  // what an employer wants, from our own signed reading of the ad.
+  const picks = answers.need === 'direction' ? cleanPicks(body.picks) : null
+  const jobAd = answers.need === 'job' ? cleanJobAd({ is_job_ad: true, ...readToken(body.made, 'jobad')?.ad }) : null
+  const made = picks ? { kind: 'directions', picked: picksText(picks), list: directionsFor(picks) } : jobAd ? { kind: 'job', ...jobAd } : null
   const introCall = offersIntroCall(personal, result)
   const intent = body.intent === 'waitlist' || introCall ? 'waitlist' : 'plan'
 
@@ -55,7 +63,7 @@ export default async function handler(req, res) {
   await supabase.from('newpage_leads').update({ superseded: true }).eq('email', email).eq('superseded', false)
 
   const { data: lead, error } = await supabase.from('newpage_leads').insert({
-    email, name: name || null, answers, personal,
+    email, name: name || null, answers: picks ? { ...answers, picks } : jobAd ? { ...answers, job: { role: jobAd.role, wants: jobAd.wants.map(w => w.want) } } : answers, personal,
     quadrant: result.quadrant, clarity: result.clarity, capacity: result.capacity,
     burnout: result.burnout, low_mood: result.lowMood, struggling: result.struggling,
     intro_call_offered: introCall, intent, wants_program: intent === 'waitlist',
@@ -79,7 +87,7 @@ export default async function handler(req, res) {
     await refreshContent()
     // Members already have the tools, so their plan comes without the trial pitch.
     const member = await isMember(email)
-    const mail = planEmail({ name, quadrant: result.quadrant, answers, personal, introCall, token, struggling: result.struggling, member, daily: optIn && !result.struggling, brand: B.id, tz: body.tz })
+    const mail = planEmail({ name, quadrant: result.quadrant, answers, personal, introCall, token, struggling: result.struggling, member, daily: optIn && !result.struggling, brand: B.id, tz: body.tz, made })
     await sendMail({
       from: brandFrom(B),
       to: email,

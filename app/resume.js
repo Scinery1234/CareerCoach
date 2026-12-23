@@ -44,6 +44,10 @@ async function load(ctx) {
   let hand = null
   try { hand = JSON.parse(sessionStorage.getItem('np-tailor-handoff') || 'null'); sessionStorage.removeItem('np-tailor-handoff') } catch { /* private mode */ }
   if (hand && bases().length) { L.mode = 'tailor'; L.tail = null; L.tailRole = hand.role || ''; L.tailCo = hand.company || ''; L.tailJob = ''; L.handAlert = hand.alert_id || ''; L.handUrl = hand.url || ''; L.baseId = L.baseId || bases()[0].id; L.note = 'The ad opened in a new tab. Copy the whole ad and paste it below.' }
+  // From the job ad they pasted before the chat (try/steps.js): it's already in the box.
+  let ad = null
+  try { ad = JSON.parse(sessionStorage.getItem('np-resume-ad') || 'null'); sessionStorage.removeItem('np-resume-ad') } catch { /* private mode */ }
+  if (ad?.job && !L.job) { L.mode = 'new'; L.job = String(ad.job); L.role = L.role || String(ad.role || '') }
   if (!L.mode) L.mode = bases().length ? 'tailor' : 'new'
   if (!L.baseId && bases().length) L.baseId = bases()[0].id
   L.loading = false

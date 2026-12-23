@@ -258,14 +258,14 @@ async function adminGet(query, token = jwt.sign({ email: 'a@b.c' }, 'test-secret
 test('a tap on /try opens Skaiy on that problem, with the tap as the first message', async () => {
   for (const need of Object.keys(DEMO_NEEDS)) {
     const s = (await demoCall({ action: 'start', need, source: { utm_content: 'p1', evil: 'x' } })).body.session
-    const me = (await act(s, { action: 'me', coach: 'career' })).body
+    const me = (await act(s, { action: 'me', home: true })).body
+    assert.equal(me.coach, DEMO_NEEDS[need].coach)
     assert.deepEqual(me.messages.map(m => m.role), ['user', 'assistant'])
     assert.equal(me.messages[1].content, DEMO_NEEDS[need].opener)
     assert.equal(me.member.demo.need, need)
-    assert.equal(!!me.member.demo.module, ['start', 'recover'].includes(need))
     const m = memberOf(s)
     assert.deepEqual(m.demo_source, { brand: 'aicc', utm_content: 'p1' })
-    const prompt = coachSystem({ member: m, tasks: [], memory: [], compass: null, coach: 'career', demo: true })
+    const prompt = coachSystem({ member: m, tasks: [], memory: [], compass: null, coach: me.coach, demo: true })
     assert.ok(prompt.includes(DEMO_NEEDS[need].lead)); assert.ok(prompt.includes('may read free chats'))
   }
   const odd = (await demoCall({ action: 'start', need: 'constructor' })).body.session
@@ -295,4 +295,54 @@ test('the emailed link opens a free chat, and never a member’s account', async
   m.source = 'demo'
   assert.equal((await demoCall({ action: 'save_email', token: s, email: 'nope' })).code, 400)
   assert.equal((await demoCall({ action: 'save_email', token: 'forged', email: 'a@b.co' })).code, 400)
+})
+
+const { directionsFor, PICKS, cleanPicks } = await import('../content/directions.js')
+const { cleanJobAd } = await import('../lib/newpage-jobad.js')
+const { signJobAd } = await import('../lib/newpage-auth.js')
+
+test('after a setback, CBT opens when they choose it, and the focus leads the chat', async () => {
+  const s = (await demoCall({ action: 'start', need: 'recover', source: { focus: 'cbt' } })).body.session
+  const me = (await act(s, { action: 'me', home: true })).body
+  assert.equal(me.coach, 'cbt'); assert.match(me.messages[1].content, /thought that keeps coming back/)
+  const prompt = coachSystem({ member: memberOf(s), tasks: [], memory: [], compass: null, coach: 'cbt', demo: true })
+  assert.ok(prompt.includes('save_card')); assert.ok(!prompt.includes('what to call them'), 'no background interview')
+  const charge = coachSystem({ member: { ...memberOf(s), demo_source: {} }, tasks: [], memory: [], compass: null, coach: 'charge', demo: true })
+  assert.ok(charge.includes('9 or 10')); assert.ok(!charge.includes('save_card'))
+})
+
+test('any three picks give three directions that keep something they picked', async () => {
+  const v = PICKS.map(p => p.v)
+  for (let a = 0; a < v.length; a++) for (let b = a + 1; b < v.length; b++) for (let c = b + 1; c < v.length; c++) {
+    const d = directionsFor([v[a], v[b], v[c]])
+    assert.equal(new Set(d.map(x => x.title)).size, 3)
+    assert.ok(d.every(x => x.fits.length >= 1) && d[0].fits.length >= 2, [v[a], v[b], v[c]].join())
+  }
+  assert.equal(cleanPicks(['people', 'people', 'calm']), null); assert.equal(cleanPicks(['people', 'calm', 'x']), null)
+  const s = (await demoCall({ action: 'start', need: 'direction', source: { picks: ['people', 'calm', 'making'] } })).body.session
+  const cp = (await act(s, { action: 'tool_get', tool: 'compass' })).body
+  assert.deepEqual((cp.data || cp).values, ['Teamwork', 'Calm', 'Creativity']); assert.equal((cp.data || cp).ideas.length, 3)
+  const me = (await act(s, { action: 'me', home: true })).body
+  assert.deepEqual(me.member.demo.starters, ['People', 'Calm and quiet', 'Making things'])
+})
+
+test('a pasted job ad is read once per message allowance, and only our own reading can be emailed', async () => {
+  const AD = 'Operations Manager, Harbour Community. '.repeat(6)
+  const good = { is_job_ad: true, role: 'Operations Manager', company: 'Harbour', wants: [{ want: 'Runs several projects', why: 'first' }, { want: 'Reports budgets', why: '' }, { want: 'Leads a team https://evil.example', why: '<b>x</b>' }] }
+  assert.equal(cleanJobAd(good).wants[2].want, 'Leads a team'); assert.equal(cleanJobAd({ ...good, is_job_ad: false }), null)
+  const s = (await demoCall({ action: 'start', need: 'job' })).body.session
+  assert.equal((await demoCall({ action: 'job_ad', token: s, ad: 'https://seek.com.au/1' })).code, 400)
+  assert.equal((await demoCall({ action: 'job_ad', token: 'forged', ad: AD })).code, 400)
+  const real = globalThis.fetch
+  globalThis.fetch = async () => new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(good) }] }), { status: 200 })
+  try {
+    const r = await demoCall({ action: 'job_ad', token: s, ad: AD })
+    assert.equal(r.body.title, 'Operations Manager at Harbour'); assert.equal(memberOf(s).demo_messages, 1)
+    assert.deepEqual(readToken(r.body.made, 'jobad').ad.wants.map(w => w.want), ['Runs several projects', 'Reports budgets', 'Leads a team'])
+  } finally { globalThis.fetch = real }
+  assert.match((await act(s, { action: 'me', home: true })).body.messages.at(-1).content, /Reports budgets/)
+  const { planEmail } = await import('../lib/newpage-emails.js')
+  const mail = planEmail({ name: '', quadrant: 'launch', answers: { need: 'job' }, personal: {}, token: 't', brand: 'dwl', made: { kind: 'job', ...cleanJobAd(good) } })
+  assert.match(mail.subject, /What Harbour wants most/); assert.ok(mail.html.includes('Runs several projects'))
+  assert.equal(readToken(signJobAd(good), 'session'), null, 'a job ad token opens nothing')
 })

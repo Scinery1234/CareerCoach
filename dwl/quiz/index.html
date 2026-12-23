@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>What’s in the way right now? · Do With Life</title>
-<meta name="description" content="One question about your career. See your next step, and get a free 4-week plan.">
+<meta name="description" content="One question about your career, and help that fits your answer, straight away. Free.">
 <meta property="og:title" content="What’s in the way of your next career move?">
-<meta property="og:description" content="One question, your next step, and a free 4-week plan.">
+<meta property="og:description" content="One question, and help that fits your answer. Free, no account.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dowithlife.com/quiz">
 <meta property="og:image" content="https://dowithlife.com/dwl/og.png">
@@ -21,11 +21,14 @@
 <!-- The web fonts load without holding up the page: it shows in the phone's own font first. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/dwl/dwl.css">
+<link rel="stylesheet" href="/try/steps.css">
 <script type="module" src="/dwl/quiz.js"></script>
 <!-- Fetch the quiz's other files at the same time, not one after another. -->
 <link rel="modulepreload" href="/quiz-logic.js">
 <link rel="modulepreload" href="/content/plans.js">
 <link rel="modulepreload" href="/try/start.js">
+<link rel="modulepreload" href="/try/steps.js">
+<link rel="modulepreload" href="/content/directions.js">
 <script src="/track.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -45,7 +48,7 @@
   <section class="screen start" id="static-start">
     <span class="kicker">Free · one question · no account</span>
     <h1>What’s <em>in the way</em> right now?</h1>
-    <p class="lead">Tap one to see your next step and get a free 4-week plan.</p>
+    <p class="lead">Tap one and get help with it straight away.</p>
     <div class="answers" role="group" aria-label="What’s in the way right now?">
       <button class="answer" type="button">I know what I want, but I can’t get myself started</button>
       <button class="answer" type="button">I know what I want, but need help with the job hunt</button>

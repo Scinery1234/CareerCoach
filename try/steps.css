@@ -1,0 +1,43 @@
+/* The step after the one question (try/steps.js), on the Skaiy page and the Do With Life quiz.
+   Each page's own colours and fonts come through these variables. */
+.step { --s-fill: var(--need); --s-btn: var(--bar); --s-on: var(--ink); --s-mut: var(--muted); --s-line: #8a90a0; --s-font: var(--display); --s-bg: #fff; display: flex; flex-direction: column; gap: 12px; }
+.quiz .step { --s-fill: var(--peach); --s-btn: var(--spark); --s-on: var(--spark-ink); --s-mut: var(--mut); --s-line: #8f857b; --s-font: var(--disp); --s-bg: var(--bg); padding: 18px 0 40px; line-height: 1.4; }
+.step p { margin: 0; }
+.step h1 { font: 800 clamp(27px, 7.4vw, 40px)/1.1 var(--s-font); letter-spacing: -.025em; margin: 0; outline: none; }
+.step h2 { font: 700 18px/1.2 var(--s-font); letter-spacing: 0; margin: 0 0 4px; }
+.s-tag { align-self: flex-start; background: var(--s-fill); border-radius: 14px; padding: 5px 13px; font-size: 15px; font-weight: 600; }
+.s-btn { min-height: 52px; width: 100%; border: 2px solid transparent; border-radius: 99px; background: var(--s-btn); color: var(--s-on); font: 700 18px/1.2 var(--s-font); padding: 12px 18px; cursor: pointer; touch-action: manipulation; }
+.s-btn.s-dark { background: var(--ink); color: var(--s-bg); }
+.s-btn:disabled { opacity: .55; cursor: default; }
+.s-btn:hover:not(:disabled) { border-color: var(--ink); }
+.s-link { align-self: flex-start; min-height: 44px; border: 0; background: none; padding: 0; color: var(--ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-align: left; cursor: pointer; }
+.s-small { font-size: 15px; color: var(--s-mut); }
+.s-error { color: var(--error, #A8201A); font-weight: 600; }
+.s-support { border: 2px solid var(--ink); border-radius: 16px; padding: 14px 16px 10px; }
+.s-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; color: var(--ink); text-decoration: none; }
+.s-line b { text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.s-support a { color: var(--ink); }
+.s-ask { font-weight: 600; }
+.s-choice { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; background: #E4DCFF; color: #141210; border: 2px solid transparent; border-radius: 14px; padding: 13px 16px; font: inherit; line-height: 1.35; cursor: pointer; touch-action: manipulation; }
+.s-choice b { font: 700 18px/1.25 var(--s-font); }
+.s-choice:hover:not(:disabled) { border-color: var(--ink); }
+.s-choice:disabled { opacity: .6; cursor: default; }
+.step textarea, .step input[type="email"] { width: 100%; border: 1.5px solid var(--s-line); border-radius: 12px; padding: 12px 14px; background: var(--s-bg); color: var(--ink); font: inherit; font-size: 17px; }
+.step input[type="email"] { min-height: 50px; }
+.step textarea { resize: vertical; }
+.s-list { margin: 0; padding: 14px 18px 14px 40px; background: var(--s-fill); border-radius: 16px; display: flex; flex-direction: column; gap: 10px; }
+.s-list li::marker { font-weight: 700; }
+.s-list b, .s-card b { display: block; font: 700 18px/1.25 var(--s-font); }
+.s-list span, .s-card span { display: block; font-size: 16px; }
+.s-cards { display: flex; flex-direction: column; gap: 8px; }
+.s-card { background: var(--s-fill); border-radius: 14px; padding: 13px 16px; }
+.s-card small { display: block; margin-top: 4px; font-size: 15px; font-weight: 600; }
+.s-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-pick { min-height: 46px; border: 2px solid transparent; border-radius: 99px; background: var(--s-fill); color: var(--ink); padding: 8px 16px; font: 600 17px/1.2 inherit; font-family: inherit; cursor: pointer; touch-action: manipulation; }
+.s-pick[aria-pressed="true"] { background: var(--ink); color: var(--s-bg); }
+.s-pick:disabled { opacity: .5; cursor: default; }
+.s-email { display: flex; flex-direction: column; gap: 10px; border-top: 1.5px solid var(--s-fill); padding-top: 14px; margin-top: 4px; }
+.s-email label { font: 700 18px/1.2 var(--s-font); }
+.s-sent { background: var(--s-fill); border-radius: 14px; padding: 13px 16px; overflow-wrap: anywhere; }
+.s-hp, .s-hide { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.step button:focus-visible, .step a:focus-visible, .step textarea:focus-visible, .step input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

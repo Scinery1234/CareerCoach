@@ -1,13 +1,17 @@
 import { supabase } from '../../lib/supabase.js'
 import { needOf } from '../../quiz-logic.js'
-import { KEEP_CHAT_DAYS } from '../../lib/newpage-demo-config.js'
+import { KEEP_CHAT_DAYS, CARD_LABELS, cleanCard } from '../../lib/newpage-demo-config.js'
+import { cleanPicks, directionsFor, picksText, pickOf } from '../../content/directions.js'
+import { AD_MIN, AD_MAX, JOB_AD_SCHEMA, JOB_AD_SYSTEM, jobAdPrompt, cleanJobAd, adTitle } from '../../lib/newpage-jobad.js'
+import { askJson, IDEAS_MODEL } from '../../lib/newpage-coach.js'
+import { cleanCompass } from '../../lib/newpage-tools.js'
 import { rateLimit, isBot, cronAuthorised } from '../../lib/security.js'
 import { requireAdmin } from '../../lib/auth.js'
-import { readToken, signTestDemo, signSession, signChatLink } from '../../lib/newpage-auth.js'
-import { createDemoMember, DEMO, TEST_DEMO, sweepDemos, TESTER_PREFIX, isTesterRow, testerDemoEmail } from '../../lib/newpage-demo.js'
+import { readToken, signTestDemo, signSession, signChatLink, signJobAd } from '../../lib/newpage-auth.js'
+import { createDemoMember, demoAllowance, demoSpend, DEMO, TEST_DEMO, sweepDemos, TESTER_PREFIX, isTesterRow, testerDemoEmail } from '../../lib/newpage-demo.js'
 import { sendMail } from '../../lib/newpage-mail.js'
-import { layout, button, brandOfReq, brandOf, brandFrom } from '../../lib/newpage-emails.js'
-import { openVault, openText } from '../../lib/newpage-vault.js'
+import { layout, button, esc, brandOfReq, brandOf, brandFrom } from '../../lib/newpage-emails.js'
+import { openVault, openText, openJson, sealText } from '../../lib/newpage-vault.js'
 
 const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -15,6 +19,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function cleanSource(s, req) {
   const out = { brand: brandOfReq(req) }
   for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'ref']) if (clip(s?.[k], 100)) out[k] = clip(s[k], 100)
+  if (s?.via === 'quiz') out.via = 'quiz'
+  if (s?.focus === 'cbt') out.focus = 'cbt'
+  const picks = cleanPicks(s?.picks)
+  if (picks) out.picks = picks
   return out
 }
 
@@ -41,6 +49,7 @@ async function readChat(id, res) {
 // often share an address, so they leave room for several people arriving from an ad at once.
 //   POST { action: 'info' }                         does the demo need a code? what are the limits?
 //   POST { action: 'start', code?, need?, source? } a 24-hour demo member -> { session }
+//   POST { action: 'job_ad', token, ad }            what an employer wants most, from a pasted ad
 //   POST { action: 'save_email', token, email }     emails them a link back to their chat
 //   POST { action: 'feedback', token, screen, rating?, comment, email? }
 //   GET  (admin)                                    feedback, demo numbers and the list of free chats
@@ -162,6 +171,12 @@ export default async function handler(req, res) {
         const { data: msgs } = await supabase.from('newpage_messages').select('id, content').eq('member_id', made.id)
         for (const x of msgs || []) await supabase.from('newpage_messages').update({ content: vault.text('msg', x.content) }).eq('id', x.id)
       }
+      // What they'd hate to lose: noted for Skaiy, and waiting in the Compass with the directions we showed.
+      const picks = m?.demo_need === 'direction' ? cleanPicks(m.demo_source?.picks) : null
+      if (picks) {
+        await supabase.from('newpage_memory').insert({ member_id: m.id, note: sealText(vault, 'mem', `Would hate to lose these at work: ${picksText(picks)}.`) })
+        await supabase.from('newpage_tools').upsert({ member_id: m.id, tool: 'compass', data: cleanCompass({ v: 3, values: picks.map(p => pickOf(p).value), ideas: directionsFor(picks).map(d => d.title) }), updated_at: new Date().toISOString() }, { onConflict: 'member_id,tool' })
+      }
       return res.json({ session: made.session, hours: test ? TEST_DEMO.hours : DEMO.hours, caps: test ? TEST_DEMO.caps : DEMO.caps })
     } catch (err) {
       console.error('Demo start failed:', err)
@@ -170,20 +185,49 @@ export default async function handler(req, res) {
     }
   }
 
+  // A pasted job ad: the three things that employer wants most. Counts as one of their messages, so
+  // the same limits hold the cost down, and Skaiy knows about it when the chat opens.
+  if (b.action === 'job_ad') {
+    if (!available) return res.status(503).json({ error: 'Skaiy isn’t available right now. Please try again a little later.' })
+    const ad = clip(b.ad, AD_MAX)
+    if (ad.length < AD_MIN) return res.status(400).json({ error: /^(https?:|www\.)/i.test(ad) ? 'We can’t open links. Paste the words of the ad instead.' : 'Paste a bit more of the ad, so there’s enough to go on.' })
+    const p = readToken(b.token, 'session')
+    const { data: m } = p?.sub ? await supabase.from('newpage_members').select('*').eq('id', p.sub).maybeSingle() : { data: null }
+    if (!m || m.source !== 'demo' || new Date(m.access_until).getTime() < Date.now()) return res.status(400).json({ error: 'That took a while. Refresh the page and try again.' })
+    const allowed = await demoAllowance(m.id, 'messages')
+    if (!allowed.ok) return res.status(429).json({ error: allowed.why })
+    await demoSpend(m.id, 'messages')
+    let found
+    try {
+      found = cleanJobAd(await askJson({ system: JOB_AD_SYSTEM, prompt: jobAdPrompt(ad), schema: JOB_AD_SCHEMA, model: IDEAS_MODEL(), effort: 'low', think: false, maxTokens: 700 }))
+    } catch (err) { console.error('Job ad reading failed:', err); return res.status(502).json({ error: 'We couldn’t read that just now. Please try again in a minute.' }) }
+    if (!found) return res.status(422).json({ error: 'That doesn’t look like a job ad. Paste the whole ad, including what they’re asking for.' })
+    const vault = await openVault(m, { create: true })
+    const wants = found.wants.map(w => w.want)
+    await supabase.from('newpage_memory').insert({ member_id: m.id, note: sealText(vault, 'mem', `Wants a job like ${adTitle(found)}. That ad asks most for: ${wants.join('; ')}.`) })
+    for (const [role, text] of [['user', `I pasted a job ad: ${adTitle(found)}`], ['assistant', `Thanks. That employer wants three things most: ${wants.join('; ')}. Which of those is hardest to show from what you’ve done so far?`]]) await supabase.from('newpage_messages').insert({ member_id: m.id, coach: 'career', role, content: sealText(vault, 'msg', text) })
+    return res.json({ ...found, title: adTitle(found), made: signJobAd(found) })
+  }
+
   // "Keep what you've started": saves their email with the chat and sends a link back to it.
   if (b.action === 'save_email') {
     if (!rateLimit(req, res, { max: 6, windowMs: 60 * 60 * 1000, key: 'np-demo-email' })) return
     const p = readToken(b.token, 'session')
     const email = clip(b.email, 200).toLowerCase()
     if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'That email doesn’t look right.' })
-    const { data: m } = p?.sub ? await supabase.from('newpage_members').select('id, source, access_until').eq('id', p.sub).maybeSingle() : { data: null }
+    const { data: m } = p?.sub ? await supabase.from('newpage_members').select('*').eq('id', p.sub).maybeSingle() : { data: null }
     if (!m || m.source !== 'demo' || new Date(m.access_until).getTime() < Date.now()) return res.status(400).json({ error: 'This chat has ended, so there’s nothing left to save.' })
     const { error } = await supabase.from('newpage_members').update({ demo_email: email }).eq('id', m.id).eq('source', 'demo')
     if (error) return res.status(500).json({ error: 'We couldn’t save that. Please try again.' })
     const B = brandOf(brandOfReq(req))
     const link = `${B.base()}/app?t=${encodeURIComponent(signChatLink(m.id))}`
-    const body = `<p style="font-size:16px;line-height:1.6;margin:0 0 12px">Here’s your link back to your chat with Skaiy, and anything you’ve started in the tools. It opens on any device.</p>${button(link, 'Carry on with Skaiy')}<p style="font-size:14px;line-height:1.6;color:#56607A;margin:0">Your free chat is open for 24 hours from when you started. To carry on after that, start the free trial from the same link: nothing to pay for 7 days, then $25 a month, cancel any time.</p><p style="font-size:14px;line-height:1.6;color:#56607A;margin:12px 0 0">Keep this email to yourself: anyone with the link can open the chat.</p>`
-    try { await sendMail({ from: brandFrom(B), to: email, reply_to: process.env.ADMIN_EMAIL, subject: 'Your link back to Skaiy', html: layout({ preheader: 'Pick up your chat where you left off', body, brand: B.id }) }) } catch (err) { console.error('Chat link email failed:', err); return res.status(502).json({ error: 'We couldn’t send the email just now. Please try again in a minute.' }) }
+    // Their card, in the email itself, so they have it whether or not they come back.
+    const { data: held } = await supabase.from('newpage_tools').select('data').eq('member_id', m.id).eq('tool', 'card').maybeSingle()
+    const saved = held ? openJson(await openVault(m), 'tool:card', held.data) : null
+    const card = cleanCard(saved?.coach, saved), L = card && CARD_LABELS[card.coach]
+    const cardHtml = card ? `<div style="background:#F4F1ED;border-radius:14px;padding:18px 20px;margin:0 0 18px"><p style="font-size:14px;font-weight:600;margin:0 0 8px">${L.title}</p><p style="font-size:14px;margin:0;color:#56607A">${L.a}</p><p style="font-size:18px;font-weight:700;line-height:1.35;margin:0 0 10px">${esc(card.a)}</p><p style="font-size:14px;margin:0;color:#56607A">${L.b}</p><p style="font-size:18px;font-weight:700;line-height:1.35;margin:0">${esc(card.b)}</p></div>` : ''
+    const body = `${cardHtml}<p style="font-size:16px;line-height:1.6;margin:0 0 12px">Here’s your link back to your chat with Skaiy, and anything you’ve started in the tools. It opens on any device.</p>${button(link, 'Carry on with Skaiy')}<p style="font-size:14px;line-height:1.6;color:#56607A;margin:0">Your free chat is open for 24 hours from when you started. To carry on after that, start the free trial from the same link: nothing to pay for 7 days, then $25 a month, cancel any time.</p><p style="font-size:14px;line-height:1.6;color:#56607A;margin:12px 0 0">Keep this email to yourself: anyone with the link can open the chat.</p>`
+    try { await sendMail({ from: brandFrom(B), to: email, reply_to: process.env.ADMIN_EMAIL, subject: card ? `${L.title}, and your link back to Skaiy` : 'Your link back to Skaiy', html: layout({ preheader: 'Pick up your chat where you left off', body, brand: B.id }) }) } catch (err) { console.error('Chat link email failed:', err); return res.status(502).json({ error: 'We couldn’t send the email just now. Please try again in a minute.' }) }
     return res.json({ ok: true })
   }
 
