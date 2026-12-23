@@ -4,6 +4,7 @@
 //   applyScreen   The Applications tool: the list, status changes, a manual add, the weekly target.
 // Everything is saved through apply_* actions in api/newpage/app.js; nothing here invents data.
 import { h, todayStr } from './ui.js'
+import { featureFor } from '/features.js'
 
 const BOARDS = [['seek', 'Seek'], ['indeed', 'Indeed'], ['linkedin', 'LinkedIn'], ['jora', 'Jora'], ['employer', 'Employer’s site'], ['other', 'Somewhere else']]
 const STATUS = { saved: 'Saved', applied: 'Applied', viewed: 'Viewed', screening: 'Screening call', interview: 'Interview', offer: 'Offer', rejected: 'Rejected', withdrawn: 'Withdrawn', no_reply: 'No reply' }
@@ -33,6 +34,7 @@ async function setStatus(ctx, app, status) {
 // `job` is { title, company, url, job, resume_doc_id, cover_doc_id }. `state` is the caller's
 // own object so the card remembers its answer while the parent re-renders.
 export function appliedCard(ctx, job, state) {
+  if (!featureFor('apply', ctx.S.me?.member?.features)) return null
   if (state.logged) {
     return h('div', { class: 'card ap-card ap-done' }, h('span', { class: 'label' }, 'Logged'),
       h('p', { class: 'small' }, state.duplicate ? 'You’d already logged this one. ' : state.updated ? 'The saved entry is now marked as applied. ' : 'It’s in your applications now. ', 'Update it when you hear back, and Skaiy can see it if you want to talk it through.'),

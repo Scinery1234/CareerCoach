@@ -11,6 +11,7 @@
 import { h, copyText } from './ui.js'
 import { saveB64, DOCX_TYPE, fileToB64, resumeFileProblem, safeName } from './docfiles.js'
 import { appliedCard } from './apply.js'
+import { mustPay, passSpent, passRefused, takeDraft, paidNote, payCard } from './pass.js'
 
 const API = '/api/newpage/resume'
 const QUICK = { AWAITING_CONTENT_APPROVAL: 'Yes', EXECUTION_FAILED: 'Try again' }
@@ -48,6 +49,9 @@ async function load(ctx) {
   let ad = null
   try { ad = JSON.parse(sessionStorage.getItem('np-resume-ad') || 'null'); sessionStorage.removeItem('np-resume-ad') } catch { /* private mode */ }
   if (ad?.job && !L.job) { L.mode = 'new'; L.job = String(ad.job); L.role = L.role || String(ad.role || '') }
+  // Back from paying: what they had typed or uploaded.
+  const kept = takeDraft('resume')
+  if (kept) { Object.assign(L, kept); L.pasteOpen = !!L.text }
   if (!L.mode) L.mode = bases().length ? 'tailor' : 'new'
   if (!L.baseId && bases().length) L.baseId = bases()[0].id
   L.loading = false
@@ -81,8 +85,8 @@ async function start(ctx) {
   try {
     const d = await agent(ctx, { action: 'start', materials: L.text, job_description: L.job, target_title: L.role, additional: L.extra })
     L.conv = { session: d.session, state: d.state, resume: d.resume, messages: d.messages.map(m => ({ role: 'agent', ...m })) }
-    L.docId = null; L.tail = null
-  } catch (e) { L.err = errText(e) }
+    L.docId = null; L.tail = null; passSpent(ctx, 'resume')
+  } catch (e) { L.err = passRefused(ctx, 'resume', e) ? '' : errText(e) }
   L.busy = ''; ctx.render(); scrollToEnd()
 }
 
@@ -134,8 +138,8 @@ async function tailor(ctx) {
   try {
     const d = await ctx.call('/api/newpage/app', { action: 'resume_tailor', id: L.baseId, job: L.tailJob, role: L.tailRole, company: L.tailCo })
     L.docs = [d.doc, ...(L.docs || [])]
-    L.tail = d.doc; L.conv = null; L.showAll = false
-  } catch (e) { L.err = e.code === 'usage_cap' ? e.message : errText(e) }
+    L.tail = d.doc; L.conv = null; L.showAll = false; passSpent(ctx, 'resume')
+  } catch (e) { L.err = passRefused(ctx, 'resume', e) ? '' : e.code === 'usage_cap' ? e.message : errText(e) }
   L.busy = ''; ctx.render(); scrollTop()
 }
 
@@ -285,10 +289,12 @@ function message(m) {
 
 const fileBtn = (input, id, label) => h('label', { for: id, class: 'btn btn-secondary', role: 'button', tabindex: '0', onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click() } } }, label)
 
+const keepDraft = () => Object.fromEntries(['text', 'fileName', 'job', 'jobFile', 'role', 'extra', 'mode', 'baseId', 'tailJob', 'tailJobFile', 'tailRole', 'tailCo'].map(k => [k, L[k]]))
+
 function newForm(ctx) {
   const fileInput = h('input', { type: 'file', id: 'res-file', class: 'sr-only', onchange: e => { upload(ctx, e.target.files[0], 'cv'); e.target.value = '' } })
   const jdInput = h('input', { type: 'file', id: 'res-jd-file', class: 'sr-only', onchange: e => { upload(ctx, e.target.files[0], 'job'); e.target.value = '' } })
-  return h('form', { class: 'card doc-form', novalidate: true, onsubmit: e => { e.preventDefault(); start(ctx) } },
+  return h('form', { class: 'card doc-form', novalidate: true, onsubmit: e => { e.preventDefault(); if (!mustPay(ctx, 'resume')) start(ctx) } },
     h('div', { class: 'doc-step' }, h('span', { class: 'num' }, '1'), h('div', {}, h('b', {}, 'Your current resume'), h('p', { class: 'small muted' }, 'A Word or PDF file, or paste the text. LinkedIn text, certificates and career notes help too. We keep it so you only do this once.'))),
     h('div', { class: 'row' }, fileInput, fileBtn(fileInput, 'res-file', L.uploading === 'cv' ? 'Reading your file…' : L.text ? 'Upload a different file' : 'Upload your resume'),
       !L.pasteOpen && h('button', { class: 'link-btn blue', type: 'button', onclick: () => { L.pasteOpen = true; ctx.render() } }, L.text ? 'View or edit the text' : 'Or paste it')),
@@ -306,14 +312,19 @@ function newForm(ctx) {
     h('div', { class: 'field' }, h('label', { for: 'res-extra' }, 'Anything else to include? (optional)'),
       h('textarea', { id: 'res-extra', rows: '3', maxlength: '6000', placeholder: 'e.g. work rights, a licence, a project not on your old resume', oninput: e => { L.extra = e.target.value } }, L.extra)),
     L.err && h('p', { class: 'error', role: 'alert' }, L.err),
-    h('button', { class: 'btn btn-primary', type: 'submit', disabled: !!L.busy || !!L.uploading }, L.busy || 'Draft my resume'),
+    paidNote(ctx, 'resume'),
+    mustPay(ctx, 'resume') && !L.busy ? payCard(ctx, 'resume', {
+      job: () => L.job,
+      ready: () => ((L.text || '').trim().length < 80 ? 'Add your current resume first: upload it, or paste your roles, dates and what you achieved.' : ''),
+      draft: keepDraft
+    }) : h('button', { class: 'btn btn-primary', type: 'submit', disabled: !!L.busy || !!L.uploading }, L.busy || 'Draft my resume'),
     h('p', { class: 'small muted' }, 'You’ll see the full draft first. Once you approve it, the Word file is made and checked straight away.'))
 }
 
 function tailorForm(ctx) {
   const list = bases()
   const jdInput = h('input', { type: 'file', id: 'tl-jd-file', class: 'sr-only', onchange: e => { upload(ctx, e.target.files[0], 'tailjob'); e.target.value = '' } })
-  return h('form', { class: 'card doc-form', novalidate: true, onsubmit: e => { e.preventDefault(); tailor(ctx) } },
+  return h('form', { class: 'card doc-form', novalidate: true, onsubmit: e => { e.preventDefault(); if (!mustPay(ctx, 'resume')) tailor(ctx) } },
     h('div', { class: 'doc-step' }, h('span', { class: 'num' }, '1'), h('div', {}, h('b', {}, 'The resume to tailor'),
       h('p', { class: 'small muted' }, 'It stays as it is. The tailored version is saved separately, under it.'))),
     list.length === 1
@@ -330,7 +341,9 @@ function tailorForm(ctx) {
       h('div', { class: 'field' }, h('label', { for: 'tl-co' }, 'Organisation'), h('input', { id: 'tl-co', type: 'text', maxlength: '120', value: L.tailCo, oninput: e => { L.tailCo = e.target.value } }))),
     L.note && h('p', { class: 'small', role: 'status' }, L.note),
     L.err && h('p', { class: 'error', role: 'alert' }, L.err),
-    h('button', { class: 'btn btn-primary', type: 'submit', disabled: !!L.busy || !!L.uploading }, L.busy || 'Tailor my resume'),
+    paidNote(ctx, 'resume'),
+    mustPay(ctx, 'resume') && !L.busy ? payCard(ctx, 'resume', { job: () => L.tailJob, ready: () => (L.tailJob.trim().length < 60 ? 'Paste the whole job ad first.' : ''), draft: keepDraft })
+      : h('button', { class: 'btn btn-primary', type: 'submit', disabled: !!L.busy || !!L.uploading }, L.busy || 'Tailor my resume'),
     h('p', { class: 'small muted' }, 'Your summary is rewritten for this role, the most relevant work leads, and the ad’s words are used where you have the thing. Employers, titles, dates and figures stay exactly as they are. Nothing is added that you haven’t done. You’ll see every change, and how you match the ad.'))
 }
 
@@ -379,7 +392,7 @@ export function resumeScreen(ctx) {
     L.busy && h('p', { class: 'loading small', 'aria-live': 'polite' }, L.busy),
     L.err && h('p', { class: 'error', role: 'alert' }, L.err),
     h('form', { class: 'ra-reply', onsubmit: e => { e.preventDefault(); send(ctx) } },
-      QUICK[c.state] && h('button', { class: 'btn btn-primary', type: 'button', disabled: !!L.busy, onclick: () => send(ctx, QUICK[c.state]) }, QUICK[c.state]),
+      QUICK[c.state] && h('button', { class: 'btn btn-primary', type: 'button', disabled: !!L.busy, onclick: () => send(ctx, QUICK[c.state]) }, c.state === 'AWAITING_CONTENT_APPROVAL' ? 'Looks good, make my Word file' : QUICK[c.state]),
       h('label', { for: 'ra-reply', class: 'sr-only' }, 'Your reply'),
       h('textarea', { id: 'ra-reply', rows: '2', maxlength: '6000', disabled: !!L.busy, placeholder: c.state === 'DRAFTING' ? 'Answer the questions here' : 'Your reply, or the changes you want', oninput: e => { L.reply = e.target.value }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(ctx) } } }, L.reply),
       h('button', { class: 'btn btn-secondary', type: 'submit', disabled: !!L.busy }, 'Send')),

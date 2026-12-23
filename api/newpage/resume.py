@@ -27,9 +27,9 @@ from http.server import BaseHTTPRequestHandler
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "_py"))
 
 from np_auth import derived_secret, session_claims  # noqa: E402
-from np_usage import member_access, resume_allowance, resume_spend  # noqa: E402
+from np_usage import member_access, needs_pass, pass_done, pass_start, resume_allowance, resume_spend  # noqa: E402
 from np_features import feature_on  # noqa: E402
-from resume_agent import agent  # noqa: E402
+from resume_agent import agent, claude  # noqa: E402
 from resume_agent.claude import ClaudeError  # noqa: E402
 from resume_agent.execute import generate_document  # noqa: E402
 from resume_agent.extract import extract_text  # noqa: E402
@@ -62,6 +62,40 @@ def limited(member_id):
         return True
     q.append(now)
     return False
+
+
+class PassStop(Exception):
+    """A free visitor hasn't paid for this, or has used what they paid for."""
+    def __init__(self, status, message, code):
+        super().__init__(message)
+        self.status, self.code = status, code
+
+
+class Paid:
+    """The model call for a free visitor: checks their payment before the first call of a request,
+    and counts it as used once the request has worked. Replies that need no model cost nothing."""
+    def __init__(self, member, step):
+        self.member, self.step, self.asked = member, step, False
+
+    def ask(self, *a, **k):
+        if not self.asked:
+            try:
+                status, why, code = pass_start(self.member, self.step)
+            except Exception as e:
+                print("pass check failed:", repr(e), file=sys.stderr)
+                raise PassStop(503, "We couldn’t check your payment just now. Please try again in a minute.", "pass_check") from None
+            if status:
+                raise PassStop(status, why, code)
+            self.asked = True
+        return claude.ask_structured(*a, **k)
+
+    def done(self):
+        if self.asked:
+            pass_done(self.member, self.step)
+
+
+def paid_for(member, step):
+    return Paid(member, step) if needs_pass(member) else None
 
 
 def respond(h, code, obj):
@@ -127,16 +161,27 @@ def handle(b):
             ok, why = resume_allowance(str(claims.get("sub")))
             if not ok:
                 return 429, {"error": why, "code": "usage_cap"}
-            out = agent.start(str(b.get("materials") or ""), secret(), job_description=str(b.get("job_description") or ""),
+            paid = paid_for(str(claims.get("sub")), "start")
+            out = agent.start(str(b.get("materials") or ""), secret(), ask=paid.ask if paid else None, job_description=str(b.get("job_description") or ""),
                               target_title=str(b.get("target_title") or ""), additional=str(b.get("additional") or ""), owner=str(claims.get("sub")))
             # Counted only once a draft exists; a model error or bad input costs nothing.
             resume_spend(str(claims.get("sub")))
+            if paid:
+                paid.done()
             return 200, out
         if action == "reply":
-            return 200, agent.reply(str(b.get("session") or ""), str(b.get("message") or ""), secret(), owner=str(claims.get("sub")))
+            # Answering the writer's own questions doesn't use up a round of changes.
+            asked = agent.unseal(str(b.get("session") or ""), secret()).get("questions")
+            paid = paid_for(str(claims.get("sub")), "answer" if asked else "change")
+            out = agent.reply(str(b.get("session") or ""), str(b.get("message") or ""), secret(), ask=paid.ask if paid else None, owner=str(claims.get("sub")))
+            if paid:
+                paid.done()
+            return 200, out
         resume = b.get("resume") if isinstance(b.get("resume"), dict) else {}
         return 200, agent.resume_session(resume, secret(), materials=str(b.get("materials") or ""),
                                          job_description=str(b.get("job_description") or ""), target_title=str(b.get("target_title") or ""), owner=str(claims.get("sub")))
+    except PassStop as e:
+        return e.status, {"error": str(e), "code": e.code}
     except agent.AgentError as e:
         return (401 if e.code == "session" else 429 if e.code == "limit" else 400), {"error": str(e), "code": e.code}
     except ClaudeError as e:

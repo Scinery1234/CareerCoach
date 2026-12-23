@@ -501,3 +501,10 @@ ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS brand text NOT NULL DEFAULT
 
 -- Features switched on early for one member, ahead of features.js (e.g. {cover}).
 ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS early_features text[] NOT NULL DEFAULT '{}';
+
+-- ── One finished resume or cover letter for $1 (free visitors) ──
+-- What was bought and used is counted in newpage_usage under the month 'once' (lib/newpage-passes.js).
+ALTER TABLE newpage_payments DROP CONSTRAINT IF EXISTS newpage_payments_kind_check;
+ALTER TABLE newpage_payments ADD CONSTRAINT newpage_payments_kind_check CHECK (kind IN ('join','renew','hours','tools','tools_month','credits','doc'));
+ALTER TABLE newpage_usage DROP CONSTRAINT IF EXISTS newpage_usage_kind_check;
+ALTER TABLE newpage_usage ADD CONSTRAINT newpage_usage_kind_check CHECK (kind IN ('messages','resumes','tailored','covers','fit','answers','ext') OR kind ~ '^(pass|try|did)_(resume|cover)(_[a-z]+)?$');

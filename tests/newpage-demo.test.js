@@ -359,9 +359,8 @@ test('the job hunt asks which part, and each part opens its own help', async () 
   const iv = prompt((await open('interview')).m)
   assert.ok(iv.includes('mock interview') && iv.includes('may read free chats')); assert.ok(!iv.includes('what to call them'), 'practice, not a background interview')
   assert.ok(prompt((await open('apply')).m).includes('just before they stop'))
-  // The cover letter writer opens for them, and for no one else.
+  // Both writers open for everyone, and ask free visitors to pay before anything is written.
   const cover = await open('cover'), resume = await open('resume')
-  assert.notEqual((await act(cover.s, { action: 'cover_analyse', job: 'x' })).body?.code, 'feature_off')
-  assert.equal((await act(resume.s, { action: 'cover_analyse', job: 'x' })).body.code, 'feature_off')
+  for (const v of [cover, resume]) assert.equal((await act(v.s, { action: 'cover_analyse', job: 'x' })).body.code, 'needs_pass')
   for (const [focus, need] of [['cover', 'start'], ['constructor', 'job'], ['cbt', 'job'], ['cover', 'constructor']]) assert.equal((await open(focus, need)).m.demo_source.focus, undefined, focus + need)
 })

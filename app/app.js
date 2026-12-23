@@ -1,3 +1,4 @@
+import { claimPass } from './pass.js'
 import { STATEMENTS, SCALE, FEELINGS, QUADRANTS, BURNOUT_SUPPORT } from '/quiz-logic.js'
 import { h, todayStr } from './ui.js'
 import { plannerScreen } from './planner.js'
@@ -263,6 +264,7 @@ const ctx = {
   token: () => session,
   beacon: (url, body) => { try { fetch(url, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session}` }, body: JSON.stringify(body) }) } catch {} },
   act, buy: (action, body) => buy(action, body), render: () => render(), go: (tab, sub) => go(tab, sub),
+  keep: () => { S.keepOpen = S.keepTrial = true; S.sheetOpen = true; S.keepErr = ''; go('coach'); document.getElementById('keep-name')?.focus() }, // the free trial's name and email form
   howItWorks: kind => replayOnboard(kind, ctx),
   askCoach: (coach, text, send) => askCoach(text, coach, send),
   setFocus: id => { if (dockShown() && S.dock === 'open') openDock(id, true); else if (id !== S.coach) openCoach(id); else go('coach') }
@@ -884,7 +886,7 @@ function demoPanel(me) {
           h('div', { class: 'field' }, h('label', { for: 'keep-name' }, 'Your name'), h('input', { id: 'keep-name', type: 'text', autocomplete: 'name', maxlength: '80', required: true, value: S.keepName || '', oninput: e => { S.keepName = e.target.value } })),
           h('div', { class: 'field' }, h('label', { for: 'keep-email' }, 'Your email'), h('input', { id: 'keep-email', type: 'email', autocomplete: 'email', maxlength: '200', required: true, value: S.keepEmail || '', oninput: e => { S.keepEmail = e.target.value } })),
           S.keepErr && h('p', { class: 'error', role: 'alert' }, S.keepErr),
-          h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'submit', disabled: S.keepBusy }, S.keepBusy ? 'Taking you to Stripe…' : 'Keep it'), h('button', { class: 'link-btn', type: 'button', onclick: () => { S.keepOpen = false; render() } }, 'Not now'))),
+          h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'submit', disabled: S.keepBusy }, S.keepBusy ? 'Taking you to Stripe…' : S.keepTrial ? 'Start my free 7 days' : 'Keep it'), h('button', { class: 'link-btn', type: 'button', onclick: () => { S.keepOpen = false; render() } }, 'Not now'))),
       h('p', { class: 'small muted' }, `${d.test ? `This clears itself ${clearsIn(d)}` : `Your free chat closes ${clearsIn(d)}`}. Join to keep it, and Skaiy picks up where you left off. Free for 7 days, then $25 a month, cancel in two taps. By joining you agree to our `, h('a', { href: '/terms', target: '_blank', rel: 'noopener' }, 'Terms'), ' and ', h('a', { href: '/privacy', target: '_blank', rel: 'noopener' }, 'Privacy Policy'), '.')),
     h('button', { class: 'link-btn blue dk-tools', type: 'button', onclick: () => { S.sheetOpen = false; go('tools') } }, 'Open the tools: the Compass, resume and letters'),
     h('button', { class: 'link-btn sheet-close', type: 'button', onclick: () => { S.sheetOpen = false; render() } }, 'Close'))
@@ -896,8 +898,8 @@ function demoToolCard(me) {
   const d = me.member.demo
   const card = (small, title, text, button, onclick) => h('div', { class: 'next-card' }, h('small', {}, small), h('h3', {}, title), h('p', {}, text), h('button', { class: 'btn btn-primary', type: 'button', onclick }, button))
   if (d.need === 'direction') return card('The Compass · 10 short steps', 'Find your direction', 'From what matters to you to three first steps. Skaiy helps beside you, and knows what you’ve said here.', 'Start my Compass', () => go('tools', 'compass'))
-  if (d.focus === 'cover' && toolOn('cover')) return card('Cover letter writer', 'A letter for this job', 'From the job ad, your resume and your own examples. You read and change every word before you use it.', 'Write my cover letter', () => go('tools', 'cover'))
-  if (d.need === 'job' && !['apply', 'interview'].includes(d.focus) && toolOn('resume')) return card('Resume writer', 'A resume for a job you want', 'Paste the job ad and your work history. It uses your real experience and never makes anything up.', 'Write my resume', () => go('tools', 'resume'))
+  if (d.focus === 'cover' && toolOn('cover')) return card('Cover letter writer', 'A letter for this job', 'From the job ad, your resume and your own examples. You read and change every word before you use it. $1 for one, or start 7 days free.', 'Write my cover letter', () => go('tools', 'cover'))
+  if (d.need === 'job' && !['apply', 'interview'].includes(d.focus) && toolOn('resume')) return card('Resume writer', 'A resume for a job you want', 'Paste the job ad and your work history. It uses your real experience and never makes anything up. $1 for one, or start 7 days free.', 'Write my resume', () => go('tools', 'resume'))
   return null
 }
 
@@ -1042,7 +1044,8 @@ async function start() {
     S.tool = S.tab === 'tools' && shownTools().some(([k]) => k === sub) ? sub : null
     S.screen = 'app'
     const paid = new URL(location.href).searchParams.get('paid')
-    if (paid) { S.info = paid === 'credits' ? 'Thanks. Your extra Skaiy messages are being added. If they don’t show within a minute, refresh this page.' : paid === 'renew' ? 'Thanks. Your renewal is being applied. If it doesn’t show within a minute, refresh this page.' : 'Thanks. Your extra hours are being added. If they don’t show within a minute, refresh this page.'; history.replaceState(null, '', location.pathname + location.hash) }
+    if (paid === 'resume' || paid === 'cover') { const sid = new URL(location.href).searchParams.get('sid'); history.replaceState(null, '', location.pathname + location.hash); await claimPass(ctx, paid, sid) }
+    else if (paid) { S.info = paid === 'credits' ? 'Thanks. Your extra Skaiy messages are being added. If they don’t show within a minute, refresh this page.' : paid === 'renew' ? 'Thanks. Your renewal is being applied. If it doesn’t show within a minute, refresh this page.' : 'Thanks. Your extra hours are being added. If they don’t show within a minute, refresh this page.'; history.replaceState(null, '', location.pathname + location.hash) }
   } catch (e) {
     S.screen = 'login'; S.info = e.message
   }

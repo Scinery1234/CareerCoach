@@ -6,6 +6,7 @@
 import { h, copyText } from './ui.js'
 import { templatePicker, pagePreview, saveB64, DOCX_TYPE, safeName, fileToB64, resumeFileProblem } from './docfiles.js'
 import { appliedCard } from './apply.js'
+import { mustPay, isPaying, passSpent, passRefused, takeDraft, paidNote, payCard } from './pass.js'
 
 const L = {
   step: 1, job: '', role: '', company: '', themes: [], reqs: [], ev: {}, openKw: 0, addKw: '',
@@ -33,6 +34,9 @@ async function load(ctx) {
       L.job = hand.job || L.job; L.role = hand.role || L.role; L.company = hand.company || L.company; L.resumeId = hand.resume_id || L.resumeId; L.handed = !!hand.resume_id
       L.step = 1; L.themes = []; L.cur = null; L.resume = ''; L.resumeFile = ''
     }
+    // Back from paying: what they had typed or uploaded.
+    const kept = takeDraft('cover')
+    if (kept) { Object.assign(L, kept); L.pasteOpen = ownResume() }
     const r = (L.resumeId && d.docs.find(x => x.id === L.resumeId && x.kind === 'resume')) || d.docs.find(x => x.kind === 'resume')
     L.savedResume = r || null
     if (r) {
@@ -77,9 +81,9 @@ async function upload(ctx, file) {
 const key = d => d && d.id + ':' + (d.content.template || 'modern') + ':' + JSON.stringify(d.content).length
 async function ensureFiles(ctx) {
   const d = L.cur, k = key(d)
-  if (!d || L.files[k] || L.files['busy:' + k]) return
+  if (!d || L.files[k] || L.files['busy:' + k] || L.files['failed:' + k]) return
   L.files['busy:' + k] = true
-  try { L.files[k] = await ctx.call('/api/newpage/docx', { token: ctx.token(), action: 'cover', data: d.content, template: d.content.template || 'modern' }) } catch (e) { L.err = e.message }
+  try { L.files[k] = await ctx.call('/api/newpage/docx', { token: ctx.token(), action: 'cover', data: d.content, template: d.content.template || 'modern' }) } catch { L.files['failed:' + k] = true } // shown with a Try again button; never retried by itself
   delete L.files['busy:' + k]
   ctx.render()
 }
@@ -168,7 +172,7 @@ export function coverScreen(ctx) {
       L.analysing = 'Drafting a first letter from your resume alone…'; ctx.render()
       const d = await ctx.call('/api/newpage/app', { action: 'cover_draft', job: L.job, role: L.role, company: L.company, keywords: a.themes.map(t => t.keyword), requirements: a.requirements, resume, resume_id: L.resumeId, name: L.name, currentTitle: L.currentTitle })
       L.base = d.draft; L.themes = g.themes; L.reqs = a.requirements; L.ev = {}; L.openKw = 0; L.step = 2; L.cur = null; L.review = null
-    } catch (e) { L.err = errText(e) }
+    } catch (e) { L.err = passRefused(ctx, 'cover', e) ? '' : errText(e) }
     L.analysing = ''; ctx.render()
   }
 
@@ -183,7 +187,8 @@ export function coverScreen(ctx) {
         contact: { phone: L.phone, location: L.location, linkedin: L.linkedin }
       })
       L.cur = d.doc; L.docs = [d.doc, ...L.docs.filter(x => x.id !== d.doc.id)]; L.draft = null; L.review = null; L.note = ''
-    } catch (e) { L.err = errText(e) }
+      if (isPaying(ctx, 'cover')) { passSpent(ctx, 'cover'); L.step = 1 }
+    } catch (e) { L.err = passRefused(ctx, 'cover', e) ? '' : errText(e) }
     L.busy = false; ctx.render()
     if (L.cur && !L.err) document.getElementById('doc-result')?.scrollIntoView({ block: 'start' })
   }
@@ -228,16 +233,21 @@ export function coverScreen(ctx) {
       h('div', { class: 'field' }, h('label', { for: 'cv-job', class: 'sr-only' }, 'The job ad'), h('textarea', { id: 'cv-job', rows: '9', maxlength: '12000', oninput: e => { L.job = e.target.value } }, L.job)),
       h('div', { class: 'two' }, inp('cv-role', 'Role', 'role', { placeholder: 'e.g. Operations Coordinator' }), inp('cv-co', 'Organisation', 'company')),
       L.err && h('p', { class: 'error', role: 'alert' }, L.err),
-      h('div', { class: 'row' },
+      paidNote(ctx, 'cover'),
+      mustPay(ctx, 'cover') ? payCard(ctx, 'cover', {
+        job: () => L.job,
+        ready: () => (!hasResume() ? 'Add your resume first. The letter is built from it.' : L.job.trim().length < 60 ? 'Paste the whole job ad first.' : ''),
+        draft: () => Object.fromEntries(['resume', 'resumeFile', 'resumeId', 'job', 'role', 'company'].map(k => [k, L[k]]))
+      }) : h('div', { class: 'row' },
         h('button', { class: 'btn btn-primary', type: 'button', disabled: !!L.analysing || L.uploading || L.quick, onclick: analyse }, L.analysing || 'Read the ad and check my resume'),
-        h('button', { class: 'btn btn-secondary', type: 'button', disabled: !!L.analysing || L.uploading || L.quick, onclick: quick }, L.quick ? 'Writing a quick letter…' : 'Quick letter from my resume')),
+        !isPaying(ctx, 'cover') && h('button', { class: 'btn btn-secondary', type: 'button', disabled: !!L.analysing || L.uploading || L.quick, onclick: quick }, L.quick ? 'Writing a quick letter…' : 'Quick letter from my resume')),
       L.analysing && h('p', { class: 'small muted', 'aria-live': 'polite' }, 'Three passes: the ad on its own, then your resume against it, then a first draft from your resume alone.'),
-      !L.analysing && h('p', { class: 'small muted' }, 'The three steps ask you for proof and make the stronger letter. The quick letter is one pass from your resume and the ad, about half a minute, for when the resume already says it all.')
+      !L.analysing && !isPaying(ctx, 'cover') && h('p', { class: 'small muted' }, 'The three steps ask you for proof and make the stronger letter. The quick letter is one pass from your resume and the ad, about half a minute, for when the resume already says it all.')
     ]
   } else if (L.step === 2) {
     const missing = L.themes.filter(t => t.status === 'missing').length
     body = [
-      L.base && h('p', { class: 'small muted' }, 'A first draft from your resume alone is on the right. It is built from your strongest achievements; where the resume was silent on something, the draft leaves it out. The questions below fill those gaps. An answer only goes into the final letter if it adds a figure, a scale, your own part, or covers something the resume could not.'),
+      L.base && h('p', { class: 'small muted' }, 'Your first draft, from your resume alone, is ready to read. It is built from your strongest achievements; where the resume was silent on something, the draft leaves it out. The questions below fill those gaps. An answer only goes into the final letter if it adds a figure, a scale, your own part, or covers something the resume could not.'),
       h('p', {}, 'These are the competencies the employer will assess, most important first. Where your resume touches on one, we quote it, but that is often not your best example. For each one, think about the time you demonstrated it most clearly, in any role, paid or unpaid: your part in it, not the team’s, how big it was, and what changed because of you. Answer the ones you can. Leave the rest blank, and never guess a number.'),
       missing > 0 && h('p', { class: 'small muted' }, `${missing} of ${L.themes.length} are not in your resume. Those are where an honest example matters most, or where it is fine to say nothing.`),
       L.reqs.length > 0 && h('details', { class: 'reqs' }, h('summary', {}, `What the ad asks for (${L.reqs.length})`), h('ul', {}, L.reqs.map(r => h('li', {}, r)))),
@@ -282,6 +292,7 @@ export function coverScreen(ctx) {
 
   const cur = L.cur
   const files = cur && L.files[key(cur)]
+  const noFile = cur && L.files['failed:' + key(cur)]
   const d = cur && (L.draft || (L.draft = { subject: cur.content.subject, greeting: cur.content.greeting, paragraphs: [...cur.content.paragraphs], closing: cur.content.closing, signoff: cur.content.signoff }))
   const fresh = cur && L.docs[0]?.id === cur.id && L.step === 1 && !L.themes.length
   const reset = () => { L.cur = null; L.draft = null; L.review = null; L.base = null; L.replies = {}; L.revNote = ''; L.step = 1; L.themes = []; L.reqs = []; L.ev = {}; L.job = ''; L.role = ''; L.company = ''; L.err = ''; ctx.render(); document.querySelector('.doc-form')?.scrollIntoView({ block: 'start' }) }
@@ -289,8 +300,10 @@ export function coverScreen(ctx) {
     h('div', { class: 'row review-head' }, h('span', { class: 'label' }, (fresh ? 'Your last letter: ' : '') + cur.title),
       h('button', { class: 'link-btn blue', type: 'button', onclick: reset }, 'Start a new letter')),
     L.note && h('p', { class: 'small', role: 'status' }, L.note),
-    fresh && h('p', { class: 'small muted' }, 'This is the letter you made last time. To write a new one, fill in the steps on the left, or start fresh.'),
-    files ? pagePreview(files.html) : h('p', { class: 'loading small' }, 'Building the preview…'),
+    fresh && h('p', { class: 'small muted' }, 'This is the letter you made last time. To write a new one, fill in the steps, or start fresh.'),
+    files ? pagePreview(files.html) : noFile
+      ? h('div', { role: 'alert' }, h('p', { class: 'error' }, 'We couldn’t make the Word file just now. Your letter is saved.'), h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { delete L.files['failed:' + key(cur)]; ctx.render() } }, 'Try again'))
+      : h('p', { class: 'loading small' }, 'Building the preview…'),
     h('div', { class: 'row doc-actions' },
       h('button', { class: 'btn btn-primary', type: 'button', disabled: !files, onclick: () => saveB64(`${safeName(cur.title)}.docx`, files.docx, DOCX_TYPE) }, 'Download Word file'),
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: e => copyText(coverText(cur.content), e.currentTarget) }, 'Copy text')),

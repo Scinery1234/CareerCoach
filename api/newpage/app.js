@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase.js'
-import { followSite } from '../../lib/newpage-emails.js'
+import { followSite, brandOfReq } from '../../lib/newpage-emails.js'
 import { rateLimit } from '../../lib/security.js'
 import { requireMember } from '../../lib/newpage-auth.js'
 import { QUADRANTS, score } from '../../quiz-logic.js'
@@ -12,7 +12,7 @@ import { exportMemory, eraseMemory } from '../../lib/newpage-memory-store.js'
 import { openVault, sealText, openText, sealJson, openJson, memoryUsable } from '../../lib/newpage-vault.js'
 import { cryptoReady } from '../../lib/newpage-crypto.js'
 import { checkDue, checkPrompt, CHECK_SCHEMA, cleanCheck } from '../../lib/newpage-principles.js'
-import { isDemo, demoAllowance, demoSpend } from '../../lib/newpage-demo.js'
+import { isDemo, demoAllowance, demoSpend, keepDemoAlive } from '../../lib/newpage-demo.js'
 import { demoSetup, CARD_LABELS, cleanCard } from '../../lib/newpage-demo-config.js'
 import { isTools, usageAllowance, usageSpend, usageFor, TOOLS_CAPS, creditsOf } from '../../lib/newpage-usage.js'
 import { billingPortalUrl } from '../../lib/newpage-stripe.js'
@@ -20,7 +20,9 @@ import { PRIVACY_TEXT, cleanPrivacy, ABOUT, cleanAbout, aboutLines, cleanNote, M
 import { getAvailableSlots } from '../../lib/availability.js'
 import { sessionState, bookingProblem } from '../../lib/newpage-members.js'
 import { sendConfirmation } from '../../lib/resend.js'
-import { stripe, renewSessionParams, hoursSessionParams, creditsSessionParams } from '../../lib/newpage-stripe.js'
+import { stripe, renewSessionParams, hoursSessionParams, creditsSessionParams, docSessionParams } from '../../lib/newpage-stripe.js'
+import { needsPass, passStep, passStart, passDone, passesFor, PASS_KINDS } from '../../lib/newpage-passes.js'
+import { applyCheckout } from '../../lib/newpage-payments.js'
 import { cleanHours, PRICE, CREDITS_PACK } from '../../lib/newpage-pricing.js'
 import { featureOn, featureFor } from '../../features.js'
 import { createOutlookEvent } from '../../lib/outlook.js'
@@ -136,10 +138,10 @@ async function memberResume(member, pasted, resumeId = '') {
 }
 
 async function me(member, coach = 'career') {
-  const [data, used, profile, card] = await Promise.all([load(member, coach), isTools(member) ? usageFor(member.id) : null, isDemo(member) ? null : getTool(member, 'profile').catch(() => null), isDemo(member) ? getTool(member, 'card').catch(() => null) : null])
+  const [data, used, profile, card, passes] = await Promise.all([load(member, coach), isTools(member) ? usageFor(member.id) : null, isDemo(member) ? null : getTool(member, 'profile').catch(() => null), isDemo(member) ? getTool(member, 'card').catch(() => null) : null, passesFor(member).catch(() => null)])
   const usage = isTools(member) ? { used, caps: TOOLS_CAPS, credits: creditsOf(member), pack: CREDITS_PACK, packCents: PRICE.creditsCents } : null
   // hasResume: the chat offers a quick resume upload until there is one (never in the demo).
-  return { ...buildMe({ member, ...data, sessions: sessionState(member.sessions_included, data.bookings), coachOn: !!process.env.ANTHROPIC_API_KEY, demoCard: cleanCard(card?.coach, card) }), coach, usage, hasResume: isDemo(member) || !!profile?.text }
+  return { ...buildMe({ member, ...data, sessions: sessionState(member.sessions_included, data.bookings), coachOn: !!process.env.ANTHROPIC_API_KEY, demoCard: cleanCard(card?.coach, card), passes }), coach, usage, hasResume: isDemo(member) || !!profile?.text }
 }
 
 // Everything the Your context screen shows. Shares are listed by date and kind only.
@@ -215,7 +217,40 @@ export default async function handler(req, res) {
     }
     // Compass suggestions are small and already limited per hour (see compass_suggest), so they
     // don't use up the demo's AI allowance: a visitor can try every mix box.
-    if (['coach', 'doc_generate', 'doc_edit', 'resume_tailor', 'cover_analyse', 'cover_draft', 'cover_review', 'cover_revise'].includes(b.action)) {
+    // Paying $1 for one document, and coming back from Stripe (the webhook may not have arrived yet).
+    if (b.action === 'doc_checkout') {
+      if (!PASS_KINDS.includes(b.doc)) return res.status(400).json({ error: 'Choose a resume or a cover letter.' })
+      if (!rateLimit(req, res, { max: 10, windowMs: 60 * 60 * 1000, key: `np-buy-${member.id}` })) return
+      try {
+        await keepDemoAlive(member.id)
+        return res.json({ url: (await stripe().checkout.sessions.create(docSessionParams({ member, doc: b.doc, brand: brandOfReq(req) }))).url })
+      } catch (err) { console.error('Document checkout failed:', err); return res.status(502).json({ error: 'We couldn’t start the payment. Please try again in a minute.' }) }
+    }
+    if (b.action === 'doc_claim') {
+      if (!/^cs_(test_|live_)?[A-Za-z0-9]{10,200}$/.test(String(b.sid))) return res.status(400).json({ error: 'That payment link doesn’t look right.' })
+      if (!rateLimit(req, res, { max: 30, windowMs: 60 * 60 * 1000, key: `np-claim-${member.id}` })) return
+      try {
+        const s = await stripe().checkout.sessions.retrieve(b.sid)
+        if (s.metadata?.kind !== 'newpage_doc' || s.metadata.memberId !== member.id) return res.status(404).json({ error: 'We can’t find that payment.' })
+        await applyCheckout(s)
+        return res.json({ paid: s.payment_status === 'paid', passes: await passesFor(member) })
+      } catch (err) { console.error('Document claim failed:', err); return res.status(502).json({ error: 'We couldn’t check your payment just now. Refresh this page in a minute.' }) }
+    }
+    // The writers: paid for one document at a time. Counted before the AI runs; what they paid for is
+    // used up only when it works.
+    const paid = needsPass(member) && passStep(b)
+    if (paid) {
+      let p
+      try { p = await passStart(member, ...paid) } catch (err) { console.error('Pass check failed:', err); return res.status(503).json({ error: 'We couldn’t check your payment just now. Please try again in a minute.' }) }
+      if (!p.ok) return res.status(p.status).json({ error: p.why, code: p.code })
+      const sendJson = res.json.bind(res)
+      res.json = async body => {
+        res.json = sendJson
+        if ((res.statusCode || 200) < 400 && body && !body.error) await passDone(member, ...paid).catch(err => console.error('Pass count failed:', err))
+        return sendJson(body)
+      }
+    }
+    if (!paid && ['coach', 'doc_generate', 'doc_edit', 'resume_tailor', 'cover_analyse', 'cover_draft', 'cover_review', 'cover_revise'].includes(b.action)) {
       const kind = b.action === 'coach' ? 'messages' : 'docs'
       const a = await demoAllowance(member.id, kind)
       if (!a.ok) return res.status(429).json({ error: a.why, code: 'demo_cap', used: a.used, cap: a.cap })

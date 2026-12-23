@@ -103,10 +103,11 @@ export function openStep(need, o) {
       h('p', {}, S.part === 'cover' ? 'Your letter should back up all three with something you’ve really done.' : 'Your resume should show all three in the top half of page one.'),
       errorLine(),
       main('go', S.part === 'cover' ? 'Write my cover letter for this job' : 'Build my resume for this job', 'Opening…', run('go', () => {
-        try { sessionStorage.setItem(S.part === 'cover' ? 'np-cover-handoff' : 'np-resume-ad', JSON.stringify({ job: S.ad, role: S.found.role, company: S.found.company })) } catch { /* they can paste it again */ }
+        try { sessionStorage.setItem('np-ad-seen', S.ad.trim()); sessionStorage.setItem(S.part === 'cover' ? 'np-cover-handoff' : 'np-resume-ad', JSON.stringify({ job: S.ad, role: S.found.role, company: S.found.company })) } catch { /* they can paste it again */ }
         return chat({ focus: S.part }, 'tools/' + S.part)
       })),
-      h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: run('talk', () => chat({ focus: S.part })) }, S.busy === 'talk' ? 'Opening…' : 'Or talk it through with Skaiy'),
+      h('p', { class: 's-small' }, `$1 for one finished ${S.part === 'cover' ? 'letter' : 'resume'}, or start 7 days free. You pay after you add your resume.`),
+      h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: run('talk', () => chat({ focus: S.part })) }, S.busy === 'talk' ? 'Opening…' : 'Or talk it through with Skaiy, free'),
       emailForm('Email me this list', () => ({ made: S.found.made }))
     ] : [
       h('h1', {}, S.part === 'cover' ? 'Paste the job ad for your letter' : 'Paste a job ad you’d really want'),
