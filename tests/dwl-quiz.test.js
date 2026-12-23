@@ -236,3 +236,43 @@ test('the plan email: result, one thing this week, the four weeks once, and the 
     if (f) assert.ok(!/\/join|free for 7/i.test(f.html), `${q} day ${day} has no trial for members`)
   }
 })
+
+// ── The quiz start screen, for people arriving from an ad ──
+test('the quiz opens with the easy situation question, and the statements follow', async () => {
+  const { buildQuestions } = await import('../quiz-logic.js')
+  const keys = buildQuestions({ sit: 'employed' }).map(q => q.key)
+  assert.deepEqual(keys.slice(0, 3), ['sit', 'sat', 's1'])
+  assert.equal(keys.at(-1), 'feel')
+  assert.equal(buildQuestions({ sit: 'between' })[1].key, 's1', 'no job-satisfaction question when between jobs')
+})
+
+test('the start screen written into the page matches the first question the quiz code shows', async () => {
+  const { buildQuestions } = await import('../quiz-logic.js')
+  const html = readFileSync(new URL('../dwl/quiz/index.html', import.meta.url), 'utf8')
+  const first = buildQuestions({})[0]
+  const staticStart = html.slice(html.indexOf('id="static-start"'), html.indexOf('</section>'))
+  assert.ok(staticStart.includes(`<h2>${first.text}</h2>`), staticStart)
+  const buttons = [...staticStart.matchAll(/<button class="answer" type="button">([^<]+)<\/button>/g)].map(m => m[1])
+  assert.deepEqual(buttons, first.opts.map(o => o.l))
+  const quiz = readFileSync(new URL('../dwl/quiz.js', import.meta.url), 'utf8')
+  for (const line of ['Free · 3 minutes · no account needed', 'Answer 10 quick taps and get a 4-week plan for your next move.']) {
+    assert.ok(html.includes(line) && quiz.includes(line), line)
+  }
+})
+
+test('quiz events keep the ad tag, and robot visits are left out', async () => {
+  db.rows('newpage_events').length = 0
+  const { default: event } = await import('../api/newpage/event.js')
+  const call = async ua => {
+    const r = { code: 200, status(c) { r.code = c; return r }, json() { return r }, end() { return r } }
+    await event({ method: 'POST', headers: { 'user-agent': ua, 'x-forwarded-for': '10.7.0.1' }, socket: {},
+      body: { sessionId: 's1', event: 'view', source: { utm_source: 'meta', utm_campaign: 'dwl_creative_test', utm_content: 'compass' } } }, r)
+    return r
+  }
+  await call('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 350.0')
+  await call('facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)')
+  await call('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/131.0 Safari/537.36')
+  const rows = db.rows('newpage_events')
+  assert.equal(rows.length, 1, 'only the real phone visit is saved')
+  assert.equal(rows[0].utm_content, 'compass')
+})

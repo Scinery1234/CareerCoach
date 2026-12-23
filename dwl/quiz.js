@@ -8,7 +8,8 @@ import {
 
 const BRAND = 'dwl'
 const JOIN_URL = '/join?ref=dowithlife'
-const STORE_KEY = 'dwl_quiz_v1'
+// v2: the question order changed, so progress saved under v1 no longer lines up.
+const STORE_KEY = 'dwl_quiz_v2'
 // Signed in to the app on this browser: they're a member, so no trial pitch.
 const SIGNED_IN = (() => { try { return !!localStorage.getItem('np_app_session') } catch { return false } })()
 
@@ -31,6 +32,7 @@ const source = {
   utm_source: params.get('utm_source'),
   utm_medium: params.get('utm_medium'),
   utm_campaign: params.get('utm_campaign'),
+  utm_content: params.get('utm_content'),
   ref: params.get('ref') || (document.referrer ? new URL(document.referrer).hostname : null)
 }
 
@@ -120,19 +122,19 @@ function pickAnswer(q, idx, v) {
 // straight away, instead of reading an intro and pressing a start button first.
 function startScreen() {
   const q = buildQuestions(S.answers)[0]
-  const pick = v => { track('start'); pickAnswer(q, 0, v) }
-  return h('section', { class: 'screen' },
-    h('span', { class: 'kicker' }, 'About 10 quick taps · 2 minutes · free'),
+  // QuizStart is a Meta Pixel event, so the ads can be set to find people who start the quiz.
+  const pick = v => { track('start'); adTrack('QuizStart', { place: 'quiz' }); pickAnswer(q, 0, v) }
+  // Kept short so all the answers fit on a phone screen inside the Facebook or Instagram app.
+  return h('section', { class: 'screen start' },
+    h('span', { class: 'kicker' }, 'Free · 3 minutes · no account needed'),
     h('h1', {}, 'Where are you at with ', h('em', {}, 'your career?')),
-    h('p', { class: 'lead' }, 'See where you are right now, and get a 4-week plan for your next move. No account needed.'),
+    h('p', { class: 'lead' }, 'Answer 10 quick taps and get a 4-week plan for your next move.'),
     h('div', { class: 'first-q' },
-      h('span', { class: 'label' }, q.section),
-      q.prompt && h('p', { class: 'muted' }, q.prompt),
       h('h2', {}, q.text),
       h('div', { class: 'answers', role: 'group', 'aria-label': q.text },
         q.opts.map(o => h('button', { class: 'answer', type: 'button', 'aria-pressed': String(S.answers[q.key] === o.v), onclick: () => pick(o.v) }, o.l)))),
-    h('p', { class: 'small muted' }, 'For people 18 and over. This is coaching, not therapy. If you’re going through a hard time, ',
-      h('button', { class: 'inline-link', type: 'button', onclick: () => go('safety', { safetyFrom: 'start' }) }, 'support is available any time'), '.')
+    h('p', { class: 'small muted' }, 'Going through a hard time? ',
+      h('button', { class: 'inline-link', type: 'button', onclick: () => go('safety', { safetyFrom: 'start' }) }, 'Support is available any time'), '.')
   )
 }
 

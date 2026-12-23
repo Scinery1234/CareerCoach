@@ -50,6 +50,7 @@ window.ACC = window.ACC || { ga4: 'G-5MZ4MWCVXR', meta: '518822054055645', gadsL
     !(function (f, b, e, v, n, t) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) }; f._fbq = n; n.push = n; n.loaded = true; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = true; t.src = v; b.head.append(t) })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js')
     fbq('init', A.meta); fbq('track', 'PageView')
   }
+  const META_STANDARD = new Set(['InitiateCheckout', 'StartTrial', 'Lead', 'Purchase', 'CompleteRegistration', 'Subscribe', 'Contact', 'Schedule', 'ViewContent'])
   // Which ad angle brought them, kept for the thank-you page.
   const v = new URLSearchParams(location.search).get('v')
   if (v) { try { sessionStorage.setItem('acc_v', v) } catch {} }
@@ -60,7 +61,11 @@ window.ACC = window.ACC || { ga4: 'G-5MZ4MWCVXR', meta: '518822054055645', gadsL
       gtag('event', name === 'cta' ? 'begin_checkout' : name === 'start_trial' ? 'purchase' : name, p)
       if (A.gadsLabel && name === 'start_trial') gtag('event', 'conversion', { send_to: A.gadsLabel, value: p.value || 0, currency: p.currency || 'AUD' })
     }
-    if (window.fbq) fbq('track', name === 'cta' ? 'InitiateCheckout' : name === 'start_trial' ? 'StartTrial' : name, p)
+    if (window.fbq) {
+      const fbName = name === 'cta' ? 'InitiateCheckout' : name === 'start_trial' ? 'StartTrial' : name
+      // Meta's own event names go through 'track'; our own (such as QuizStart) through 'trackCustom'.
+      fbq(META_STANDARD.has(fbName) ? 'track' : 'trackCustom', fbName, p)
+    }
   }
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-track]')

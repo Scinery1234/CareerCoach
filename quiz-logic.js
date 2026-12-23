@@ -57,19 +57,21 @@ const scaleOpts = () => SCALE.map((l, i) => ({ l, v: i + 1 }))
 
 // The question list depends on earlier answers: the job-satisfaction question
 // only appears for people who are working or changing careers.
+// It opens with the situation question: one easy, concrete tap is the best first question for
+// people arriving from an ad. The self-rating statements come after it.
 export function buildQuestions(answers = {}) {
-  const list = STATEMENTS.map(s => ({
-    key: s.key, section: 'About you', prompt: 'How much is this like you right now?', text: s.text, opts: scaleOpts()
-  }))
-  list.push({
+  const list = [{
     key: 'sit', section: 'Your situation', prompt: '', text: 'Which fits you best right now?',
     opts: SITUATIONS.map(o => ({ l: o.l, v: o.v }))
-  })
+  }]
   if (showsSatisfaction(answers)) {
     list.push({
       key: 'sat', section: 'Your situation', prompt: 'How much is this like you right now?',
       text: 'I’m satisfied with my job.', opts: scaleOpts()
     })
+  }
+  for (const s of STATEMENTS) {
+    list.push({ key: s.key, section: 'About you', prompt: 'How much is this like you right now?', text: s.text, opts: scaleOpts() })
   }
   list.push({
     key: 'feel', section: 'How work is going', prompt: '',

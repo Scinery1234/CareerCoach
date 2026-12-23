@@ -18,9 +18,13 @@
 <link rel="icon" href="/dwl/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap">
+<!-- The web fonts load without holding up the page: it shows in the phone's own font first. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/dwl/dwl.css">
 <script type="module" src="/dwl/quiz.js"></script>
+<!-- Fetch the quiz's other files at the same time, not one after another. -->
+<link rel="modulepreload" href="/quiz-logic.js">
+<link rel="modulepreload" href="/content/plans.js">
 <script src="/track.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -37,6 +41,24 @@
 </header>
 
 <main id="app" class="col" aria-live="polite">
+  <!-- The start screen is written here so it shows before the quiz code has loaded; quiz.js
+       replaces it with the same screen. Keep it in step with startScreen() in dwl/quiz.js. -->
+  <section class="screen start" id="static-start">
+    <span class="kicker">Free · 3 minutes · no account needed</span>
+    <h1>Where are you at with <em>your career?</em></h1>
+    <p class="lead">Answer 10 quick taps and get a 4-week plan for your next move.</p>
+    <div class="first-q">
+      <h2>Which fits you best right now?</h2>
+      <div class="answers" role="group" aria-label="Which fits you best right now?">
+        <button class="answer" type="button">I’m employed or earning an income</button>
+        <button class="answer" type="button">Between jobs</button>
+        <button class="answer" type="button">Coming back after a break</button>
+        <button class="answer" type="button">Wanting to change careers</button>
+        <button class="answer" type="button">Studying or early in my career</button>
+        <button class="answer" type="button">Something else</button>
+      </div>
+    </div>
+  </section>
   <noscript><p>This quiz needs JavaScript. <a href="/">Back to Do With Life</a>.</p></noscript>
 </main>
 

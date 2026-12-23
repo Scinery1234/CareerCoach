@@ -61,6 +61,8 @@ CREATE TABLE IF NOT EXISTS newpage_events (
   created_at timestamptz DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS newpage_events_created_idx ON newpage_events (created_at);
+-- Which ad a visit came from (the utm_content tag on the ad's link).
+ALTER TABLE newpage_events ADD COLUMN IF NOT EXISTS utm_content text;
 
 -- Scholarship applications. Vik sets status to 'approved' or 'declined' and
 -- decided_at; the form closes after 5 approvals in a calendar month.
