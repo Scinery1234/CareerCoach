@@ -9,6 +9,7 @@ process.env.JWT_SECRET = 'e2e'; process.env.SUPABASE_URL = 'http://x'; process.e
 process.env.NEWPAGE_MEMORY_KEY ||= Buffer.from(Array.from({ length: 32 }, (_, i) => i * 7 % 256)).toString('base64') // member data is only stored encrypted
 process.env.ANTHROPIC_API_KEY = 'sk-ant-e2e'  // Skaiy is scripted below; nothing leaves this machine
 process.env.STRIPE_SECRET_KEY ||= 'sk_test_e2e'
+process.env.FROM_EMAIL ||= 'hello@example.com'
 process.env.NEXT_PUBLIC_URL = 'http://localhost:4173'
 const ME = { id: '11111111-1111-4111-8111-111111111111', email: 'sam@example.com', name: 'Sam Lee', status: 'active', source: 'tools', plan_started_at: new Date().toISOString(), sessions_included: 0 }
 const now = new Date().toISOString()
@@ -19,6 +20,7 @@ const db = fakeSupabase({ newpage_members: [ME], newpage_docs: [RES, TAIL], newp
 globalThis.__fakeSupabase = db
 const realFetch = globalThis.fetch
 globalThis.fetch = async (url, opts) => {
+  if (String(url).startsWith('https://api.resend.com')) { const mail = JSON.parse(opts.body); globalThis.__mail = mail; return new Response(JSON.stringify({ id: 'mail' }), { status: 200, headers: { 'content-type': 'application/json' } }) }
   if (!String(url).startsWith('https://api.anthropic.com')) return realFetch(url, opts)
   const body = JSON.parse(opts.body)
   const last = body.messages.at(-1)
@@ -33,6 +35,9 @@ const { signSession } = await import('../../lib/newpage-auth.js')
 const handlers = {
   '/api/newpage/app': (await import('../../api/newpage/app.js')).default,
   '/api/newpage/demo': (await import('../../api/newpage/demo.js')).default,
+  '/api/newpage/auth': (await import('../../api/newpage/auth.js')).default,
+  '/api/newpage/lead': (await import('../../api/newpage/lead.js')).default,
+  '/api/newpage/event': (await import('../../api/newpage/event.js')).default,
   '/api/newpage/checkout': (await import('../../api/newpage/checkout.js')).default
 }
 const ROOT = new URL('../../', import.meta.url).pathname
@@ -42,7 +47,7 @@ http.createServer(async (req, res) => {
   if (api) {
     let body = ''; for await (const c of req) body += c
     const r = { code: 200, status(c) { r.code = c; return r }, setHeader() { return r }, json(b) { res.writeHead(r.code, { 'content-type': 'application/json' }); res.end(JSON.stringify(b)); return r }, end() { res.writeHead(r.code); res.end(); return r } }
-    try { await handlers[api]({ method: req.method, headers: req.headers, body: JSON.parse(body || '{}') }, r) } catch (e) { console.error('HANDLER THREW', e); res.writeHead(500); res.end(JSON.stringify({ error: e.message })) }
+    try { await handlers[api]({ method: req.method, headers: req.headers, query: Object.fromEntries(new URL(req.url, 'http://x').searchParams), body: JSON.parse(body || '{}') }, r) } catch (e) { console.error('HANDLER THREW', e); res.writeHead(500); res.end(JSON.stringify({ error: e.message })) }
     return
   }
   if (req.url.startsWith('/__stripe')) { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<h1>Stripe checkout (stub)</h1>'); return }
@@ -51,6 +56,9 @@ http.createServer(async (req, res) => {
   if (req.url === '/__login') { res.writeHead(200, { 'content-type': 'text/html' }); res.end(`<!doctype html><script>localStorage.setItem('np_app_session', ${JSON.stringify(signSession(ME.id))}); location.replace('/app/index.html#today')</script>`); return }
   let p = decodeURIComponent(req.url.split('?')[0].split('#')[0])
   if (p === '/app' || p === '/app/') p = '/app/index.html'
+  if (req.url === '/__mail') { res.end(JSON.stringify(globalThis.__mail || null)); return }
+  if (req.url === '/__expire') { for (const m of db.rows('newpage_members')) if (m.source === 'demo') m.access_until = new Date(Date.now() - 1000).toISOString(); res.end('ok'); return }
+  if (p !== '/' && existsSync(join(ROOT, p, 'index.html'))) p = join(p, 'index.html')
   const f = join(ROOT, p)
   if (existsSync(f) && !f.endsWith('/')) { res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }); res.end(readFileSync(f)); return }
   res.writeHead(404); res.end('nope ' + p)

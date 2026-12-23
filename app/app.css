@@ -626,3 +626,28 @@ body.ob-tour .tabbar .tab.ob-hl { opacity: 1; background: var(--hl); border-radi
 .newday.small { padding: 8px 10px; font-size: 13.5px; }
 .newday.small .btn { min-height: 38px; padding: 6px 12px; font-size: 14px; }
 .chip.new-chat { font-weight: 700; }
+
+/* Free chat: the card under the conversation that leads into a tool, and the email step. */
+.next-card { background: #fff; border: 1.5px solid var(--ink); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 5px 0 var(--hl); margin: 6px 0 8px; }
+.next-card small { font-size: 14px; font-weight: 600; color: var(--muted); }
+.next-card h3 { margin: 0; font: 700 20px/1.2 var(--display); }
+.next-card p { margin: 0; font-size: 16px; line-height: 1.45; }
+.next-card .btn { width: 100%; }
+.next-card .link-btn { align-self: center; }
+.next-card .prose { font-size: 16px; }
+.step-card { display: flex; flex-direction: column; gap: 12px; border-top: 1.5px solid var(--rule); padding-top: 14px; }
+.step-card.saved { background: var(--hl); border: 0; border-radius: 12px; padding: 14px; gap: 4px; }
+.step-card.saved small, .step-card.saved .muted { color: var(--ink); }
+.step-card.saved b { font: 700 20px/1.25 var(--display); overflow-wrap: anywhere; }
+
+/* The chat that opens from /try: the page's own lime header, a pale lime page and nothing between
+   the visitor and Skaiy's question. */
+.try-chat .demobar { background: var(--hl); color: var(--ink); font-size: 16px; padding: 10px 16px; }
+.try-chat .demobar .demobar-btn { border-color: var(--ink); color: var(--ink); }
+.try-chat, .try-chat .paper, .try-chat .demo-dock { background: color-mix(in srgb, var(--hl) 18%, #fff); }
+.try-chat .top, .try-chat .margin-line, .try-chat .demo-head { display: none; }
+.try-chat .msg.assistant { border-color: transparent; }
+.try-chat .msg.user { background: var(--ink); color: #fff; }
+.try-chat .fine { font-size: 13px; }
+.try-chat .demo-dock .composer { background: none; }
+@media (max-width: 899px) { .try-chat #app { padding-left: 16px; padding-right: 16px; } }

@@ -126,7 +126,11 @@ test('keeping a demo alive while someone pays: extends a live demo, never an old
   assert.ok(await keepDemoAlive(old.id))
   assert.equal(old.access_until, before, 'a demo past its keep window is not extended')
   const gone = memberOf(await start()); gone.access_until = new Date(Date.now() - 1000).toISOString()
-  assert.equal(await keepDemoAlive(gone.id), null, 'an expired demo is not revived')
+  const over = gone.access_until
+  assert.equal((await keepDemoAlive(gone.id)).id, gone.id, 'an ended chat that is still held can start the trial')
+  assert.equal(gone.access_until, over, 'but it gets no more free time')
+  gone.demo_keep_until = null
+  assert.equal(await keepDemoAlive(gone.id), null, 'one that is not held is not revived')
   const real = { id: '99999999-9999-4999-8999-999999999999', email: 'real@x.co', source: 'tools', status: 'active', created_at: new Date().toISOString(), access_until: new Date(Date.now() + 1000).toISOString() }
   db.rows('newpage_members').push(real)
   assert.equal(await keepDemoAlive(real.id), null)
@@ -159,6 +163,7 @@ test('keeping is refused for an ended demo, a forged token, or an email that alr
   const taken = await pay({ action: 'start', name: 'X', email: 'real@x.co' }, s)
   assert.equal(taken.code, 409); assert.equal(taken.body.code, 'email_taken')
   m.access_until = new Date(Date.now() - 1000).toISOString()
+  m.demo_keep_until = null
   const ended = await pay({ action: 'start', name: 'X', email: 'new@x.co' }, s)
   assert.equal(ended.code, 400); assert.equal(ended.body.code, 'demo_over')
   const forged = await pay({ action: 'start', name: 'X', email: 'new@x.co' }, 'not.a.token')
@@ -214,11 +219,15 @@ test('if the demo was swept before payment, they simply join as a new member', a
 test('a converted member is never swept, and an unconverted demo past its time is', async () => {
   const { sweepDemos } = await import('../lib/newpage-demo.js')
   const keep = db.rows('newpage_members').find(m => m.email === 'sam@example.com'); keep.access_until = new Date(Date.now() - 1000).toISOString() // even if their date were somehow behind them
-  const stale = memberOf(await start()); stale.access_until = new Date(Date.now() - 1000).toISOString()
+  const stale = memberOf(await start()); stale.access_until = new Date(Date.now() - 1000).toISOString(); stale.demo_keep_until = null
+  const held = memberOf(await start()); held.access_until = stale.access_until
+  const done = memberOf(await start()); done.access_until = stale.access_until; done.demo_keep_until = stale.access_until
   const removed = await sweepDemos()
   assert.ok(removed >= 1)
   assert.ok(db.rows('newpage_members').some(m => m.id === keep.id), 'the paid member stays')
   assert.ok(!db.rows('newpage_members').some(m => m.id === stale.id), 'the expired demo goes')
+  assert.ok(db.rows('newpage_members').some(m => m.id === held.id), 'a free chat is kept for its 90 days')
+  assert.ok(!db.rows('newpage_members').some(m => m.id === done.id), 'and deleted after them')
 })
 
 test('the demo does not start while Skaiy is switched off, and says so instead of opening a dead chat', async () => {
@@ -236,4 +245,54 @@ test('the demo does not start while Skaiy is switched off, and says so instead o
   } finally { process.env.ANTHROPIC_API_KEY = key }
   const ok = res(); await demoApi({ method: 'POST', headers: { 'x-forwarded-for': '10.9.0.3' }, body: { action: 'info' } }, ok)
   assert.equal(ok.body.available, true)
+})
+
+// ── Free chats from /try ──
+const { DEMO_NEEDS } = await import('../lib/newpage-demo-config.js')
+const { signChatLink } = await import('../lib/newpage-auth.js')
+const { default: authApi } = await import('../api/newpage/auth.js')
+const jwt = (await import('jsonwebtoken')).default
+async function demoCall(body) { const r = res(); await demoApi({ method: 'POST', headers: { 'x-forwarded-for': `10.2.0.${++ip}` }, body }, r); return r }
+async function adminGet(query, token = jwt.sign({ email: 'a@b.c' }, 'test-secret')) { const r = res(); await demoApi({ method: 'GET', headers: { authorization: `Bearer ${token}` }, query }, r); return r }
+
+test('a tap on /try opens Skaiy on that problem, with the tap as the first message', async () => {
+  for (const need of Object.keys(DEMO_NEEDS)) {
+    const s = (await demoCall({ action: 'start', need, source: { utm_content: 'p1', evil: 'x' } })).body.session
+    const me = (await act(s, { action: 'me', coach: 'career' })).body
+    assert.deepEqual(me.messages.map(m => m.role), ['user', 'assistant'])
+    assert.equal(me.messages[1].content, DEMO_NEEDS[need].opener)
+    assert.equal(me.member.demo.need, need)
+    assert.equal(!!me.member.demo.module, ['start', 'recover'].includes(need))
+    const m = memberOf(s)
+    assert.deepEqual(m.demo_source, { brand: 'aicc', utm_content: 'p1' })
+    const prompt = coachSystem({ member: m, tasks: [], memory: [], compass: null, coach: 'career', demo: true })
+    assert.ok(prompt.includes(DEMO_NEEDS[need].lead)); assert.ok(prompt.includes('may read free chats'))
+  }
+  const odd = (await demoCall({ action: 'start', need: 'constructor' })).body.session
+  assert.equal(memberOf(odd).demo_need, null)
+})
+
+test('the private reader opens free chats only: never members, older demos or without the admin sign-in', async () => {
+  const s = (await demoCall({ action: 'start', need: 'job' })).body.session; const m = memberOf(s)
+  const ok = await adminGet({ chat: m.id })
+  assert.equal(ok.body.messages[1].text, DEMO_NEEDS.job.opener)
+  assert.ok((await adminGet({})).body.chats.some(c => c.id === m.id))
+  assert.equal((await adminGet({ chat: m.id }, s)).code, 401, 'a visitor’s own session is not an admin')
+  m.demo_keep_until = null
+  assert.equal((await adminGet({ chat: m.id })).code, 404)
+  assert.ok(!(await adminGet({})).body.chats.some(c => c.id === m.id))
+  m.demo_keep_until = new Date(Date.now() + 1e9).toISOString(); m.source = 'tools'
+  assert.equal((await adminGet({ chat: m.id })).code, 404, 'once they join, it is private')
+  m.source = 'demo'
+})
+
+test('the emailed link opens a free chat, and never a member’s account', async () => {
+  const s = (await demoCall({ action: 'start', need: 'other' })).body.session; const m = memberOf(s)
+  const open = async () => { const r = res(); await authApi({ method: 'POST', headers: { 'x-forwarded-for': `10.3.0.${++ip}` }, body: { action: 'verify', token: signChatLink(m.id) } }, r); return r }
+  assert.equal(readToken((await open()).body.session, 'session').sub, m.id)
+  m.source = 'tools'
+  assert.equal((await open()).code, 401)
+  m.source = 'demo'
+  assert.equal((await demoCall({ action: 'save_email', token: s, email: 'nope' })).code, 400)
+  assert.equal((await demoCall({ action: 'save_email', token: 'forged', email: 'a@b.co' })).code, 400)
 })

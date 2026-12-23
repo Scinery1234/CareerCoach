@@ -1,20 +1,50 @@
 import { supabase } from '../../lib/supabase.js'
+import { needOf } from '../../quiz-logic.js'
+import { KEEP_CHAT_DAYS } from '../../lib/newpage-demo-config.js'
 import { rateLimit, isBot, cronAuthorised } from '../../lib/security.js'
 import { requireAdmin } from '../../lib/auth.js'
-import { readToken, signTestDemo, signSession } from '../../lib/newpage-auth.js'
+import { readToken, signTestDemo, signSession, signChatLink } from '../../lib/newpage-auth.js'
 import { createDemoMember, DEMO, TEST_DEMO, sweepDemos, TESTER_PREFIX, isTesterRow, testerDemoEmail } from '../../lib/newpage-demo.js'
 import { sendMail } from '../../lib/newpage-mail.js'
 import { layout, button, brandOfReq, brandOf, brandFrom } from '../../lib/newpage-emails.js'
-import { openVault } from '../../lib/newpage-vault.js'
+import { openVault, openText } from '../../lib/newpage-vault.js'
 
 const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// Which ad or link brought them. No personal details.
+function cleanSource(s, req) {
+  const out = { brand: brandOfReq(req) }
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'ref']) if (clip(s?.[k], 100)) out[k] = clip(s[k], 100)
+  return out
+}
 
-// The public demo.
+// A free chat the team may read: a visitor's, never a member's, and only from after the privacy page said so.
+// Test demos never have demo_keep_until.
+const readable = m => !!m?.demo_keep_until
+
+async function readChat(id, res) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: 'Unknown chat.' })
+  const { data: m } = await supabase.from('newpage_members').select('*').eq('id', id).eq('source', 'demo').maybeSingle()
+  if (!m || !readable(m)) return res.status(404).json({ error: 'That chat isn’t here any more. If they started the trial, it’s theirs now and private.' })
+  const vault = await openVault(m)
+  const [msgs, notes] = await Promise.all([
+    supabase.from('newpage_messages').select('id, coach, role, content, created_at').eq('member_id', id).order('id', { ascending: true }).limit(200),
+    supabase.from('newpage_memory').select('id, note').eq('member_id', id).order('created_at', { ascending: true }).limit(60)
+  ])
+  return res.json({
+    messages: (msgs.data || []).map(x => ({ role: x.role, at: x.created_at, text: openText(vault, 'msg', x.content) })),
+    notes: (notes.data || []).map(n => openText(vault, 'mem', n.note))
+  })
+}
+
+// The public demo. The hourly limits are per internet address, and phones on one mobile network
+// often share an address, so they leave room for several people arriving from an ad at once.
 //   POST { action: 'info' }                         does the demo need a code? what are the limits?
-//   POST { action: 'start', code? }                 a 24-hour demo member -> { session }
+//   POST { action: 'start', code?, need?, source? } a 24-hour demo member -> { session }
+//   POST { action: 'save_email', token, email }     emails them a link back to their chat
 //   POST { action: 'feedback', token, screen, rating?, comment, email? }
-//   GET  (admin)                                    feedback and demo numbers
+//   GET  (admin)                                    feedback, demo numbers and the list of free chats
+//   GET  ?chat=<id> (admin)                         one free chat, to read
 //   POST { action: 'code', code, label?, maxUses? } (admin) add an invite code; { action: 'code_off', code } to stop one
 // The test demo (/demo/test, 200 messages, 14 days) is only for emails on the tester list:
 //   POST { action: 'tester_add' | 'tester_remove', email }  (admin)
@@ -24,15 +54,18 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method === 'GET') {
     if (!requireAdmin(req, res)) return
+    if (req.query?.chat) return readChat(String(req.query.chat), res)
     const since = new Date(Date.now() - 30 * 864e5).toISOString()
     const [fb, live, codes, all] = await Promise.all([
       supabase.from('newpage_feedback').select('id, demo_id, screen, rating, comment, email, code, created_at').order('created_at', { ascending: false }).limit(200),
-      supabase.from('newpage_members').select('id, created_at, demo_messages, demo_docs, last_login_at, demo_code').eq('source', 'demo').gte('created_at', since),
+      supabase.from('newpage_members').select('id, created_at, demo_messages, demo_docs, last_login_at, demo_code, demo_need, demo_source, demo_email, demo_keep_until').eq('source', 'demo').gte('created_at', new Date(Date.now() - KEEP_CHAT_DAYS * 864e5).toISOString()).order('created_at', { ascending: false }),
       supabase.from('newpage_demo_codes').select('*').order('created_at', { ascending: false }),
       supabase.from('newpage_feedback').select('demo_id', { count: 'exact', head: true })
     ])
-    const visitors = live.data || []
+    const visitors = (live.data || []).filter(v => v.created_at >= since)
     return res.json({
+      // Only chats started since the privacy page said the team may read them (demo_keep_until).
+      chats: (live.data || []).filter(readable).map(v => ({ id: v.id, at: v.created_at, need: needOf(v.demo_need)?.l || null, messages: v.demo_messages || 0, docs: v.demo_docs || 0, email: v.demo_email || null, ad: v.demo_source?.utm_content || null })),
       feedback: fb.data || [], codes: (codes.data || []).filter(c => !isTesterRow(c)),
       testers: (codes.data || []).filter(c => isTesterRow(c) && c.active).map(c => ({ email: c.code.slice(TESTER_PREFIX.length), started: c.uses > 0, label: c.label, added: c.created_at })),
       testCaps: TEST_DEMO.caps, testDays: TEST_DEMO.hours / 24, caps: DEMO.caps, dailyCap: DEMO.dailyCap,
@@ -64,7 +97,7 @@ export default async function handler(req, res) {
     return res.json({ ok: true, code })
   }
 
-  if (!rateLimit(req, res, { max: 30, windowMs: 60 * 60 * 1000, key: 'np-demo' })) return
+  if (!rateLimit(req, res, { max: 120, windowMs: 60 * 60 * 1000, key: 'np-demo' })) return
   if (isBot(b)) return res.json({ ok: true })
 
   const { data: activeRows } = await supabase.from('newpage_demo_codes').select('code, uses, max_uses').eq('active', true)
@@ -93,7 +126,7 @@ export default async function handler(req, res) {
 
   if (b.action === 'start') {
     if (!available) return res.status(503).json({ error: 'The demo is being set up and Skaiy isn’t switched on yet. Please check back soon.', code: 'unavailable' })
-    if (!rateLimit(req, res, { max: 5, windowMs: 60 * 60 * 1000, key: 'np-demo-start' })) return
+    if (!rateLimit(req, res, { max: 25, windowMs: 60 * 60 * 1000, key: 'np-demo-start' })) return
     let code = null
     if (test) {
       // Only from the emailed link: a tester's demo is started once, then reopened from any device.
@@ -119,7 +152,7 @@ export default async function handler(req, res) {
     }
     try {
       // Skaiy's opening message is encrypted like a real member's, when encryption is on.
-      const made = await createDemoMember({ code, seal: null, hours: test ? TEST_DEMO.hours : DEMO.hours, email: b.demoEmail || null })
+      const made = await createDemoMember({ code, seal: null, hours: test ? TEST_DEMO.hours : DEMO.hours, email: b.demoEmail || null, need: test ? null : clip(b.need, 12), source: test ? null : cleanSource(b.source, req) })
       if (b.testerEmail) await supabase.from('newpage_demo_codes').update({ uses: 1, label: `started ${new Date().toISOString().slice(0, 10)}` }).eq('code', TESTER_PREFIX + b.testerEmail)
       const { data: m } = await supabase.from('newpage_members').select('*').eq('id', made.id).maybeSingle()
       const vault = m ? await openVault(m, { create: true }) : null
@@ -135,6 +168,23 @@ export default async function handler(req, res) {
       const dbish = /column|constraint|relation|violates|does not exist/i.test(String(err.message))
       return res.status(500).json({ error: dbish ? 'The demo isn’t set up yet on this site. Please let us know.' : 'The demo couldn’t start just now. Please try again in a minute.' })
     }
+  }
+
+  // "Keep what you've started": saves their email with the chat and sends a link back to it.
+  if (b.action === 'save_email') {
+    if (!rateLimit(req, res, { max: 6, windowMs: 60 * 60 * 1000, key: 'np-demo-email' })) return
+    const p = readToken(b.token, 'session')
+    const email = clip(b.email, 200).toLowerCase()
+    if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'That email doesn’t look right.' })
+    const { data: m } = p?.sub ? await supabase.from('newpage_members').select('id, source, access_until').eq('id', p.sub).maybeSingle() : { data: null }
+    if (!m || m.source !== 'demo' || new Date(m.access_until).getTime() < Date.now()) return res.status(400).json({ error: 'This chat has ended, so there’s nothing left to save.' })
+    const { error } = await supabase.from('newpage_members').update({ demo_email: email }).eq('id', m.id).eq('source', 'demo')
+    if (error) return res.status(500).json({ error: 'We couldn’t save that. Please try again.' })
+    const B = brandOf(brandOfReq(req))
+    const link = `${B.base()}/app?t=${encodeURIComponent(signChatLink(m.id))}`
+    const body = `<p style="font-size:16px;line-height:1.6;margin:0 0 12px">Here’s your link back to your chat with Skaiy, and anything you’ve started in the tools. It opens on any device.</p>${button(link, 'Carry on with Skaiy')}<p style="font-size:14px;line-height:1.6;color:#56607A;margin:0">Your free chat is open for 24 hours from when you started. To carry on after that, start the free trial from the same link: nothing to pay for 7 days, then $25 a month, cancel any time.</p><p style="font-size:14px;line-height:1.6;color:#56607A;margin:12px 0 0">Keep this email to yourself: anyone with the link can open the chat.</p>`
+    try { await sendMail({ from: brandFrom(B), to: email, reply_to: process.env.ADMIN_EMAIL, subject: 'Your link back to Skaiy', html: layout({ preheader: 'Pick up your chat where you left off', body, brand: B.id }) }) } catch (err) { console.error('Chat link email failed:', err); return res.status(502).json({ error: 'We couldn’t send the email just now. Please try again in a minute.' }) }
+    return res.json({ ok: true })
   }
 
   if (b.action === 'feedback') {

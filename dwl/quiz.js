@@ -1,15 +1,15 @@
-// The Do With Life quiz: ten questions, a result on the clarity and capacity grid,
-// a 4-week plan by email, then three optional taps. Scoring and plans live in
+// The Do With Life quiz: one question (what's in the way right now?), a result with this week's
+// step, a 4-week plan by email, then three optional taps. Scoring and plans live in
 // /quiz-logic.js, shared with the server. Calls with a coach aren't open yet,
 // so asking for one puts the person on the call list.
 import {
-  buildQuestions, score, offersIntroCall, QUADRANTS, TIMEFRAMES, BLOCKERS, COACH, FEEL_STRUGGLING, BURNOUT_SUPPORT
+  buildQuestions, needOf, score, offersIntroCall, QUADRANTS, TIMEFRAMES, BLOCKERS, COACH
 } from '/quiz-logic.js'
+import { startChat } from '/try/start.js'
 
 const BRAND = 'dwl'
 const JOIN_URL = '/join?ref=dowithlife'
-// v2: the question order changed, so progress saved under v1 no longer lines up.
-const STORE_KEY = 'dwl_quiz_v2'
+const STORE_KEY = 'dwl_quiz_v3'
 // Signed in to the app on this browser: they're a member, so no trial pitch.
 const SIGNED_IN = (() => { try { return !!localStorage.getItem('np_app_session') } catch { return false } })()
 
@@ -23,9 +23,6 @@ const COLORS = {
 const quad = k => ({ ...QUADRANTS[k], ...COLORS[k] })
 
 const app = document.getElementById('app')
-const countEl = document.getElementById('count')
-const progressEl = document.getElementById('progress')
-const barEl = document.getElementById('progress-bar')
 
 const params = new URLSearchParams(location.search)
 const source = {
@@ -64,9 +61,9 @@ function track(event, extra = {}) {
 }
 
 const fresh = () => ({
-  step: 'start', idx: 0, answers: {}, personal: { time: null, block: null, coach: null },
+  step: 'start', answers: {}, personal: { time: null, block: null, coach: null },
   name: '', email: '', intent: 'plan', sending: false, error: '',
-  leadId: null, onList: false, safetyFrom: 'quiz'
+  leadId: null, onList: false, chatBusy: false
 })
 let S = fresh()
 
@@ -103,60 +100,46 @@ const post = (path, body) => fetch(path, {
 })
 
 // Screens
-// Saves an answer and moves on to the next question, or to the result after the last one.
-function pickAnswer(q, idx, v) {
-  S.answers[q.key] = v
-  save()
-  track('answer', { question: q.key, index: idx + 1 })
-  render()
-  setTimeout(() => {
-    const next = buildQuestions(S.answers)
-    if (idx >= next.length - 1) {
-      if (S.answers.feel === FEEL_STRUGGLING) { track('safety_shown'); go('safety', { safetyFrom: 'quiz' }) }
-      else showResult()
-    } else go('q', { idx: idx + 1 })
-  }, 220)
-}
-
-// The first question is on the start screen itself: people arriving from an ad can answer
-// straight away, instead of reading an intro and pressing a start button first.
+// The question is on the start screen itself: people arriving from an ad can answer straight away.
 function startScreen() {
-  const q = buildQuestions(S.answers)[0]
+  const q = buildQuestions()[0]
   // QuizStart is a Meta Pixel event, so the ads can be set to find people who start the quiz.
-  const pick = v => { track('start'); adTrack('QuizStart', { place: 'quiz' }); pickAnswer(q, 0, v) }
+  const pick = v => {
+    S.answers = { need: v }; save()
+    track('start'); adTrack('QuizStart', { place: 'quiz' }); track('answer', { question: 'need', index: 1, where: v })
+    render()
+    setTimeout(() => (needOf(v).plan ? showResult() : go('other')), 180)
+  }
   // Kept short so all the answers fit on a phone screen inside the Facebook or Instagram app.
   return h('section', { class: 'screen start' },
-    h('span', { class: 'kicker' }, 'Free · 3 minutes · no account needed'),
-    h('h1', {}, 'Where are you at with ', h('em', {}, 'your career?')),
-    h('p', { class: 'lead' }, 'Answer 10 quick taps and get a 4-week plan for your next move.'),
-    h('div', { class: 'first-q' },
-      h('h2', {}, q.text),
-      h('div', { class: 'answers', role: 'group', 'aria-label': q.text },
-        q.opts.map(o => h('button', { class: 'answer', type: 'button', 'aria-pressed': String(S.answers[q.key] === o.v), onclick: () => pick(o.v) }, o.l)))),
+    h('span', { class: 'kicker' }, 'Free · one question · no account'),
+    h('h1', {}, 'What’s ', h('em', {}, 'in the way'), ' right now?'),
+    h('p', { class: 'lead' }, 'Tap one to see your next step and get a free 4-week plan.'),
+    h('div', { class: 'answers', role: 'group', 'aria-label': q.text },
+      q.opts.map(o => h('button', { class: 'answer', type: 'button', 'aria-pressed': String(S.answers.need === o.v), onclick: () => pick(o.v) }, o.l))),
     h('p', { class: 'small muted' }, 'Going through a hard time? ',
-      h('button', { class: 'inline-link', type: 'button', onclick: () => go('safety', { safetyFrom: 'start' }) }, 'Support is available any time'), '.')
+      h('button', { class: 'inline-link', type: 'button', onclick: () => go('safety') }, 'Support is available any time'), '.')
   )
 }
 
-function questionScreen() {
-  const list = buildQuestions(S.answers)
-  const idx = Math.min(S.idx, list.length - 1)
-  const q = list[idx]
-  const last = idx === list.length - 1
-  const pick = v => pickAnswer(q, idx, v)
+// "Something else": they tell Skaiy in their own words, or go back and pick the closest one.
+function otherScreen() {
+  const chat = async () => {
+    if (S.chatBusy) return
+    S.chatBusy = true; S.error = ''; render()
+    adTrack('ChatStart', { place: 'quiz' })
+    try { await startChat('other', { ...source, brand: BRAND }) } catch (e) { S.chatBusy = false; S.error = e.message; render() }
+  }
   return h('section', { class: 'screen' },
-    h('span', { class: 'label' }, q.section),
-    q.prompt && h('p', { class: 'muted' }, q.prompt),
-    h('h2', {}, q.text),
-    h('div', { class: 'answers', role: 'group', 'aria-label': q.text },
-      q.opts.map(o => h('button', { class: 'answer', type: 'button', 'aria-pressed': String(S.answers[q.key] === o.v), onclick: () => pick(o.v) }, o.l))),
-    last && h('p', { class: 'small muted' }, 'Tap an answer to see your result.'),
-    h('button', { class: 'link-btn', type: 'button', onclick: () => idx > 0 ? go('q', { idx: idx - 1 }) : go('start') }, '← Back')
-  )
+    h('span', { class: 'kicker' }, 'Something else'),
+    h('h2', {}, 'Tell Skaiy in your own words'),
+    h('p', { class: 'lead' }, 'Skaiy is an AI career coach. Say what’s going on, and it will help you find a next step. Free, no sign-up.'),
+    S.error && h('p', { class: 'error', role: 'alert' }, S.error),
+    h('button', { class: 'btn btn-main', type: 'button', disabled: S.chatBusy, onclick: chat }, S.chatBusy ? 'Opening…' : 'Talk to Skaiy'),
+    h('button', { class: 'link-btn', type: 'button', onclick: () => go('start') }, '← Pick the closest answer instead'))
 }
 
 function safetyScreen() {
-  const fromQuiz = S.safetyFrom === 'quiz'
   const services = [
     ['Lifeline', '24/7 crisis support in Australia', '13 11 14', 'tel:131114'],
     ['Beyond Blue', 'Mental health support in Australia', '1300 22 4636', 'tel:1300224636'],
@@ -165,16 +148,11 @@ function safetyScreen() {
     ['Emergency', 'If you’re in immediate danger', '000', 'tel:000']
   ]
   return h('section', { class: 'screen' },
-    h('h2', {}, fromQuiz ? 'Thanks for being honest' : 'Support, any time'),
-    h('p', { class: 'lead' }, fromQuiz
-      ? 'It sounds like work is weighing on you a lot right now. Your career plans can wait. If it’s affecting how you feel day to day, talking to someone today matters more.'
-      : 'If you’re going through a hard time, these services are free and confidential.'),
+    h('h2', {}, 'Support, any time'),
+    h('p', { class: 'lead' }, 'If you’re going through a hard time, these services are free and confidential.'),
     h('div', { class: 'services' }, services.map(([name, desc, num, href]) =>
       h('div', { class: 'service' }, h('div', {}, h('b', {}, name), h('span', {}, desc)), h('a', { href }, num)))),
-    fromQuiz
-      ? [h('button', { class: 'btn btn-quiet', type: 'button', onclick: showResult }, 'See my result'),
-         h('button', { class: 'link-btn', type: 'button', onclick: () => go('start', fresh()) }, 'I’ll come back later')]
-      : h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => go('start') }, 'Back')
+    h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => go('start') }, 'Back')
   )
 }
 
@@ -183,35 +161,22 @@ function showResult() {
   go('result')
 }
 
-const clamp = n => Math.max(7, Math.min(93, n))
-
 function resultScreen() {
   const r = score(S.answers)
   const Q = quad(r.quadrant)
-  const cell = (k, bottom) => h('div', { class: 'cell' + (bottom ? ' bottom' : '') + (k === r.quadrant ? ' on' : ''), style: { background: k === r.quadrant ? COLORS[k].color : COLORS[k].tint } }, QUADRANTS[k].name)
-  return h('section', { class: 'screen', style: { '--q': Q.color } },
+  return h('section', { class: 'screen result', style: { '--q': Q.color, '--qt': Q.tint } },
     h('div', {},
-      h('span', { class: 'kicker' }, 'You’re in'),
+      h('span', { class: 'kicker' }, 'Your starting point'),
       h('h1', { class: 'result-name' }, h('span', { class: 'mark' }, Q.name)),
       h('p', { class: 'tag' }, Q.tag)),
-    h('div', { class: 'grid-wrap' },
-      h('span', { class: 'axis' }, '↑ More clarity'),
-      h('div', { class: 'grid', role: 'img', 'aria-label': `Your result: ${Q.name}. Clarity ${r.clarity} out of 16, capacity ${r.capacity} out of 16.` },
-        cell('unstick'), cell('launch'), cell('recharge', true), cell('explore', true),
-        h('div', { class: 'dot', 'aria-hidden': 'true', style: { left: clamp(r.x) + '%', bottom: clamp(r.y) + '%' } })),
-      h('span', { class: 'axis right' }, 'More capacity →')),
-    h('p', {}, Q.meaning),
-    h('div', { class: 'card' },
-      h('span', { class: 'label' }, 'Your first week'),
-      h('p', {}, Q.week1),
-      r.burnout && !r.severeBurnout && h('p', { class: 'small muted' }, 'You mentioned feeling burnt out by work, so your full plan keeps every step small and puts rest first. If it’s been going on for a few weeks, it’s worth seeing your GP.')),
-    r.severeBurnout && !r.struggling && h('div', { class: 'card support-card', role: 'note' },
-      h('span', { class: 'label' }, 'First, look after yourself'),
-      h('p', {}, 'Your answers show a lot of burnout. ' + BURNOUT_SUPPORT)),
-    r.lowMood && h('p', {}, 'You mentioned work has been getting you down. Go easy on yourself with this plan, and if things get heavier, Lifeline is there on 13 11 14, any time.'),
-    h('button', { class: 'btn btn-main', type: 'button', onclick: () => { track('personalise_open'); go('email', { intent: 'plan' }) } }, 'Email me my 4-week plan'),
-    !r.struggling && pipCard('result'),
-    h('button', { class: 'link-btn', type: 'button', onclick: () => go('start', fresh()) }, 'Retake the quiz')
+    h('div', { class: 'card week-card' },
+      h('span', { class: 'label' }, 'This week'),
+      h('p', {}, Q.week1)),
+    S.answers.need === 'recover' && h('p', {}, 'There’s no rush. If it’s sitting heavily, your GP can help, and Lifeline is there on ', h('a', { href: 'tel:131114' }, '13 11 14'), ', any time.'),
+    emailForm(),
+    h('div', {}, h('h2', { class: 'why' }, 'What this means'), h('p', {}, Q.meaning)),
+    pipCard('result'),
+    h('button', { class: 'link-btn', type: 'button', onclick: () => go('start', fresh()) }, '← Pick a different answer')
   )
 }
 
@@ -257,25 +222,17 @@ function callCard(Q) {
     h('a', { class: 'btn btn-ink', href: JOIN_URL, onclick: () => track('buy_click', { where: 'call' }) }, 'Try Do With Life free'))
 }
 
-function emailScreen() {
-  const quiet = score(S.answers).struggling // no daily emails for them, so don't promise any
-  return h('form', { class: 'screen', novalidate: true, onsubmit: submitLead },
-    h('h2', {}, 'Where should we send your plan?'),
-    quiet ? h('p', { class: 'muted' }, 'Your free 4-week plan, plus a calendar invite for your first step.') : h('p', { class: 'muted' }, h('b', {}, 'Free: '), 'your 4-week plan, plus guided support by email over the next four weeks, with a calendar invite for your first step.'),
-    h('div', { class: 'card' },
-      h('div', { class: 'field' },
-        h('label', { for: 'dwl-name' }, 'First name'),
-        h('input', { id: 'dwl-name', type: 'text', autocomplete: 'given-name', maxlength: '80', value: S.name, oninput: e => { S.name = e.target.value } })),
-      h('div', { class: 'field' },
-        h('label', { for: 'dwl-email' }, 'Email'),
-        h('input', { id: 'dwl-email', type: 'email', autocomplete: 'email', inputmode: 'email', maxlength: '200', required: true, value: S.email, oninput: e => { S.email = e.target.value } })),
-      h('div', { class: 'hp', 'aria-hidden': 'true' }, h('label', { for: 'dwl-website' }, 'Leave this empty'), h('input', { id: 'dwl-website', type: 'text', tabindex: '-1', autocomplete: 'off' })),
-      S.error && h('p', { class: 'error', role: 'alert' }, S.error)),
-    h('button', { class: 'btn btn-main', type: 'submit', disabled: S.sending }, S.sending ? 'Sending…' : 'Send my free plan'),
+// Their plan by email, right on the result: one field, no extra screen.
+function emailForm() {
+  return h('form', { class: 'plan-form', novalidate: true, onsubmit: submitLead },
+    h('div', { class: 'field' },
+      h('label', { for: 'dwl-email' }, 'Get your free 4-week plan'),
+      h('input', { id: 'dwl-email', type: 'email', autocomplete: 'email', inputmode: 'email', maxlength: '200', required: true, placeholder: 'Your email', value: S.email, oninput: e => { S.email = e.target.value } })),
+    h('div', { class: 'hp', 'aria-hidden': 'true' }, h('label', { for: 'dwl-website' }, 'Leave this empty'), h('input', { id: 'dwl-website', type: 'text', tabindex: '-1', autocomplete: 'off' })),
+    S.error && h('p', { class: 'error', role: 'alert' }, S.error),
+    h('button', { class: 'btn btn-main', type: 'submit', disabled: S.sending }, S.sending ? 'Sending…' : 'Send my free 4-week plan'),
     // No tick box: sending the plan includes the daily emails, said plainly here.
-    !quiet && h('p', { class: 'small muted' }, 'Your plan comes first. Then, for four weeks, one short guided email a day, each with one small step. It’s all free. Unsubscribe in one click, any time.'),
-    h('button', { class: 'link-btn', type: 'button', onclick: () => go('result') }, '← Back to my result')
-  )
+    h('p', { class: 'small muted' }, 'Your plan, then one short email a day for four weeks. Unsubscribe any time.'))
 }
 
 async function submitLead(e) {
@@ -336,25 +293,17 @@ function doneScreen() {
         chipGroup('Would you like support from a coach?', COACH, 'coach')),
       wantsCall && callCard(Q)
     ],
-    h('button', { class: 'link-btn', type: 'button', onclick: () => go('start', fresh()) }, 'Retake the quiz')
+    h('button', { class: 'link-btn', type: 'button', onclick: () => go('start', fresh()) }, 'Pick a different answer')
   )
 }
 
 // Render
 let lastScreen = null
 function render() {
-  const inQuiz = S.step === 'q'
-  countEl.hidden = progressEl.hidden = !inQuiz
-  if (inQuiz) {
-    const total = buildQuestions(S.answers).length
-    const n = Math.min(S.idx, total - 1) + 1
-    countEl.textContent = `${n} of ${total}`
-    barEl.style.width = `${Math.round((n / total) * 100)}%`
-  }
-  const screens = { start: startScreen, q: questionScreen, safety: safetyScreen, result: resultScreen, email: emailScreen, done: doneScreen }
+  const screens = { start: startScreen, other: otherScreen, safety: safetyScreen, result: resultScreen, done: doneScreen }
   const active = document.activeElement?.id
   const screen = (screens[S.step] || startScreen)()
-  const key = S.step === 'q' ? `q${S.idx}` : S.step
+  const key = S.step
   if (key !== lastScreen) screen.classList.add('enter')
   lastScreen = key
   app.replaceChildren(screen)

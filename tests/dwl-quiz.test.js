@@ -129,13 +129,21 @@ test('Do With Life sends from DWL_FROM_EMAIL when it is set, and from FROM_EMAIL
   } finally { delete process.env.DWL_FROM_EMAIL }
 })
 
-test('the quiz asks about work, not about life in general', async () => {
-  const { buildQuestions } = await import('../quiz-logic.js')
-  const qs = buildQuestions({ sit: 'employed' })
-  const text = qs.map(q => q.text).join(' ')
-  assert.ok(!/in life|overall\?/i.test(text), text)
-  assert.match(qs.find(q => q.key === 'feel').text, /your work or career/)
-  assert.match(qs.find(q => q.key === 's4').text, /burnt out by my work/)
+test('the one question leads to the right plan, and older ten-question answers still work', async () => {
+  const { validateAnswers, score, planTweaks, NEEDS } = await import('../quiz-logic.js')
+  const plan = { start: 'unstick', job: 'launch', direction: 'explore', recover: 'recharge' }
+  for (const [need, quadrant] of Object.entries(plan)) {
+    assert.deepEqual(validateAnswers({ need, junk: 1 }), { need })
+    const r = score({ need })
+    assert.equal(r.quadrant, quadrant); assert.equal(r.struggling, false)
+    const m = planEmail({ name: '', quadrant, answers: { need }, personal: {}, token: 't', brand: 'dwl' })
+    assert.ok(!/undefined|NaN/.test(m.html), need)
+  }
+  assert.equal(validateAnswers({ need: 'other' }), null, 'Something else goes to Skaiy, not to a plan')
+  assert.equal(validateAnswers({ need: 'toString' }), null)
+  assert.ok(planTweaks({ need: 'recover' }, {}, score({ need: 'recover' })).some(t => t.includes('13 11 14')))
+  assert.ok(validateAnswers(ANSWERS))
+  assert.equal(NEEDS.length, 5)
 })
 
 // ── Signing in and joining on dowithlife.com ──
@@ -238,26 +246,20 @@ test('the plan email: result, one thing this week, the four weeks once, and the 
 })
 
 // ── The quiz start screen, for people arriving from an ad ──
-test('the quiz opens with the easy situation question, and the statements follow', async () => {
+test('the quiz is one question', async () => {
   const { buildQuestions } = await import('../quiz-logic.js')
-  const keys = buildQuestions({ sit: 'employed' }).map(q => q.key)
-  assert.deepEqual(keys.slice(0, 3), ['sit', 'sat', 's1'])
-  assert.equal(keys.at(-1), 'feel')
-  assert.equal(buildQuestions({ sit: 'between' })[1].key, 's1', 'no job-satisfaction question when between jobs')
+  assert.deepEqual(buildQuestions().map(q => q.key), ['need'])
 })
 
-test('the start screen written into the page matches the first question the quiz code shows', async () => {
-  const { buildQuestions } = await import('../quiz-logic.js')
-  const html = readFileSync(new URL('../dwl/quiz/index.html', import.meta.url), 'utf8')
-  const first = buildQuestions({})[0]
-  const staticStart = html.slice(html.indexOf('id="static-start"'), html.indexOf('</section>'))
-  assert.ok(staticStart.includes(`<h2>${first.text}</h2>`), staticStart)
-  const buttons = [...staticStart.matchAll(/<button class="answer" type="button">([^<]+)<\/button>/g)].map(m => m[1])
-  assert.deepEqual(buttons, first.opts.map(o => o.l))
-  const quiz = readFileSync(new URL('../dwl/quiz.js', import.meta.url), 'utf8')
-  for (const line of ['Free · 3 minutes · no account needed', 'Answer 10 quick taps and get a 4-week plan for your next move.']) {
-    assert.ok(html.includes(line) && quiz.includes(line), line)
-  }
+test('the question and answers written into both pages match the quiz code', async () => {
+  const { NEEDS, NEED_QUESTION } = await import('../quiz-logic.js')
+  const page = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+  const plain = t => t.replace(/<[^>]+>/g, '')
+  const quiz = page('dwl/quiz/index.html'), tryPage = page('try/index.html')
+  for (const html of [quiz, tryPage]) assert.equal(plain(html.match(/<h1>.*<\/h1>/)[0]), NEED_QUESTION)
+  assert.deepEqual([...quiz.matchAll(/<button class="answer" type="button">([^<]+)<\/button>/g)].map(m => m[1]), NEEDS.map(n => n.l))
+  assert.deepEqual([...tryPage.matchAll(/data-need="(\w+)">([^<]+)</g)].map(m => [m[1], m[2]]), NEEDS.map(n => [n.v, n.l]))
+  for (const line of ['Free · one question · no account', 'Tap one to see your next step and get a free 4-week plan.']) assert.ok(quiz.includes(line) && page('dwl/quiz.js').includes(line), line)
 })
 
 test('quiz events keep the ad tag, and robot visits are left out', async () => {

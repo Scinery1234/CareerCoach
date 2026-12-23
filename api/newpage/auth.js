@@ -36,6 +36,13 @@ export default async function handler(req, res) {
 
   if (b.action === 'verify') {
     if (!rateLimit(req, res, { max: 30, windowMs: 60 * 60 * 1000, key: 'np-verify' })) return
+    // A saved free chat: only ever opens a demo member, never a real account.
+    const chat = readToken(b.token, 'chatlink')
+    if (chat) {
+      const { data: m } = await supabase.from('newpage_members').select('id, source').eq('id', chat.sub).maybeSingle()
+      if (m?.source === 'demo') return res.json({ ok: true, session: signSession(m.id) })
+      return res.status(401).json({ error: m ? 'You’re a member now. Enter your email to sign in.' : 'That chat isn’t here any more. You can start a new one.', code: 'expired' })
+    }
     const payload = readToken(b.token, 'magic')
     if (!payload) return res.status(401).json({ error: 'That link has expired. Enter your email to get a new one.', code: 'expired' })
     const { data: member } = await supabase.from('newpage_members').select('id, status').eq('email', payload.email).maybeSingle()
