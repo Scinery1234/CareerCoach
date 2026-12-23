@@ -205,8 +205,13 @@ export default async function handler(req, res) {
     if (!found) return res.status(422).json({ error: 'That doesn’t look like a job ad. Paste the whole ad, including what they’re asking for.' })
     const vault = await openVault(m, { create: true })
     const wants = found.wants.map(w => w.want)
+    // They looked at another ad because the last one wasn't right: Skaiy shouldn't still think they want it.
+    if (b.instead === true) {
+      const { data: old } = await supabase.from('newpage_memory').select('id, note').eq('member_id', m.id)
+      for (const n of old || []) if (/^Wants a job like /.test(openText(vault, 'mem', n.note) || '')) await supabase.from('newpage_memory').delete().eq('id', n.id)
+    }
     await supabase.from('newpage_memory').insert({ member_id: m.id, note: sealText(vault, 'mem', `Wants a job like ${adTitle(found)}. That ad asks most for: ${wants.join('; ')}.`) })
-    for (const [role, text] of [['user', `I pasted a job ad: ${adTitle(found)}`], ['assistant', `Thanks. That employer wants three things most: ${wants.join('; ')}. Which of those is hardest to show from what you’ve done so far?`]]) await supabase.from('newpage_messages').insert({ member_id: m.id, coach: 'career', role, content: sealText(vault, 'msg', text) })
+    for (const [role, text] of [['user', b.instead === true ? `That one isn’t a good match for me. Here’s another job ad: ${adTitle(found)}` : `I pasted a job ad: ${adTitle(found)}`], ['assistant', `Thanks. That employer wants three things most: ${wants.join('; ')}. Which of those is hardest to show from what you’ve done so far?`]]) await supabase.from('newpage_messages').insert({ member_id: m.id, coach: 'career', role, content: sealText(vault, 'msg', text) })
     return res.json({ ...found, title: adTitle(found), made: signJobAd(found) })
   }
 

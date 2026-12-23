@@ -1,3 +1,4 @@
+import { aiccUrl } from '../../lib/site-url.js'
 import { supabase } from '../../lib/supabase.js'
 import { sendMail, fromAddress } from '../../lib/newpage-mail.js'
 import { signOptOut } from '../../lib/newpage-auth.js'
@@ -7,7 +8,7 @@ import { dueProgramEmail, buildProgramEmail } from '../../lib/newpage-program-ma
 import { cronAuthorised } from '../../lib/security.js'
 import { brandOf, brandFrom } from '../../lib/newpage-emails.js'
 
-const BASE = () => process.env.NEXT_PUBLIC_URL || 'https://aicareercoach.net'
+const BASE = aiccUrl
 
 // Daily cron (vercel.json). Sends the emails your coach sends during the four weeks:
 // the start-of-week nudges, "book your session", the renewal email and the

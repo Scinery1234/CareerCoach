@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase.js'
+import { originOf } from '../../lib/site-url.js'
 import { followSite, brandOfReq } from '../../lib/newpage-emails.js'
 import { rateLimit } from '../../lib/security.js'
 import { requireMember } from '../../lib/newpage-auth.js'
@@ -32,6 +33,7 @@ import {
   clipText,
   SECTION_SYSTEM, SECTIONS_SCHEMA, SECTION_KINDS, cleanSections, cleanFields, memberContext
 } from '../../lib/newpage-tools.js'
+import { TASKS_SYSTEM, TASKS_SCHEMA, tasksPrompt, cleanRole, cleanTasks } from '../../lib/newpage-resume-tasks.js'
 import { cleanStoredResume, resumeTitle, resumeText, resumeContact } from '../../lib/newpage-resume.js'
 import { cleanApplication, cleanApplicationPatch, cleanApplySettings, pipelineSummary, applyStage, applyPatterns, offerDecision, recordOffer, STATUSES, OFFER_ANSWERS, DISMISS_REASONS } from '../../lib/newpage-apply.js'
 import { fitWords } from '../../lib/newpage-fit.js'
@@ -54,7 +56,8 @@ const cleanMins = v => (Number.isInteger(Number(v)) && Number(v) >= 5 && Number(
 
 // The Compass is program work and stays as it is. The resume and the "about you"
 // answers are part of Skaiy's memory, so they are encrypted with the member's key.
-const PRIVATE_TOOLS = ['card', 'profile', 'about', 'steer', 'apply', 'uploads']
+const PRIVATE_TOOLS = ['card', 'profile', 'about', 'steer', 'apply', 'uploads', 'draft_resume', 'draft_cover']
+const DRAFT_CHARS = 400000 // a resume being written, with its answers and the writer's own copy
 
 async function getTool(member, tool) {
   const { data } = await supabase.from('newpage_tools').select('data').eq('member_id', member.id).eq('tool', tool).maybeSingle()
@@ -223,7 +226,7 @@ export default async function handler(req, res) {
       if (!rateLimit(req, res, { max: 10, windowMs: 60 * 60 * 1000, key: `np-buy-${member.id}` })) return
       try {
         await keepDemoAlive(member.id)
-        return res.json({ url: (await stripe().checkout.sessions.create(docSessionParams({ member, doc: b.doc, brand: brandOfReq(req) }))).url })
+        return res.json({ url: (await stripe().checkout.sessions.create(docSessionParams({ member, doc: b.doc, brand: brandOfReq(req), origin: originOf(req) }))).url })
       } catch (err) { console.error('Document checkout failed:', err); return res.status(502).json({ error: 'We couldn’t start the payment. Please try again in a minute.' }) }
     }
     if (b.action === 'doc_claim') {
@@ -236,7 +239,9 @@ export default async function handler(req, res) {
         return res.json({ paid: s.payment_status === 'paid', passes: await passesFor(member) })
       } catch (err) { console.error('Document claim failed:', err); return res.status(502).json({ error: 'We couldn’t check your payment just now. Refresh this page in a minute.' }) }
     }
-    // The writers: paid for one document at a time. Counted before the AI runs; what they paid for is
+    // Free visitors get a new resume per job; adjusting a saved one is for members.
+    if (b.action === 'resume_tailor' && needsPass(member)) return res.status(403).json({ error: 'Tailoring a saved resume is part of the membership. You can write a new one for this job instead.', code: 'members' })
+    // The cover letter writer: paid for one document at a time. Counted before the AI runs; what they paid for is
     // used up only when it works.
     const paid = needsPass(member) && passStep(b)
     if (paid) {
@@ -262,7 +267,7 @@ export default async function handler(req, res) {
   // Features switched off in features.js answer as if they weren't there, unless this member
   // has it switched on early (newpage_members.early_features).
   const FEATURE_OF = {
-    resume_tailor: 'resume', resume_save: 'resume', doc_template: 'resume', doc_save: 'resume',
+    resume_tailor: 'resume', resume_tasks: 'resume', resume_save: 'resume', doc_template: 'resume', doc_save: 'resume',
     cover_analyse: 'cover', cover_draft: 'cover', cover_revise: 'cover', cover_review: 'cover', cover_gaps: 'cover',
     apply_list: 'apply', apply_add: 'apply', apply_update: 'apply', apply_delete: 'apply', apply_settings_set: 'apply', apply_answers_set: 'apply',
     alert_list: 'apply', alert_state: 'apply', alerts_seen: 'apply', apply_offer_set: 'apply',
@@ -347,6 +352,27 @@ export default async function handler(req, res) {
       const data = b.tool === 'compass' ? cleanCompass(b.data) : { text: clipText(b.data?.text, 12000) }
       await setTool(member, b.tool, data)
       return res.json({ data })
+    }
+
+    // A resume or letter in progress: kept here as well as in the browser, so paying, signing in
+    // from another phone or closing the tab never loses it.
+    case 'draft_get': case 'draft_save': {
+      if (!['resume', 'cover'].includes(b.doc)) return res.status(400).json({ error: 'Unknown draft.' })
+      if (b.action === 'draft_get') return res.json({ draft: await getTool(member, `draft_${b.doc}`) || null })
+      const draft = b.draft && typeof b.draft === 'object' && !Array.isArray(b.draft) ? b.draft : null
+      if (!draft || JSON.stringify(draft).length > DRAFT_CHARS) return res.status(413).json({ error: 'That’s too much to keep. Try a shorter resume or ad.' })
+      await setTool(member, `draft_${b.doc}`, draft)
+      return res.json({ ok: true })
+    }
+    // The step-by-step resume builder: likely tasks for one role, for them to tick the true ones.
+    case 'resume_tasks': {
+      const role = cleanRole(b)
+      if (!role.title) return res.status(400).json({ error: 'Add what you did first.' })
+      if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'Suggestions aren’t switched on yet.', code: 'coach_off' })
+      if (!rateLimit(req, res, { max: 25, windowMs: 60 * 60 * 1000, key: `np-tasks-${member.id}` })) return
+      try {
+        return res.json(cleanTasks(await askJson({ system: TASKS_SYSTEM, prompt: tasksPrompt(role), schema: TASKS_SCHEMA, model: IDEAS_MODEL(), effort: 'low', think: false, maxTokens: 900 })))
+      } catch (err) { console.error('Resume tasks failed:', err); return res.status(502).json({ error: aiMessage(err) }) }
     }
 
     // Other documents for Skaiy and the coach: text only (the file itself is never kept).

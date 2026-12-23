@@ -2,7 +2,8 @@
 // database (server.mjs). Not part of `npm test`: needs Playwright. Run:
 //   node tests/e2e/server.mjs &   then   node tests/e2e/apply.mjs
 // Screenshots land in tests/e2e/shots/.
-import { chromium } from 'playwright'
+import { createRequire } from 'node:module'
+const { chromium } = createRequire(import.meta.url)('playwright')
 const token = await (await fetch('http://localhost:4173/__token')).text()
 const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1200, height: 900 } }); const p = await ctx.newPage()
 const errors = []

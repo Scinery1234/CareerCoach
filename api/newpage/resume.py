@@ -10,15 +10,20 @@ POST JSON with a member session token:
   {action: 'start', materials, job_description, target_title, additional}
   {action: 'reply', session, message}
   {action: 'open', resume, materials, job_description, target_title}
+  {action: 'show', session}                 -> where that resume is up to (no model call)
   {action: 'build', resume, target_title}   -> the Word file for a finished resume (no model call)
-start/reply/open -> {state, session, messages, resume}. The session string is
+start/reply/open/show -> {state, session, messages, resume}. The session string is
 signed here, so the approval gates cannot be skipped from the browser.
+
+Free visitors see the finished resume as pictures of its pages. The words, the JSON and the
+Word file are only sent once that resume has been paid for (np_usage.unlock).
 Saving the finished resume to the member's documents is done by
 /api/app (action resume_save), which owns the database.
 """
 import base64
 import json
 import os
+import random
 import sys
 import time
 from collections import defaultdict, deque
@@ -27,12 +32,13 @@ from http.server import BaseHTTPRequestHandler
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "_py"))
 
 from np_auth import derived_secret, session_claims  # noqa: E402
-from np_usage import member_access, needs_pass, pass_done, pass_start, resume_allowance, resume_spend  # noqa: E402
+from np_usage import member_access, needs_pass, pass_done, pass_start, resume_allowance, resume_spend, unlock, unlocked  # noqa: E402
 from np_features import feature_on  # noqa: E402
 from resume_agent import agent, claude  # noqa: E402
 from resume_agent.claude import ClaudeError  # noqa: E402
 from resume_agent.execute import generate_document  # noqa: E402
 from resume_agent.extract import extract_text  # noqa: E402
+import resume_image  # noqa: E402
 
 MAX_BODY = 4_400_000
 MAX_FILE = 3 * 1024 * 1024  # base64 in JSON must stay under Vercel's 4.5 MB request limit
@@ -65,14 +71,14 @@ def limited(member_id):
 
 
 class PassStop(Exception):
-    """A free visitor hasn't paid for this, or has used what they paid for."""
+    """A free visitor has used what they can for free, or hasn't paid for a Word file."""
     def __init__(self, status, message, code):
         super().__init__(message)
         self.status, self.code = status, code
 
 
 class Paid:
-    """The model call for a free visitor: checks their payment before the first call of a request,
+    """The model call for a free visitor: checks what they have left before the first call of a request,
     and counts it as used once the request has worked. Replies that need no model cost nothing."""
     def __init__(self, member, step):
         self.member, self.step, self.asked = member, step, False
@@ -83,7 +89,7 @@ class Paid:
                 status, why, code = pass_start(self.member, self.step)
             except Exception as e:
                 print("pass check failed:", repr(e), file=sys.stderr)
-                raise PassStop(503, "We couldn’t check your payment just now. Please try again in a minute.", "pass_check") from None
+                raise PassStop(503, "We couldn’t check your free drafts just now. Please try again in a minute.", "pass_check") from None
             if status:
                 raise PassStop(status, why, code)
             self.asked = True
@@ -94,8 +100,48 @@ class Paid:
             pass_done(self.member, self.step)
 
 
-def paid_for(member, step):
-    return Paid(member, step) if needs_pass(member) else None
+LETTERS = "abcdefghijklmnopqrstuvwxyz"
+NEEDS_PASS = "The Word file is $1, or it’s in the free 7-day trial."
+
+
+def with_id(out):
+    """Gives a new session an id of letters, so a payment can be tied to the resume in it."""
+    s = agent.unseal(out["session"], secret())
+    if not s.get("rid"):
+        s["rid"] = "".join(random.SystemRandom().choice(LETTERS) for _ in range(14))
+        out["session"] = agent.seal(s, secret())
+    return out
+
+
+def pages_of(resume, title):
+    """The resume as page pictures, or [] if it can't be drawn."""
+    try:
+        resume = json.loads(json.dumps(resume))
+        resume["candidate"]["full_name"] = resume["candidate"].get("full_name") or "Your name"
+        r = generate_document(resume, title, visual=False)
+        return resume_image.data_urls(r["docx"]) if r["ok"] else []
+    except Exception as e:
+        print("resume picture failed:", repr(e), file=sys.stderr)
+        return []
+
+
+def for_visitor(member_id, out):
+    """What a free visitor is sent: pictures of the resume, and the Word file only once it's paid for."""
+    s = agent.unseal(out["session"], secret())
+    rid, messages = s.get("rid"), []
+    for m in out["messages"]:
+        if m["kind"] == "json":
+            continue
+        if m["kind"] == "questions":
+            m = {k: v for k, v in m.items() if k != "resume"}
+        elif m["kind"] == "draft":
+            # No pages means the picture failed; the draft is safe in the session, and 'show' draws it again.
+            m = {"kind": "draft", "pages": pages_of(m["resume"], s.get("target_title", "")), "notes": m.get("notes") or []}
+        elif m["kind"] == "result" and m.get("docx") and not unlock(member_id, rid):
+            raise PassStop(402, NEEDS_PASS, "needs_pass")
+        messages.append(m)
+    paid = unlocked(member_id, rid)
+    return {**out, "messages": messages, "resume": out["resume"] if paid else None, "unlocked": paid}
 
 
 def respond(h, code, obj):
@@ -145,41 +191,56 @@ def handle(b):
             return 400, {"error": "That resume is empty."}
         if limited(str(claims.get("sub"))):
             return 429, {"error": "That’s a lot of files for one hour. Please try again a little later."}
+        if needs_pass(str(claims.get("sub"))) and not unlocked(str(claims.get("sub")), None):
+            return 402, {"error": NEEDS_PASS, "code": "needs_pass"}
         r = generate_document(resume, str(b.get("target_title") or ""))
         out = {"ok": r["ok"], "filename": r.get("filename", ""), "message": r["message"], "validation": r.get("validation"), "visual": r.get("visual")}
         if r["ok"]:
             out["docx"] = base64.b64encode(r["docx"]).decode()
         return (200 if r["ok"] else 502), out
-    if action not in ("start", "reply", "open"):
+    if action not in ("start", "reply", "open", "show"):
         return 400, {"error": "Unknown action."}
-    if action != "open" and not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
+    writes = action in ("start", "reply")
+    if writes and not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
         return 503, {"error": "The writer isn’t switched on yet.", "code": "coach_off"}
-    if action != "open" and limited(str(claims.get("sub"))):
+    if (writes or action == "show") and limited(str(claims.get("sub"))):
         return 429, {"error": "That’s a lot of drafts for one hour. Please try again a little later."}
+    me = str(claims.get("sub"))
+    visitor = needs_pass(me)
+    send = (lambda out: for_visitor(me, out)) if visitor else (lambda out: out)
     try:
         if action == "start":
-            ok, why = resume_allowance(str(claims.get("sub")))
+            ok, why = resume_allowance(me)
             if not ok:
                 return 429, {"error": why, "code": "usage_cap"}
-            paid = paid_for(str(claims.get("sub")), "start")
+            paid = Paid(me, "start") if visitor else None
             out = agent.start(str(b.get("materials") or ""), secret(), ask=paid.ask if paid else None, job_description=str(b.get("job_description") or ""),
-                              target_title=str(b.get("target_title") or ""), additional=str(b.get("additional") or ""), owner=str(claims.get("sub")))
+                              target_title=str(b.get("target_title") or ""), additional=str(b.get("additional") or ""), owner=me)
+            out = send(with_id(out))
             # Counted only once a draft exists; a model error or bad input costs nothing.
-            resume_spend(str(claims.get("sub")))
+            resume_spend(me)
             if paid:
                 paid.done()
             return 200, out
         if action == "reply":
             # Answering the writer's own questions doesn't use up a round of changes.
             asked = agent.unseal(str(b.get("session") or ""), secret()).get("questions")
-            paid = paid_for(str(claims.get("sub")), "answer" if asked else "change")
-            out = agent.reply(str(b.get("session") or ""), str(b.get("message") or ""), secret(), ask=paid.ask if paid else None, owner=str(claims.get("sub")))
+            paid = Paid(me, "answer" if asked else "change") if visitor else None
+            out = send(agent.reply(str(b.get("session") or ""), str(b.get("message") or ""), secret(), ask=paid.ask if paid else None, owner=me))
             if paid:
                 paid.done()
             return 200, out
+        if action == "show":
+            s = agent.unseal(str(b.get("session") or ""), secret())
+            if s.get("owner") and s["owner"] != me:
+                raise agent.AgentError("session", "This resume session belongs to another sign-in. Please start again.")
+            return 200, send({"state": s["state"], "session": str(b.get("session")), "resume": s.get("resume"),
+                              "messages": agent._draft_messages(s, "questions" if s.get("questions") else "draft")})
+        if visitor and not unlocked(me, None):
+            return 402, {"error": NEEDS_PASS, "code": "needs_pass"}
         resume = b.get("resume") if isinstance(b.get("resume"), dict) else {}
-        return 200, agent.resume_session(resume, secret(), materials=str(b.get("materials") or ""),
-                                         job_description=str(b.get("job_description") or ""), target_title=str(b.get("target_title") or ""), owner=str(claims.get("sub")))
+        return 200, send(agent.resume_session(resume, secret(), materials=str(b.get("materials") or ""),
+                                              job_description=str(b.get("job_description") or ""), target_title=str(b.get("target_title") or ""), owner=me))
     except PassStop as e:
         return e.status, {"error": str(e), "code": e.code}
     except agent.AgentError as e:

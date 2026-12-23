@@ -6,7 +6,7 @@
 import { h, copyText } from './ui.js'
 import { templatePicker, pagePreview, saveB64, DOCX_TYPE, safeName, fileToB64, resumeFileProblem } from './docfiles.js'
 import { appliedCard } from './apply.js'
-import { mustPay, isPaying, passSpent, passRefused, takeDraft, paidNote, payCard } from './pass.js'
+import { mustPay, isPaying, passSpent, passRefused, takeDraft, saveDraft, paidNote, payCard } from './pass.js'
 
 const L = {
   step: 1, job: '', role: '', company: '', themes: [], reqs: [], ev: {}, openKw: 0, addKw: '',
@@ -27,6 +27,9 @@ async function load(ctx) {
     const [p, d] = await Promise.all([ctx.call('/api/newpage/app', { action: 'tool_get', tool: 'profile' }), ctx.call('/api/newpage/app', { action: 'doc_list' })])
     L.docs = d.docs
     L.profileText = p.data.text || ''
+    // Back from paying: what they had typed or uploaded.
+    const kept = await takeDraft(ctx, 'cover')
+    if (kept) { Object.assign(L, kept); L.pasteOpen = ownResume() }
     // Handed over from the Resume writer: the ad and the resume tailored for it.
     let hand = null
     try { hand = JSON.parse(sessionStorage.getItem('np-cover-handoff') || 'null'); sessionStorage.removeItem('np-cover-handoff') } catch { /* private mode */ }
@@ -34,9 +37,6 @@ async function load(ctx) {
       L.job = hand.job || L.job; L.role = hand.role || L.role; L.company = hand.company || L.company; L.resumeId = hand.resume_id || L.resumeId; L.handed = !!hand.resume_id
       L.step = 1; L.themes = []; L.cur = null; L.resume = ''; L.resumeFile = ''
     }
-    // Back from paying: what they had typed or uploaded.
-    const kept = takeDraft('cover')
-    if (kept) { Object.assign(L, kept); L.pasteOpen = ownResume() }
     const r = (L.resumeId && d.docs.find(x => x.id === L.resumeId && x.kind === 'resume')) || d.docs.find(x => x.kind === 'resume')
     L.savedResume = r || null
     if (r) {
@@ -187,7 +187,7 @@ export function coverScreen(ctx) {
         contact: { phone: L.phone, location: L.location, linkedin: L.linkedin }
       })
       L.cur = d.doc; L.docs = [d.doc, ...L.docs.filter(x => x.id !== d.doc.id)]; L.draft = null; L.review = null; L.note = ''
-      if (isPaying(ctx, 'cover')) { passSpent(ctx, 'cover'); L.step = 1 }
+      if (isPaying(ctx, 'cover')) { passSpent(ctx, 'cover'); L.step = 1; saveDraft(ctx, 'cover', {}).catch(() => {}) }
     } catch (e) { L.err = passRefused(ctx, 'cover', e) ? '' : errText(e) }
     L.busy = false; ctx.render()
     if (L.cur && !L.err) document.getElementById('doc-result')?.scrollIntoView({ block: 'start' })

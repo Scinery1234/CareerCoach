@@ -27,6 +27,7 @@ globalThis.fetch = async (url, opts) => {
   const ok = o => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } })
   if (String(last.content).includes('<ad>')) return ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ is_job_ad: true, role: 'Operations Manager', company: 'Harbour Community', wants: [{ want: 'Running several projects at once', why: 'It is the first thing the ad asks for' }, { want: 'Keeping stakeholders informed', why: 'Mentioned three times' }, { want: 'Budget reporting', why: 'Listed as essential' }] }) }] })
   // The writers, from their answer shape: the ad, the gaps, a letter, the hiring manager's read, a resume.
+  if (String(last.content).includes('<kind>')) return ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ tasks: ['Cooked and served meals', 'Managed appointments and transport', 'Kept track of medication', 'Did the shopping and budget', 'Kept the home clean and safe', 'Sorted out paperwork and forms', 'Helped with showering and dressing', 'Dealt with services over the phone'], questions: ['About how many hours a week?', 'What were you proud of?'] }) }] })
   const shape = JSON.stringify(body.output_config || {}), json = o => ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(o) }] }), KEYS = ['Several projects at once', 'Keeping stakeholders informed', 'Budget reporting']
   if (shape.includes('requirements')) return json({ themes: KEYS.map(k => ({ keyword: k, wants: 'Someone who has done it before' })), requirements: ['Budget reporting'] })
   if (shape.includes('verdict')) return json({ score: 7, verdict: 'Clear, and it answers the ad.', strengths: ['Opens with a result'], issues: [], questions: [] })
@@ -58,16 +59,29 @@ const handlers = {
   '/api/newpage/event': (await import('../../api/newpage/event.js')).default,
   '/api/newpage/checkout': (await import('../../api/newpage/checkout.js')).default
 }
-// The resume writer is Python (tests/py runs the real one). Here: the same payment check, then a set draft.
-const { needsPass, passStart, passDone } = await import('../../lib/newpage-passes.js')
+// The resume writer is Python (tests/py runs the real one). Here: the same answers, over the real picture.
+const { needsPass } = await import('../../lib/newpage-passes.js')
 const { readToken } = await import('../../lib/newpage-auth.js')
 const APPROVED = JSON.parse(readFileSync(new URL('../py/fixtures/approved_resume.json', import.meta.url)))
+const { execFileSync } = await import('node:child_process')
+const PAGES = JSON.parse(execFileSync('python3', ['-c', `import sys, json
+sys.path.insert(0, 'api/_py')
+from resume_agent.execute import generate_document
+import resume_image
+print(json.dumps(resume_image.data_urls(generate_document(json.load(open('tests/py/fixtures/approved_resume.json')), visual=False)['docx'])))`], { cwd: new URL('../../', import.meta.url).pathname, maxBuffer: 2e7 }))
 handlers['/api/newpage/resume'] = async ({ body: b }, res) => {
-  const member = db.rows('newpage_members').find(m => m.id === readToken(b.token, 'session')?.sub)
-  if (b.action === 'reply' && /^yes$/i.test(b.message)) return res.json({ session: 's', state: 'COMPLETED', resume: APPROVED, messages: [{ kind: 'result', ok: true, filename: 'resume.docx', file: 'UEs=', text: 'Your Word file is ready.' }] })
-  const step = b.action === 'start' ? 'start' : 'change'
-  if (needsPass(member)) { const p = await passStart(member, 'resume', step); if (!p.ok) return res.status(p.status).json({ error: p.why, code: p.code }); await passDone(member, 'resume', step) }
-  res.json({ session: 's', state: 'AWAITING_CONTENT_APPROVAL', resume: APPROVED, messages: [{ kind: 'draft', text: 'JORDAN SMITH\nOperations Manager\n\nPROFESSIONAL SUMMARY\nOperations manager with 12 years in logistics.' }] })
+  const member = db.rows('newpage_members').find(m => m.id === readToken(b.token, 'session')?.sub), free = needsPass(member)
+  const n = k => db.rows('newpage_usage').find(r => r.member_id === member.id && r.kind === k)?.count || 0
+  globalThis.__materials = b.materials || globalThis.__materials
+  const add = k => { const r = db.rows('newpage_usage').find(x => x.member_id === member.id && x.kind === k); if (r) r.count++; else db.rows('newpage_usage').push({ member_id: member.id, month: 'once', kind: k, count: 1 }) }
+  const id = b.session || 's' + Date.now()
+  if (b.action === 'reply' && /^(yes|try again)$/i.test(b.message)) {
+    if (free && !n('did_resume_id' + id)) { if (n('did_resume_file') >= n('pass_resume')) return res.status(402).json({ error: 'The Word file is $1.', code: 'needs_pass' }); add('did_resume_file'); add('did_resume_id' + id) }
+    return res.json({ session: id, state: 'COMPLETED', unlocked: true, resume: APPROVED, messages: [{ kind: 'result', ok: true, filename: 'resume.docx', docx: 'UEs=', message: 'resume.docx successfully generated.' }] })
+  }
+  if (b.action === 'reply' && free) { if (n('did_resume_change') >= 1 + 3 * n('pass_resume')) return res.status(402).json({ error: 'That was your free change. The $1 Word file comes with 3 more, and you can edit it yourself.', code: 'free_used' }); add('did_resume_change') }
+  const unlocked = n('did_resume_id' + id) > 0
+  res.json({ session: id, state: unlocked && b.action === 'show' ? 'COMPLETED' : 'AWAITING_CONTENT_APPROVAL', ...(free ? { unlocked, resume: null } : { resume: APPROVED }), messages: [free ? { kind: 'draft', pages: PAGES, notes: ['Check the year you finished at Coastline.'] } : { kind: 'draft', text: 'JORDAN SMITH', prompt: 'Approve content?' }] })
 }
 // The Word file builder is Python too: a plain page, or a failure the first time each visitor asks.
 const docxFailed = new Set()
@@ -85,6 +99,7 @@ http.createServer(async (req, res) => {
   const doc = paySessions.get(new URL(req.url, 'http://x').searchParams.get('doc'))
   if (doc && req.url.startsWith('/__stripe')) { res.writeHead(200, { 'content-type': 'text/html' }); res.end(`<h1>Stripe (stub): $${doc.amount_total / 100}</h1><a id="pay" href="/__paid?doc=${doc.id}">Pay</a>`); return }
   if (doc) { if (!req.url.includes('late')) doc.payment_status = 'paid'; res.writeHead(302, { location: doc.back }); res.end(); return }
+  if (req.url === '/__materials') { res.end(globalThis.__materials || ''); return }
   if (req.url === '/__settle') { for (const s of paySessions.values()) s.payment_status = 'paid'; res.end('ok'); return }
   if (req.url.startsWith('/__stripe')) { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<h1>Stripe checkout (stub)</h1>'); return }
   if (req.url === '/__token') { res.end(signSession(ME.id)); return }
