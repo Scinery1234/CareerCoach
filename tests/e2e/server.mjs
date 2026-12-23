@@ -26,6 +26,12 @@ globalThis.fetch = async (url, opts) => {
   const last = body.messages.at(-1)
   const ok = o => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } })
   if (String(last.content).includes('<ad>')) return ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ is_job_ad: true, role: 'Operations Manager', company: 'Harbour Community', wants: [{ want: 'Running several projects at once', why: 'It is the first thing the ad asks for' }, { want: 'Keeping stakeholders informed', why: 'Mentioned three times' }, { want: 'Budget reporting', why: 'Listed as essential' }] }) }] })
+  // The writers, from their answer shape: the ad, the gaps, a letter, the hiring manager's read, a resume.
+  const shape = JSON.stringify(body.output_config || {}), json = o => ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(o) }] }), KEYS = ['Several projects at once', 'Keeping stakeholders informed', 'Budget reporting']
+  if (shape.includes('requirements')) return json({ themes: KEYS.map(k => ({ keyword: k, wants: 'Someone who has done it before' })), requirements: ['Budget reporting'] })
+  if (shape.includes('verdict')) return json({ score: 7, verdict: 'Clear, and it answers the ad.', strengths: ['Opens with a result'], issues: [], questions: [] })
+  if (shape.includes('paragraphs')) return json({ subject: 'Operations Manager', greeting: 'Dear Hiring Manager', paragraphs: ['At Harbour Retail I ran the monthly budget for three sites and reported on it to the state manager.', 'I kept three teams informed through a short weekly note, and moved two sites without closing either.'], closing: 'I would welcome a conversation.', signoff: 'Sam Lee' })
+  if (shape.includes('gaps')) return json({ gaps: KEYS.map(k => ({ keyword: k, status: 'partial', resume: 'Ran the budget', question: 'How many projects at once?' })) })
   if (/rate again/.test(last.content)) return ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Take a few slow breaths. From 1 to 10, how strong is it now?' }] })
   if (body.tools?.some(t => t.name === 'save_card') && /someone I know|two interviews/.test(last.content)) return ok({ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tc1', name: 'save_card', input: /interviews/.test(last.content) ? { a: 'I’ll never get hired again', b: 'This is slow, and I’ve still had two interviews' } : { a: 'Fear of being judged', b: 'Message someone I know' } }] })
   if (Array.isArray(last.content) && last.content[0]?.type === 'tool_result') return ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Good to meet you, Sam. Four years in aged care is real experience. What would a good change look like for you?' }] })
@@ -33,7 +39,16 @@ globalThis.fetch = async (url, opts) => {
   return ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Thanks. Tell me more.' }] })
 }
 const { setStripe } = await import('../../lib/newpage-stripe.js')
-setStripe({ checkout: { sessions: { create: async p => ({ url: 'http://localhost:4173/__stripe?demo=' + (p.metadata.demo_member || '') + '&email=' + encodeURIComponent(p.customer_email) }) } } })
+const paySessions = new Map() // $1 documents: /__stripe shows a Pay button that comes back the way Stripe does
+setStripe({ checkout: { sessions: {
+  create: async p => {
+    if (p.metadata.kind !== 'newpage_doc') return { url: 'http://localhost:4173/__stripe?demo=' + (p.metadata.demo_member || '') + '&email=' + encodeURIComponent(p.customer_email) }
+    const id = 'cs_test_e2e' + String(paySessions.size + 1).padStart(10, '0')
+    paySessions.set(id, { id, metadata: p.metadata, amount_total: p.line_items[0].price_data.unit_amount, payment_status: 'unpaid', customer_details: { email: `buyer${paySessions.size}@example.com` }, back: p.success_url.replace(/^https?:\/\/[^/]+/, '').replace('{CHECKOUT_SESSION_ID}', id) })
+    return { url: 'http://localhost:4173/__stripe?doc=' + id }
+  },
+  retrieve: async id => paySessions.get(id)
+} } })
 const { signSession } = await import('../../lib/newpage-auth.js')
 const handlers = {
   '/api/newpage/app': (await import('../../api/newpage/app.js')).default,
@@ -43,6 +58,20 @@ const handlers = {
   '/api/newpage/event': (await import('../../api/newpage/event.js')).default,
   '/api/newpage/checkout': (await import('../../api/newpage/checkout.js')).default
 }
+// The resume writer is Python (tests/py runs the real one). Here: the same payment check, then a set draft.
+const { needsPass, passStart, passDone } = await import('../../lib/newpage-passes.js')
+const { readToken } = await import('../../lib/newpage-auth.js')
+const APPROVED = JSON.parse(readFileSync(new URL('../py/fixtures/approved_resume.json', import.meta.url)))
+handlers['/api/newpage/resume'] = async ({ body: b }, res) => {
+  const member = db.rows('newpage_members').find(m => m.id === readToken(b.token, 'session')?.sub)
+  if (b.action === 'reply' && /^yes$/i.test(b.message)) return res.json({ session: 's', state: 'COMPLETED', resume: APPROVED, messages: [{ kind: 'result', ok: true, filename: 'resume.docx', file: 'UEs=', text: 'Your Word file is ready.' }] })
+  const step = b.action === 'start' ? 'start' : 'change'
+  if (needsPass(member)) { const p = await passStart(member, 'resume', step); if (!p.ok) return res.status(p.status).json({ error: p.why, code: p.code }); await passDone(member, 'resume', step) }
+  res.json({ session: 's', state: 'AWAITING_CONTENT_APPROVAL', resume: APPROVED, messages: [{ kind: 'draft', text: 'JORDAN SMITH\nOperations Manager\n\nPROFESSIONAL SUMMARY\nOperations manager with 12 years in logistics.' }] })
+}
+// The Word file builder is Python too: a plain page, or a failure the first time each visitor asks.
+const docxFailed = new Set()
+handlers['/api/newpage/docx'] = async ({ body: b }, res) => { if (!docxFailed.has(b.token)) { docxFailed.add(b.token); return res.status(500).json({ error: 'down' }) } res.json({ docx: 'UEs=', html: `<div style="padding:24px;font:16px sans-serif">${(b.data?.paragraphs || []).map(x => `<p>${x}</p>`).join('')}</div>` }) }
 const ROOT = new URL('../../', import.meta.url).pathname
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' }
 http.createServer(async (req, res) => {
@@ -53,6 +82,10 @@ http.createServer(async (req, res) => {
     try { await handlers[api]({ method: req.method, headers: req.headers, query: Object.fromEntries(new URL(req.url, 'http://x').searchParams), body: JSON.parse(body || '{}') }, r) } catch (e) { console.error('HANDLER THREW', e); res.writeHead(500); res.end(JSON.stringify({ error: e.message })) }
     return
   }
+  const doc = paySessions.get(new URL(req.url, 'http://x').searchParams.get('doc'))
+  if (doc && req.url.startsWith('/__stripe')) { res.writeHead(200, { 'content-type': 'text/html' }); res.end(`<h1>Stripe (stub): $${doc.amount_total / 100}</h1><a id="pay" href="/__paid?doc=${doc.id}">Pay</a>`); return }
+  if (doc) { if (!req.url.includes('late')) doc.payment_status = 'paid'; res.writeHead(302, { location: doc.back }); res.end(); return }
+  if (req.url === '/__settle') { for (const s of paySessions.values()) s.payment_status = 'paid'; res.end('ok'); return }
   if (req.url.startsWith('/__stripe')) { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<h1>Stripe checkout (stub)</h1>'); return }
   if (req.url === '/__token') { res.end(signSession(ME.id)); return }
   // Open http://localhost:4173/__login in a browser to click around as the seeded member.

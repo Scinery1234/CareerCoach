@@ -2,7 +2,7 @@
 // answer: a chat with Skaiy, or one of the steps in /try/steps.js. The steps email what they made
 // with a free 4-week plan; the plans live in /quiz-logic.js, shared with the server.
 import { buildQuestions, score } from '/quiz-logic.js'
-import { startChat } from '/try/start.js'
+import { startChat, isMe } from '/try/start.js'
 import { h, openStep, HAS_STEP } from '/try/steps.js'
 
 const BRAND = 'dwl'
@@ -15,7 +15,8 @@ const source = {
   utm_medium: params.get('utm_medium'),
   utm_campaign: params.get('utm_campaign'),
   utm_content: params.get('utm_content'),
-  ref: params.get('ref') || (document.referrer ? new URL(document.referrer).hostname : null)
+  ref: params.get('ref') || (document.referrer ? new URL(document.referrer).hostname : null),
+  ...(isMe() ? { me: true } : {})
 }
 
 function sessionId() {
@@ -33,8 +34,6 @@ function adTrack(name, params = {}) {
 }
 
 // "This is me" devices (track.js, ?me=on) send no quiz events.
-const isMe = () => { try { return localStorage.getItem('acc_me') === '1' || new URLSearchParams(location.search).get('me') === 'on' } catch { return false } }
-
 function track(event, extra = {}) {
   if (isMe()) return
   const body = JSON.stringify({ sessionId: SID, event, ...extra, source: { ...source, brand: BRAND } })

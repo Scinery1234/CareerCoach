@@ -661,3 +661,17 @@ body.ob-tour .tabbar .tab.ob-hl { opacity: 1; background: var(--hl); border-radi
 .try-chat .fine { font-size: 13px; }
 .try-chat .demo-dock .composer { background: none; }
 @media (max-width: 899px) { .try-chat #app { padding-left: 16px; padding-right: 16px; } }
+
+/* The $1 step in the writers */
+.pass-card .btn-secondary { margin-top: -2px; }
+.pass-card .link-btn { align-self: flex-start; min-height: 44px; }
+.pass-wants ol { margin: 6px 0 0; padding-left: 22px; }
+.pass-wants li { margin: 4px 0; font-size: 16px; }
+
+/* The cover letter's styles, and the reply box in the resume writer */
+.tmpl-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tmpl-opt { display: flex; flex-direction: column; gap: 2px; text-align: left; min-height: 56px; padding: 10px 12px; background: #fff; color: var(--ink); border: 1.5px solid #C9D3E3; border-radius: 12px; font: 400 15px/1.35 var(--body); cursor: pointer; }
+.tmpl-opt small { font-size: 14px; color: var(--muted); }
+.tmpl-opt.on { border-color: var(--ink); box-shadow: 0 3px 0 var(--hl); }
+.ra-reply textarea { border: 1.5px solid #C9D3E3; border-radius: 14px; padding: 12px 14px; min-height: 52px; font: 400 16px/1.4 var(--body); }
+@media (max-width: 600px) { .ra-reply > .btn-primary { width: 100%; } }

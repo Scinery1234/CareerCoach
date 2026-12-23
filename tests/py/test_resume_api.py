@@ -204,12 +204,13 @@ class PortedGuards(unittest.TestCase):
 
 
 class FeatureSwitch(unittest.TestCase):
-    def test_reads_features_js_resume_on_cover_off(self):
+    def test_reads_features_js_resume_and_cover_on_linkedin_off(self):
         saved = np_features._cache
         try:
             np_features._cache = None
             self.assertTrue(np_features.feature_on("resume"))
-            self.assertFalse(np_features.feature_on("cover"))
+            self.assertTrue(np_features.feature_on("cover"))
+            self.assertFalse(np_features.feature_on("linkedin"))
             self.assertTrue(np_features.feature_on("compass"), "anything not listed stays on")
         finally:
             np_features._cache = saved

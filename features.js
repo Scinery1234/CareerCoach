@@ -3,7 +3,7 @@
 // from the API at once. The code for each stays in place: set one back to true to bring it back.
 export const FEATURES = {
   resume: true,      // Resume writer and tailoring (back on, Dec 2026)
-  cover: false,      // Cover letter writer
+  cover: true,       // Cover letter writer (on for members and $1 letters, Dec 2026)
   linkedin: false,   // LinkedIn profile writer
   outreach: false,   // Outreach messages
   apply: false,      // Applications log, job alerts, the Sunday apply check

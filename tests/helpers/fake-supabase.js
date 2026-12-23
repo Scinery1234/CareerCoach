@@ -28,6 +28,8 @@ export function fakeSupabase(seed = {}) {
       in(k, vs) { q.filters.push(r => vs.includes(r[k])); return api },
       lte(k, v) { q.filters.push(r => r[k] != null && r[k] <= v); return api },
       gte(k, v) { q.filters.push(r => r[k] != null && r[k] >= v); return api },
+      // Only what the handlers use: 'column.gte.value,column.gte.value'.
+      or(text) { const parts = text.split(',').map(p => p.match(/^(\w+)\.gte\.(.+)$/)); q.filters.push(r => parts.some(([, k, v]) => r[k] != null && r[k] >= v)); return api },
       lt(k, v) { q.filters.push(r => r[k] != null && r[k] < v); return api },
       gt(k, v) { q.filters.push(r => r[k] != null && r[k] > v); return api },
       order(k, opts = {}) { q.order = { k, asc: opts.ascending !== false }; return api },

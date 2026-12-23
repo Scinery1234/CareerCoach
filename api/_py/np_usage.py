@@ -92,3 +92,59 @@ def resume_spend(member_id):
         _rest("POST", "newpage_usage?on_conflict=member_id,month,kind", {"member_id": member_id, "month": month, "kind": "resumes", "count": n + 1}, prefer="resolution=merge-duplicates,return=minimal")
     except Exception as e:
         print("resume usage count failed:", repr(e))
+
+
+# ── The $1 documents (lib/newpage-passes.js keeps the same counts) ──
+# A free visitor pays for one finished resume at a time, with three rounds of changes. pass_ is
+# what they bought, did_ is what worked, try_ is what was started.
+RESUME_STEPS = {"start": 1, "change": 3, "answer": 3}
+SPARE_TRIES = 3
+TEST_DEMO = "TEST-DEMO"
+
+
+def needs_pass(member_id):
+    """True for a free visitor (not a tester). A failed lookup counts as False: a limit never breaks the writer for members."""
+    try:
+        rows = _rest("GET", f"newpage_members?id=eq.{urllib.parse.quote(member_id)}&select=source,demo_code")
+        return bool(rows) and rows[0].get("source") == "demo" and rows[0].get("demo_code") != TEST_DEMO
+    except Exception as e:
+        print("pass lookup failed:", repr(e))
+        return False
+
+
+def _add_one(member_id, kind):
+    where = f"newpage_usage?member_id=eq.{urllib.parse.quote(member_id)}&month=eq.once&kind=eq.{kind}"
+    _rest("POST", "newpage_usage?on_conflict=member_id,month,kind", {"member_id": member_id, "month": "once", "kind": kind, "count": 0}, prefer="resolution=ignore-duplicates,return=minimal")
+    for _ in range(6):
+        rows = _rest("GET", where + "&select=count")
+        if not rows:
+            break
+        n = rows[0]["count"]
+        # Only if nobody else has counted since we read it.
+        if _rest("PATCH", where + f"&count=eq.{n}", {"count": n + 1}, prefer="return=representation"):
+            return
+    raise RuntimeError(f"could not count {kind}")
+
+
+def pass_start(member_id, step):
+    """(status, message, code): status 0 means go ahead. Counts the try before any AI runs."""
+    rows = _rest("GET", f"newpage_usage?member_id=eq.{urllib.parse.quote(member_id)}&month=eq.once&select=kind,count") or []
+    c = {r["kind"]: r["count"] for r in rows}
+    bought = c.get("pass_resume", 0)
+    if not bought or (step == "start" and c.get("did_resume_start", 0) >= bought):
+        return 402, "A finished resume is $1, or it’s in the free 7-day trial.", "needs_pass"
+    cap = RESUME_STEPS[step] * bought
+    if c.get(f"did_resume_{step}", 0) >= cap:
+        why = "You’ve used the 3 rounds of changes that come with this resume. Approve it as it is, and you can edit the Word file yourself." if step == "change" else "That’s as many questions as this resume covers. Approve it as it is."
+        return 429, why, "pass_used"
+    if c.get(f"try_resume_{step}", 0) >= cap + SPARE_TRIES * bought:
+        return 429, "This keeps going wrong, and that’s on us. Reply to your receipt and we’ll fix it or refund you.", "pass_stuck"
+    _add_one(member_id, f"try_resume_{step}")
+    return 0, "", ""
+
+
+def pass_done(member_id, step):
+    try:
+        _add_one(member_id, f"did_resume_{step}")
+    except Exception as e:
+        print("pass count failed:", repr(e))
