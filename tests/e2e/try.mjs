@@ -55,14 +55,26 @@ for (const from of ['try', 'quiz']) {
     await open(t, 'recover'); await p.click('[data-focus="cbt"]'); await inChat(p, 'CBT'); await uncut(p); await shot('3-chat')
     await say('I’ll never get hired again'); await say('I did get two interviews'); await has('A fairer version'); await fits(); await p.waitForTimeout(200); await shot('4-card')
   })
-  await visit(from + '-job', async t => { const { p, shot, fits, has } = t
-    await open(t, 'job'); await p.waitForSelector('#s-ad'); await fits(); await p.waitForTimeout(300); await shot('2-paste')
+  for (const part of ['resume', 'cover']) await visit(`${from}-job-${part}`, async t => { const { p, shot, fits, has } = t
+    const cover = part === 'cover'
+    await open(t, 'job'); await has('Which part is hardest'); await fits(); await p.waitForTimeout(300); await shot('2-part')
+    const y = await lastBottom(p, '.s-choice'); if (y > 640) throw new Error('the parts fall below the fold: ' + y)
+    await p.click('[data-part="resume"]'); await p.click('text=Pick a different part'); await p.click(`[data-part="${part}"]`); await p.waitForSelector('#s-ad'); await fits(); await p.waitForTimeout(300); await shot('3-paste')
     await p.fill('#s-ad', 'https://seek.com.au/job/1'); await p.click('text=Show me what they want'); await has('can’t open links')
-    await p.fill('#s-ad', AD); await p.click('text=Show me what they want'); await has('Budget reporting'); await fits(); await p.waitForTimeout(300); await p.screenshot({ path: `${shots}/${from}-job-3-wants.png`, fullPage: true })
-    await p.fill('#s-email', from + 'job@example.com'); await p.click('text=Email me this list'); await has('On its way to')
-    const m = (await mailsTo(p, from + 'job@example.com')).at(-1); if (!m.html.includes('Budget reporting') || !/Harbour Community wants most/.test(m.subject)) throw new Error('list not in the email')
-    await p.click('text=Build my resume for this job'); await p.waitForURL(/#tools\/resume/); await p.waitForSelector('#res-job'); if (!(await p.inputValue('#res-job')).includes('Harbour')) throw new Error('the ad did not carry over'); await p.waitForTimeout(300); await fits(); await shot('4-resume')
+    await p.fill('#s-ad', AD); await p.click('text=Show me what they want'); await has('Budget reporting'); await fits(); await p.waitForTimeout(300); await p.screenshot({ path: `${shots}/${from}-job-${part}-4-wants.png`, fullPage: true })
+    const to = from + part + '@example.com'; await p.fill('#s-email', to); await p.click('text=Email me this list'); await has('On its way to')
+    const m = (await mailsTo(p, to)).at(-1); if (!m.html.includes('Budget reporting') || !/Harbour Community wants most/.test(m.subject)) throw new Error('list not in the email')
+    await p.click(cover ? 'text=Write my cover letter for this job' : 'text=Build my resume for this job'); await p.waitForURL(new RegExp('#tools/' + part))
+    await p.waitForFunction(() => [...document.querySelectorAll('textarea')].some(x => x.value.includes('Harbour')), null, { timeout: 8000 }).catch(() => { throw new Error('the ad did not carry over') }); await p.waitForTimeout(300); await fits(); await shot('5-tool')
+    if (cover) { await p.goto(base + '/app#coach'); await p.reload(); await p.waitForSelector('#coach-box'); await has('cover letters') }
   })
+  await visit(from + '-job-apply', async t => { const { p, shot, fits, has, say } = t
+    await open(t, 'job'); await p.click('[data-part="apply"]'); await inChat(p); await has('hear nothing back?'); await uncut(p); await fits(); await shot('3-chat'); await say('I’m not sending them'); if (await p.$('text=Write my resume')) throw new Error('the resume card should not show here')
+  })
+  await visit(from + '-job-interview', async t => { const { p, shot, fits, has, say } = t
+    await open(t, 'job'); await p.click('[data-part="interview"]'); await inChat(p); await has('What job is the interview for'); await uncut(p); await fits(); await shot('3-chat'); await say('Team leader')
+  })
+  await visit(from + '-job-unsure', async t => { const { p, has } = t; await open(t, 'job'); await p.click('text=Not sure? Talk to Skaiy'); await inChat(p); await has('the hardest part right now') })
   await visit(from + '-direction', async t => { const { p, shot, fits, has } = t
     await open(t, 'direction'); await p.waitForSelector('.s-pick'); for (const v of ['people', 'flexible', 'learning']) await p.click('#pick-' + v); await fits(); await p.waitForTimeout(300); await shot('2-picks')
     await p.click('text=Show me three directions'); await has('Three directions worth a look'); await fits(); await p.waitForTimeout(300); await p.screenshot({ path: `${shots}/${from}-direction-3-list.png`, fullPage: true })

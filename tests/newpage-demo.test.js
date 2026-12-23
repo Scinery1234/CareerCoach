@@ -346,3 +346,22 @@ test('a pasted job ad is read once per message allowance, and only our own readi
   assert.match(mail.subject, /What Harbour wants most/); assert.ok(mail.html.includes('Runs several projects'))
   assert.equal(readToken(signJobAd(good), 'session'), null, 'a job ad token opens nothing')
 })
+
+test('the job hunt asks which part, and each part opens its own help', async () => {
+  const open = async (focus, need = 'job') => { const s = (await demoCall({ action: 'start', need, source: { focus } })).body.session; return { s, m: memberOf(s), me: (await act(s, { action: 'me', home: true })).body } }
+  for (const [focus, said, opener] of [['resume', /my resume/, /resume working/], ['apply', /applications/, /hear nothing back/], ['cover', /cover letters/, /real example/], ['interview', /interviews/, /one question at a time/]]) {
+    const { m, me } = await open(focus)
+    assert.equal(m.demo_source.focus, focus); assert.equal(me.coach, 'career'); assert.equal(me.member.demo.focus, focus)
+    assert.match(me.messages[0].content, said); assert.match(me.messages[1].content, opener)
+    assert.deepEqual(me.member.features, focus === 'cover' ? ['cover'] : [], focus)
+  }
+  const prompt = m => coachSystem({ member: m, tasks: [], memory: [], compass: null, coach: 'career', demo: true })
+  const iv = prompt((await open('interview')).m)
+  assert.ok(iv.includes('mock interview') && iv.includes('may read free chats')); assert.ok(!iv.includes('what to call them'), 'practice, not a background interview')
+  assert.ok(prompt((await open('apply')).m).includes('just before they stop'))
+  // The cover letter writer opens for them, and for no one else.
+  const cover = await open('cover'), resume = await open('resume')
+  assert.notEqual((await act(cover.s, { action: 'cover_analyse', job: 'x' })).body?.code, 'feature_off')
+  assert.equal((await act(resume.s, { action: 'cover_analyse', job: 'x' })).body.code, 'feature_off')
+  for (const [focus, need] of [['cover', 'start'], ['constructor', 'job'], ['cbt', 'job'], ['cover', 'constructor']]) assert.equal((await open(focus, need)).m.demo_source.focus, undefined, focus + need)
+})

@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase.js'
 import { needOf } from '../../quiz-logic.js'
-import { KEEP_CHAT_DAYS, CARD_LABELS, cleanCard } from '../../lib/newpage-demo-config.js'
+import { KEEP_CHAT_DAYS, CARD_LABELS, cleanCard, cleanFocus } from '../../lib/newpage-demo-config.js'
 import { cleanPicks, directionsFor, picksText, pickOf } from '../../content/directions.js'
 import { AD_MIN, AD_MAX, JOB_AD_SCHEMA, JOB_AD_SYSTEM, jobAdPrompt, cleanJobAd, adTitle } from '../../lib/newpage-jobad.js'
 import { askJson, IDEAS_MODEL } from '../../lib/newpage-coach.js'
@@ -16,11 +16,11 @@ import { openVault, openText, openJson, sealText } from '../../lib/newpage-vault
 const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // Which ad or link brought them. No personal details.
-function cleanSource(s, req) {
+function cleanSource(s, req, need) {
   const out = { brand: brandOfReq(req) }
   for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'ref']) if (clip(s?.[k], 100)) out[k] = clip(s[k], 100)
   if (s?.via === 'quiz') out.via = 'quiz'
-  if (s?.focus === 'cbt') out.focus = 'cbt'
+  if (cleanFocus(need, s?.focus)) out.focus = s.focus
   const picks = cleanPicks(s?.picks)
   if (picks) out.picks = picks
   return out
@@ -74,7 +74,7 @@ export default async function handler(req, res) {
     const visitors = (live.data || []).filter(v => v.created_at >= since)
     return res.json({
       // Only chats started since the privacy page said the team may read them (demo_keep_until).
-      chats: (live.data || []).filter(readable).map(v => ({ id: v.id, at: v.created_at, need: needOf(v.demo_need)?.l || null, messages: v.demo_messages || 0, docs: v.demo_docs || 0, email: v.demo_email || null, ad: v.demo_source?.utm_content || null })),
+      chats: (live.data || []).filter(readable).map(v => ({ id: v.id, at: v.created_at, need: [needOf(v.demo_need)?.l, { resume: 'resume', apply: 'applications', cover: 'cover letters', interview: 'interviews' }[v.demo_source?.focus]].filter(Boolean).join(': ') || null, messages: v.demo_messages || 0, docs: v.demo_docs || 0, email: v.demo_email || null, ad: v.demo_source?.utm_content || null })),
       feedback: fb.data || [], codes: (codes.data || []).filter(c => !isTesterRow(c)),
       testers: (codes.data || []).filter(c => isTesterRow(c) && c.active).map(c => ({ email: c.code.slice(TESTER_PREFIX.length), started: c.uses > 0, label: c.label, added: c.created_at })),
       testCaps: TEST_DEMO.caps, testDays: TEST_DEMO.hours / 24, caps: DEMO.caps, dailyCap: DEMO.dailyCap,
@@ -161,7 +161,7 @@ export default async function handler(req, res) {
     }
     try {
       // Skaiy's opening message is encrypted like a real member's, when encryption is on.
-      const made = await createDemoMember({ code, seal: null, hours: test ? TEST_DEMO.hours : DEMO.hours, email: b.demoEmail || null, need: test ? null : clip(b.need, 12), source: test ? null : cleanSource(b.source, req) })
+      const made = await createDemoMember({ code, seal: null, hours: test ? TEST_DEMO.hours : DEMO.hours, email: b.demoEmail || null, need: test ? null : clip(b.need, 12), source: test ? null : cleanSource(b.source, req, b.need) })
       if (b.testerEmail) await supabase.from('newpage_demo_codes').update({ uses: 1, label: `started ${new Date().toISOString().slice(0, 10)}` }).eq('code', TESTER_PREFIX + b.testerEmail)
       const { data: m } = await supabase.from('newpage_members').select('*').eq('id', made.id).maybeSingle()
       const vault = m ? await openVault(m, { create: true }) : null

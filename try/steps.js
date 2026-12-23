@@ -2,12 +2,20 @@
 // Skaiy page (/try) and the Do With Life quiz, so both give the same help. "I can't get myself
 // started" and "Something else" have no step here: they go straight to a chat.
 //   recover    support numbers first, then Reducing the charge or CBT
-//   job        paste an ad, see what that employer wants most, then the resume writer
+//   job        which part is hardest: resume or cover letter (paste an ad, see what that employer
+//              wants most, then the writer), applications or interviews (a chat)
 //   direction  pick three things, see three directions, then the Compass
 import { createChat, openChat, post } from '/try/start.js'
 import { PICKS, PICK_COUNT, directionsFor } from '/content/directions.js'
 
 export const HAS_STEP = need => ['recover', 'job', 'direction'].includes(need)
+
+const JOB_PARTS = [
+  ['resume', 'My resume', 'See what an employer wants most, then build a resume that shows it.'],
+  ['apply', 'Applications', 'You’re not sending them, or you hear nothing back.'],
+  ['cover', 'Cover letters', 'Get a draft for one job, from your own experience.'],
+  ['interview', 'Interviews', 'Practise one question at a time and hear what worked.']
+]
 
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag)
@@ -22,10 +30,12 @@ export function h(tag, attrs, ...kids) {
 
 // o: root (where to draw), source, brand, sessionId, onBack, onResult(need), onChat(), onLead()
 export function openStep(need, o) {
-  const S = { busy: '', error: '', email: '', emailError: '', sent: false, picks: [], ad: '', found: null, session: null, shown: false }
+  const S = { busy: '', error: '', email: '', emailError: '', sent: false, picks: [], ad: '', part: null, found: null, session: null, shown: false }
+  // From a job ad, back goes to the four parts; from anywhere else, to the one question.
+  const back = () => { if (S.busy) return; if (!S.part) return o.onBack(); Object.assign(S, { part: null, found: null, session: null, shown: false, sent: false, error: '' }); draw(true) }
   const draw = (focus = false) => {
     const active = !focus && document.activeElement?.id
-    o.root.replaceChildren(h('section', { class: 'step step-' + need }, screens[need](), h('button', { class: 's-link', type: 'button', onclick: o.onBack }, '← Pick a different answer')))
+    o.root.replaceChildren(h('section', { class: 'step step-' + need }, screens[need](), h('button', { class: 's-link', type: 'button', onclick: back }, S.part ? '← Pick a different part' : '← Pick a different answer')))
     if (active) document.getElementById(active)?.focus()
     if (focus) { scrollTo({ top: 0 }); const t = o.root.querySelector('h1'); t.tabIndex = -1; t.focus({ preventScroll: true }) }
   }
@@ -79,31 +89,38 @@ export function openStep(need, o) {
         h('button', { class: 's-choice', type: 'button', disabled: !!S.busy, 'data-focus': focus, onclick: run(focus, () => { S.session = null; return chat({ focus }) }) }, h('b', {}, S.busy === focus ? 'Opening…' : title), h('span', {}, text))),
       h('p', { class: 's-small' }, 'This is coaching, not therapy. Your GP can help you find a counsellor or psychologist.')
     ],
-    job: () => S.found ? [
+    job: () => !S.part ? [
+      h('h1', {}, 'Which part is hardest right now?'),
+      errorLine(),
+      JOB_PARTS.map(([part, title, text]) => h('button', { class: 's-choice', type: 'button', disabled: !!S.busy, 'data-part': part,
+        onclick: () => { if (S.busy) return; if (['resume', 'cover'].includes(part)) { S.part = part; S.error = ''; draw(true) } else run(part, () => { S.session = null; return chat({ focus: part }) })() } },
+      h('b', {}, S.busy === part ? 'Opening…' : title), h('span', {}, text))),
+      h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: run('talk', () => { S.session = null; return chat() }) }, S.busy === 'talk' ? 'Opening…' : 'Not sure? Talk to Skaiy about it')
+    ] : S.found ? [
       h('span', { class: 's-tag' }, S.found.title === 'this job' ? 'From the ad you pasted' : S.found.title),
       h('h1', {}, 'What this employer wants most'),
       h('ol', { class: 's-list' }, S.found.wants.map(w => h('li', {}, h('b', {}, w.want), w.why && h('span', {}, w.why)))),
-      h('p', {}, 'Your resume should show all three in the top half of page one.'),
+      h('p', {}, S.part === 'cover' ? 'Your letter should back up all three with something you’ve really done.' : 'Your resume should show all three in the top half of page one.'),
       errorLine(),
-      main('go', 'Build my resume for this job', 'Opening…', run('go', () => {
-        try { sessionStorage.setItem('np-resume-ad', JSON.stringify({ job: S.ad, role: S.found.role })) } catch { /* they can paste it again */ }
-        return chat({}, 'tools/resume')
+      main('go', S.part === 'cover' ? 'Write my cover letter for this job' : 'Build my resume for this job', 'Opening…', run('go', () => {
+        try { sessionStorage.setItem(S.part === 'cover' ? 'np-cover-handoff' : 'np-resume-ad', JSON.stringify({ job: S.ad, role: S.found.role, company: S.found.company })) } catch { /* they can paste it again */ }
+        return chat({ focus: S.part }, 'tools/' + S.part)
       })),
-      h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: run('talk', () => chat()) }, S.busy === 'talk' ? 'Opening…' : 'Or talk it through with Skaiy'),
+      h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: run('talk', () => chat({ focus: S.part })) }, S.busy === 'talk' ? 'Opening…' : 'Or talk it through with Skaiy'),
       emailForm('Email me this list', () => ({ made: S.found.made }))
     ] : [
-      h('h1', {}, 'Paste a job ad you’d really want'),
+      h('h1', {}, S.part === 'cover' ? 'Paste the job ad for your letter' : 'Paste a job ad you’d really want'),
       h('p', {}, 'We’ll show you the three things that employer wants most.'),
       h('label', { class: 's-hide', for: 's-ad' }, 'The job ad'),
       h('textarea', { id: 's-ad', rows: '7', maxlength: '12000', placeholder: 'Copy the whole ad and paste it here', disabled: S.busy === 'ad', oninput: e => { S.ad = e.target.value } }, S.ad),
       errorLine(),
       main('ad', 'Show me what they want', 'Reading the ad…', run('ad', async () => {
         if (S.ad.trim().length < 120) throw new Error(/^(https?:|www\.)/i.test(S.ad.trim()) ? 'We can’t open links. Paste the words of the ad instead.' : 'Paste the whole ad, so there’s enough to go on.')
-        S.session ||= await createChat(need, o.source)
+        S.session ||= await createChat(need, { ...o.source, focus: S.part })
         S.found = await post('/api/newpage/demo', { action: 'job_ad', token: S.session, ad: S.ad.trim() })
         S.shown = 'now'; o.onResult?.(need)
       })),
-      h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: run('talk', () => chat()) }, S.busy === 'talk' ? 'Opening…' : 'No ad handy? Talk to Skaiy about the job hunt')
+      h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: run('talk', () => chat({ focus: S.part })) }, S.busy === 'talk' ? 'Opening…' : S.part === 'cover' ? 'No ad handy? Talk to Skaiy about your letter' : 'No ad handy? Talk to Skaiy about your resume')
     ],
     direction: () => S.shown ? [
       h('span', { class: 's-tag' }, 'You’d hate to lose: ' + S.picks.map(v => PICKS.find(p => p.v === v).l.toLowerCase()).join(', ')),

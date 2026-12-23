@@ -896,7 +896,8 @@ function demoToolCard(me) {
   const d = me.member.demo
   const card = (small, title, text, button, onclick) => h('div', { class: 'next-card' }, h('small', {}, small), h('h3', {}, title), h('p', {}, text), h('button', { class: 'btn btn-primary', type: 'button', onclick }, button))
   if (d.need === 'direction') return card('The Compass · 10 short steps', 'Find your direction', 'From what matters to you to three first steps. Skaiy helps beside you, and knows what you’ve said here.', 'Start my Compass', () => go('tools', 'compass'))
-  if (d.need === 'job' && toolOn('resume')) return card('Resume writer', 'A resume for a job you want', 'Paste the job ad and your work history. It uses your real experience and never makes anything up.', 'Write my resume', () => go('tools', 'resume'))
+  if (d.focus === 'cover' && toolOn('cover')) return card('Cover letter writer', 'A letter for this job', 'From the job ad, your resume and your own examples. You read and change every word before you use it.', 'Write my cover letter', () => go('tools', 'cover'))
+  if (d.need === 'job' && !['apply', 'interview'].includes(d.focus) && toolOn('resume')) return card('Resume writer', 'A resume for a job you want', 'Paste the job ad and your work history. It uses your real experience and never makes anything up.', 'Write my resume', () => go('tools', 'resume'))
   return null
 }
 

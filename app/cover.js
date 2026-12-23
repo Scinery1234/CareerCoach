@@ -29,8 +29,8 @@ async function load(ctx) {
     // Handed over from the Resume writer: the ad and the resume tailored for it.
     let hand = null
     try { hand = JSON.parse(sessionStorage.getItem('np-cover-handoff') || 'null'); sessionStorage.removeItem('np-cover-handoff') } catch { /* private mode */ }
-    if (hand && hand.resume_id) {
-      L.job = hand.job || L.job; L.role = hand.role || L.role; L.company = hand.company || L.company; L.resumeId = hand.resume_id; L.handed = true
+    if (hand && (hand.resume_id || hand.job)) { // or just the ad they pasted before the chat (try/steps.js)
+      L.job = hand.job || L.job; L.role = hand.role || L.role; L.company = hand.company || L.company; L.resumeId = hand.resume_id || L.resumeId; L.handed = !!hand.resume_id
       L.step = 1; L.themes = []; L.cur = null; L.resume = ''; L.resumeFile = ''
     }
     const r = (L.resumeId && d.docs.find(x => x.id === L.resumeId && x.kind === 'resume')) || d.docs.find(x => x.kind === 'resume')
