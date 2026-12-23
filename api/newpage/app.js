@@ -236,7 +236,7 @@ export default async function handler(req, res) {
         const s = await stripe().checkout.sessions.retrieve(b.sid)
         if (s.metadata?.kind !== 'newpage_doc' || s.metadata.memberId !== member.id) return res.status(404).json({ error: 'We can’t find that payment.' })
         await applyCheckout(s)
-        return res.json({ paid: s.payment_status === 'paid', passes: await passesFor(member) })
+        return res.json({ paid: s.payment_status === 'paid', count: !member.uncounted, amountCents: s.amount_total ?? 0, passes: await passesFor(member) })
       } catch (err) { console.error('Document claim failed:', err); return res.status(502).json({ error: 'We couldn’t check your payment just now. Refresh this page in a minute.' }) }
     }
     // Free visitors get a new resume per job; adjusting a saved one is for members.
