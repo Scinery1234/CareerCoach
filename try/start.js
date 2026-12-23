@@ -1,8 +1,12 @@
 // Starts a free chat with Skaiy from one tapped answer, then opens the app on it. Used by /try and
 // the Do With Life quiz.
+// "This is me" (track.js, ?me=on): the server marks what this browser makes as not counted.
+export const isMe = () => { try { return localStorage.getItem('acc_me') === '1' || new URLSearchParams(location.search).get('me') === 'on' } catch { return false } }
+
 export function adSource() {
   const p = new URLSearchParams(location.search), out = {}
   for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'ref']) if (p.get(k)) out[k] = p.get(k)
+  if (isMe()) out.me = true
   return out
 }
 

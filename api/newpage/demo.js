@@ -19,6 +19,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function cleanSource(s, req, need) {
   const out = { brand: brandOfReq(req) }
   for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'ref']) if (clip(s?.[k], 100)) out[k] = clip(s[k], 100)
+  if (s?.me === true) out.me = true
   if (s?.via === 'quiz') out.via = 'quiz'
   if (cleanFocus(need, s?.focus)) out.focus = s.focus
   const picks = cleanPicks(s?.picks)

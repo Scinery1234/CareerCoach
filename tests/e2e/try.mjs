@@ -114,6 +114,12 @@ await visit('pay-trial', async ({ p, shot, fits, has }) => {
   await toWriter(p, 'cover'); await p.click('text=Start 7 days free, then $25 a month'); await p.waitForSelector('#keep-name'); await has('Start my free 7 days'); await p.waitForTimeout(300); await fits(); await shot('1-form')
   await p.fill('#keep-name', 'V'); await p.fill('#keep-email', 'trial@example.com'); await p.click('.keep-form .btn-primary'); await p.waitForURL(/__stripe\?demo=.+/)
 })
+await visit('this-is-me', async ({ p, has }) => {
+  const sent = []; p.on('request', r => { if (/event|google|facebook/.test(r.url())) sent.push(r.url()) })
+  let body; p.on('request', r => { if (r.url().endsWith('/api/newpage/demo') && r.postDataJSON()?.action === 'start') body = r.postDataJSON() })
+  await p.goto(base + '/try/index.html?me=on'); await has('your visits here aren’t counted'); await p.click('[data-need="job"]'); await p.click('[data-part="apply"]'); await inChat(p)
+  if (body?.source?.me !== true) throw new Error('the chat is not marked'); if (sent.some(u => !/fonts/.test(u))) throw new Error('counted: ' + sent)
+})
 await visit('try-other', async ({ p, shot, fits, has, say }) => {
   await p.goto(base + '/try/index.html'); await p.click('[data-need="other"]'); await inChat(p); await say('one'); await say('two'); if (await p.$('#save-email')) throw new Error('email asked too early')
   await say('three'); await has('Keep what you’ve started')

@@ -1,12 +1,11 @@
 // The page the Skaiy ads open: one question. The tap starts the chat, or shows the step that fits (steps.js).
-import { startChat, adSource } from '/try/start.js'
+import { startChat, adSource, isMe } from '/try/start.js'
 import { openStep, HAS_STEP } from '/try/steps.js'
 
 const err = document.getElementById('t-error'), back = document.getElementById('t-back')
 const buttons = [...document.querySelectorAll('[data-need]')]
 const source = adSource()
 
-const isMe = () => { try { return localStorage.getItem('acc_me') === '1' } catch { return false } }
 const sid = (() => { try { let id = sessionStorage.getItem('try_sid'); if (!id) { id = crypto.randomUUID(); sessionStorage.setItem('try_sid', id) } return id } catch { return 'nostore' } })()
 function count(event, where) {
   if (isMe()) return

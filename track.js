@@ -28,6 +28,8 @@ window.ACC = window.ACC || { ga4: 'G-5MZ4MWCVXR', meta: '518822054055645', gadsL
     }
     if (document.body) note(); else document.addEventListener('DOMContentLoaded', note)
   }
+  // Vercel's page counter loads by itself, so tell it to send nothing.
+  if (isMe) { window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments) }; window.va('beforeSend', () => null) }
   if (isMe) { window.ACC_ME = true; window.track = function () {}; return }
   const add = (src, cb) => { const s = document.createElement('script'); s.async = true; s.src = src; s.onload = cb; document.head.append(s) }
   const brand = /(^|\.)dowithlife\.com$/i.test(location.hostname) ? 'dwl' : 'aicc'

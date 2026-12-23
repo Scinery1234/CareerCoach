@@ -508,3 +508,8 @@ ALTER TABLE newpage_payments DROP CONSTRAINT IF EXISTS newpage_payments_kind_che
 ALTER TABLE newpage_payments ADD CONSTRAINT newpage_payments_kind_check CHECK (kind IN ('join','renew','hours','tools','tools_month','credits','doc'));
 ALTER TABLE newpage_usage DROP CONSTRAINT IF EXISTS newpage_usage_kind_check;
 ALTER TABLE newpage_usage ADD CONSTRAINT newpage_usage_kind_check CHECK (kind IN ('messages','resumes','tailored','covers','fit','answers','ext') OR kind ~ '^(pass|try|did)_(resume|cover)(_[a-z]+)?$');
+
+-- ── Left out of the admin numbers and the daily report ──
+-- The owner's own accounts and test payments (track.js, ?me=on). Nothing is hidden from the member list.
+ALTER TABLE newpage_members ADD COLUMN IF NOT EXISTS uncounted BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE newpage_payments ADD COLUMN IF NOT EXISTS uncounted BOOLEAN NOT NULL DEFAULT false;

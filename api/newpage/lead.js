@@ -54,7 +54,7 @@ export default async function handler(req, res) {
   const s = body.source || {}
   const source = {
     utm_source: clip(s.utm_source, 100), utm_medium: clip(s.utm_medium, 100),
-    utm_campaign: clip(s.utm_campaign, 100), ref: clip(s.ref, 200), brand: B.id
+    utm_campaign: clip(s.utm_campaign, 100), ref: clip(s.ref, 200), brand: B.id, ...(s.me === true ? { me: true } : {})
   }
   const token = crypto.randomBytes(16).toString('hex')
 
