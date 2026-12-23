@@ -87,6 +87,14 @@ test('cover letter: keywords, requirements and prompt', () => {
   assert.ok(p.includes('Acme') && p.includes('8% under') && p.includes('<evidence>') && p.includes('Managed the ward budget at RPA') && /No rhetorical constructions/.test(COVER_SYSTEM))
 })
 
+test('cover letter: the instructions ask for professional Australian letters and carry no real person’s history', () => {
+  assert.ok(/PROFESSIONAL REGISTER/.test(COVER_SYSTEM) && /No contractions/.test(COVER_SYSTEM) && /"program", never "programme"/.test(COVER_SYSTEM))
+  assert.ok(/Never draw attention to a gap/.test(COVER_SYSTEM) && /most recent and most senior/.test(COVER_SYSTEM))
+  assert.ok(!/Playgroup|Amplify/.test(COVER_SYSTEM))
+  const p = buildCoverPrompt({ candidate: { name: 'Sam', currentTitle: '', years: '', role: 'R', company: '', why: '', unique: '', resume: 'CV' }, job: 'J', keywords: [], requirements: [] })
+  assert.ok(/Company: \(not given separately/.test(p) && /No phone number or email address/.test(p))
+})
+
 test('cover letter: the simple word reader drops names and filler and prefers phrases', () => {
   const jd = `Station Manager, Paniri Agricultural Station. Paniri Agricultural Station is a mixed farming operation near Dubbo.
 - Demonstrated experience in livestock management, including breeding plans.
