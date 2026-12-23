@@ -115,6 +115,7 @@ async function claim(sid) {
   for (let i = 0; i < 8; i++) {
     try {
       const d = await post({ action: 'claim', sid })
+      window.trackSale?.(sid, 'start_trial', { value: 0, currency: 'AUD' }) // nothing is charged until the trial ends
       showDone({ email: d.email, session: d.session }); return
     } catch (e) {
       if (e.code !== 'not_paid') { showDone({ problem: e.message }); return }

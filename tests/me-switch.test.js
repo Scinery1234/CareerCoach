@@ -44,3 +44,20 @@ test('a remembered browser stays hidden; ?me=off counts it again', () => {
   assert.equal(off.store.acc_me, undefined)
   assert.ok(off.added.length > 0)
 })
+
+test('a sale is reported to Meta and Google once per checkout, without the checkout id', () => {
+  const { win, store } = run('')
+  const sent = () => win.fbq.queue.map(a => [...a]).filter(a => a[0] === 'track' && a[1] !== 'PageView')
+  win.trackSale('cs_1', 'Purchase', { value: 1, currency: 'AUD', what: 'resume' })
+  win.trackSale('cs_1', 'Purchase', { value: 1, currency: 'AUD', what: 'resume' })
+  win.trackSale('cs_2', 'start_trial', { value: 0, currency: 'AUD' })
+  assert.equal(JSON.stringify(sent().map(a => [a[1], a[2].value])), '[["Purchase",1],["StartTrial",0]]')
+  const google = win.dataLayer.map(a => [...a]).filter(a => a[0] === 'event')
+  assert.equal(JSON.stringify(google.map(a => [a[1], a[2].value])), '[["purchase",1],["purchase",0]]')
+  assert.doesNotMatch(JSON.stringify([sent(), google]), /cs_/)
+  // The thank-you page opened again.
+  const again = run('', store); again.win.trackSale('cs_1', 'Purchase', { value: 1 })
+  assert.equal(again.win.fbq.queue.map(a => a[1]).includes('Purchase'), false)
+})
+
+test('this browser is me: no sale is reported', () => { assert.equal(run('', { acc_me: '1' }).win.trackSale, undefined) })

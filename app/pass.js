@@ -41,7 +41,7 @@ export async function claimPass(ctx, kind, sid, tries = 4) {
       const d = await ctx.call('/api/newpage/app', { action: 'doc_claim', sid })
       const demo = ctx.S.me.member.demo
       if (d.passes && demo) demo.passes = d.passes
-      if (d.paid && (!d.passes || d.passes[kind].left > 0)) { P.pending = null; P.back = kind; return }
+      if (d.paid && (!d.passes || d.passes[kind].left > 0)) { P.pending = null; P.back = kind; if (d.count) window.trackSale?.(sid, 'Purchase', { value: d.amountCents / 100, currency: 'AUD', what: kind }); return }
     } catch (e) { if (e.status === 400 || e.status === 404) { P.pending = null; P.err = e.message; return } }
   }
 }

@@ -64,6 +64,8 @@ test('one payment counts once, keeps them in for a week and emails a receipt wit
   await applyCheckout(s); assert.equal((await applyCheckout(s)).duplicate, true)
   const r = await v.act({ action: 'doc_claim', sid: s.id })
   assert.deepEqual([r.body.paid, r.body.passes.cover], [true, { bought: 1, left: 1 }]); assert.equal(r.body.passes.resume.left, 0)
+  assert.deepEqual([r.body.count, r.body.amountCents], [true, 100]) // reported to the ads, unless it's one of our own
+  v.row().uncounted = true; assert.equal((await v.act({ action: 'doc_claim', sid: s.id })).body.count, false)
   assert.ok(Math.abs(new Date(v.row().access_until) - Date.now() - 7 * 864e5) < 60000); assert.equal(v.row().demo_email, 'visitor@example.com')
   const m = mails.at(-1); assert.equal([m.to].flat()[0], 'visitor@example.com'); assert.match(m.html, /\$1\.00 AUD/); assert.match(m.html, /\/app\?t=.+#tools\/cover/)
   assert.equal(mails.filter(x => /receipt/i.test(x.subject)).length, 1)

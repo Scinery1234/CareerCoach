@@ -1,5 +1,6 @@
 // Ad conversion tracking. Put your IDs here and the tags load; leave them empty and nothing
-// loads. Events: 'cta' when a start button is pressed, 'start_trial' on the thank-you page.
+// loads. Events: 'cta' when a start button is pressed, 'start_trial' on the thank-you page, and
+// 'Purchase' when the $1 for a resume or cover letter has come through.
 // Google Ads conversions: set ga4 to your GA4 id and import the GA4 events into Google Ads,
 // or set gadsLabel to 'AW-XXXXXXXX/yyyyyyy' to fire a conversion directly.
 // Google Analytics 4 runs on every public page of both sites (aicareercoach.net and dowithlife.com);
@@ -60,7 +61,7 @@ window.ACC = window.ACC || { ga4: 'G-5MZ4MWCVXR', meta: '518822054055645', gadsL
     let variant = v; try { variant = variant || sessionStorage.getItem('acc_v') } catch {}
     const p = { ...params, variant: variant || 'default', brand }
     if (window.gtag) {
-      gtag('event', name === 'cta' ? 'begin_checkout' : name === 'start_trial' ? 'purchase' : name, p)
+      gtag('event', name === 'cta' ? 'begin_checkout' : name === 'start_trial' || name === 'Purchase' ? 'purchase' : name, p)
       if (A.gadsLabel && name === 'start_trial') gtag('event', 'conversion', { send_to: A.gadsLabel, value: p.value || 0, currency: p.currency || 'AUD' })
     }
     if (window.fbq) {
@@ -68,6 +69,16 @@ window.ACC = window.ACC || { ga4: 'G-5MZ4MWCVXR', meta: '518822054055645', gadsL
       // Meta's own event names go through 'track'; our own (such as QuizStart) through 'trackCustom'.
       fbq(META_STANDARD.has(fbName) ? 'track' : 'trackCustom', fbName, p)
     }
+  }
+  // A trial or a payment, counted once per checkout, so a reload doesn't count it twice. The checkout
+  // id stays in this browser; it is never sent.
+  window.trackSale = function (sid, name, params) {
+    try {
+      const seen = JSON.parse(localStorage.getItem('acc_sales') || '[]')
+      if (seen.includes(sid)) return
+      localStorage.setItem('acc_sales', JSON.stringify([...seen, sid].slice(-20)))
+    } catch { /* private mode: count it */ }
+    window.track(name, params)
   }
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-track]')
