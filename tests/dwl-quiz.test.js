@@ -129,13 +129,21 @@ test('Do With Life sends from DWL_FROM_EMAIL when it is set, and from FROM_EMAIL
   } finally { delete process.env.DWL_FROM_EMAIL }
 })
 
-test('the quiz asks about work, not about life in general', async () => {
-  const { buildQuestions } = await import('../quiz-logic.js')
-  const qs = buildQuestions({ sit: 'employed' })
-  const text = qs.map(q => q.text).join(' ')
-  assert.ok(!/in life|overall\?/i.test(text), text)
-  assert.match(qs.find(q => q.key === 'feel').text, /your work or career/)
-  assert.match(qs.find(q => q.key === 's4').text, /burnt out by my work/)
+test('the one question leads to the right plan, and older ten-question answers still work', async () => {
+  const { validateAnswers, score, planTweaks, NEEDS } = await import('../quiz-logic.js')
+  const plan = { start: 'unstick', job: 'launch', direction: 'explore', recover: 'recharge' }
+  for (const [need, quadrant] of Object.entries(plan)) {
+    assert.deepEqual(validateAnswers({ need, junk: 1 }), { need })
+    const r = score({ need })
+    assert.equal(r.quadrant, quadrant); assert.equal(r.struggling, false)
+    const m = planEmail({ name: '', quadrant, answers: { need }, personal: {}, token: 't', brand: 'dwl' })
+    assert.ok(!/undefined|NaN/.test(m.html), need)
+  }
+  assert.equal(validateAnswers({ need: 'other' }), null, 'Something else goes to Skaiy, not to a plan')
+  assert.equal(validateAnswers({ need: 'toString' }), null)
+  assert.ok(planTweaks({ need: 'recover' }, {}, score({ need: 'recover' })).some(t => t.includes('13 11 14')))
+  assert.ok(validateAnswers(ANSWERS))
+  assert.equal(NEEDS.length, 5)
 })
 
 // ── Signing in and joining on dowithlife.com ──
@@ -235,4 +243,38 @@ test('the plan email: result, one thing this week, the four weeks once, and the 
     const f = followupEmail({ day, quadrant: q, name: 'Ana', token: 't', brand: 'dwl', member: true })
     if (f) assert.ok(!/\/join|free for 7/i.test(f.html), `${q} day ${day} has no trial for members`)
   }
+})
+
+// ── The quiz start screen, for people arriving from an ad ──
+test('the quiz is one question', async () => {
+  const { buildQuestions } = await import('../quiz-logic.js')
+  assert.deepEqual(buildQuestions().map(q => q.key), ['need'])
+})
+
+test('the question and answers written into both pages match the quiz code', async () => {
+  const { NEEDS, NEED_QUESTION } = await import('../quiz-logic.js')
+  const page = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+  const plain = t => t.replace(/<[^>]+>/g, '')
+  const quiz = page('dwl/quiz/index.html'), tryPage = page('try/index.html')
+  for (const html of [quiz, tryPage]) assert.equal(plain(html.match(/<h1>.*<\/h1>/)[0]), NEED_QUESTION)
+  assert.deepEqual([...quiz.matchAll(/<button class="answer" type="button">([^<]+)<\/button>/g)].map(m => m[1]), NEEDS.map(n => n.l))
+  assert.deepEqual([...tryPage.matchAll(/data-need="(\w+)">([^<]+)</g)].map(m => [m[1], m[2]]), NEEDS.map(n => [n.v, n.l]))
+  for (const line of ['Free · one question · no account', 'Tap one to see your next step and get a free 4-week plan.']) assert.ok(quiz.includes(line) && page('dwl/quiz.js').includes(line), line)
+})
+
+test('quiz events keep the ad tag, and robot visits are left out', async () => {
+  db.rows('newpage_events').length = 0
+  const { default: event } = await import('../api/newpage/event.js')
+  const call = async ua => {
+    const r = { code: 200, status(c) { r.code = c; return r }, json() { return r }, end() { return r } }
+    await event({ method: 'POST', headers: { 'user-agent': ua, 'x-forwarded-for': '10.7.0.1' }, socket: {},
+      body: { sessionId: 's1', event: 'view', source: { utm_source: 'meta', utm_campaign: 'dwl_creative_test', utm_content: 'compass' } } }, r)
+    return r
+  }
+  await call('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 350.0')
+  await call('facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)')
+  await call('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/131.0 Safari/537.36')
+  const rows = db.rows('newpage_events')
+  assert.equal(rows.length, 1, 'only the real phone visit is saved')
+  assert.equal(rows[0].utm_content, 'compass')
 })

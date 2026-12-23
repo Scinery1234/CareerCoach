@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Where are you at with your career? · Do With Life</title>
-<meta name="description" content="A free 3-minute quiz. See where you are with your career right now, and get a 4-week plan for working out your direction and your next move.">
-<meta property="og:title" content="Where are you at with your career?">
-<meta property="og:description" content="Find out in 3 minutes, and get a free 4-week plan for your next move.">
+<title>What’s in the way right now? · Do With Life</title>
+<meta name="description" content="One question about your career. See your next step, and get a free 4-week plan.">
+<meta property="og:title" content="What’s in the way of your next career move?">
+<meta property="og:description" content="One question, your next step, and a free 4-week plan.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dowithlife.com/quiz">
 <meta property="og:image" content="https://dowithlife.com/dwl/og.png">
@@ -18,9 +18,14 @@
 <link rel="icon" href="/dwl/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap">
+<!-- The web fonts load without holding up the page: it shows in the phone's own font first. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/dwl/dwl.css">
 <script type="module" src="/dwl/quiz.js"></script>
+<!-- Fetch the quiz's other files at the same time, not one after another. -->
+<link rel="modulepreload" href="/quiz-logic.js">
+<link rel="modulepreload" href="/content/plans.js">
+<link rel="modulepreload" href="/try/start.js">
 <script src="/track.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -31,12 +36,24 @@
       <span class="logo-mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="#141210"/><circle cx="12" cy="12" r="9" fill="none" stroke="#141210" stroke-width="2.6"/></svg></span>
       <span>Do With Life</span>
     </a>
-    <span class="count" id="count" hidden></span>
   </div>
-  <div class="progress" id="progress" hidden><div class="progress-track"><div class="progress-bar" id="progress-bar"></div></div></div>
 </header>
 
 <main id="app" class="col" aria-live="polite">
+  <!-- The start screen is written here so it shows before the quiz code has loaded; quiz.js
+       replaces it with the same screen. Keep it in step with startScreen() in dwl/quiz.js. -->
+  <section class="screen start" id="static-start">
+    <span class="kicker">Free · one question · no account</span>
+    <h1>What’s <em>in the way</em> right now?</h1>
+    <p class="lead">Tap one to see your next step and get a free 4-week plan.</p>
+    <div class="answers" role="group" aria-label="What’s in the way right now?">
+      <button class="answer" type="button">I know what I want, but I can’t get myself started</button>
+      <button class="answer" type="button">I know what I want, but need help with the job hunt</button>
+      <button class="answer" type="button">I really don’t know what I want</button>
+      <button class="answer" type="button">I’ve had a big setback and need to recover first</button>
+      <button class="answer" type="button">Something else</button>
+    </div>
+  </section>
   <noscript><p>This quiz needs JavaScript. <a href="/">Back to Do With Life</a>.</p></noscript>
 </main>
 

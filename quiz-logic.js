@@ -53,30 +53,21 @@ export const COACH = [
   { v: 'no', l: 'No, just the plan for now' }
 ]
 
-const scaleOpts = () => SCALE.map((l, i) => ({ l, v: i + 1 }))
+// The one question: what is in the way right now. It decides the plan on its own, and the same
+// question opens the free chat with Skaiy (/try). `plan` is the quadrant the answer leads to;
+// "Something else" has none, because the person tells Skaiy in their own words instead.
+export const NEED_QUESTION = 'What’s in the way right now?'
+export const NEEDS = [
+  { v: 'start', l: 'I know what I want, but I can’t get myself started', plan: 'unstick' },
+  { v: 'job', l: 'I know what I want, but need help with the job hunt', plan: 'launch' },
+  { v: 'direction', l: 'I really don’t know what I want', plan: 'explore' },
+  { v: 'recover', l: 'I’ve had a big setback and need to recover first', plan: 'recharge' },
+  { v: 'other', l: 'Something else', plan: null }
+]
+export const needOf = v => NEEDS.find(n => n.v === v) || null
 
-// The question list depends on earlier answers: the job-satisfaction question
-// only appears for people who are working or changing careers.
-export function buildQuestions(answers = {}) {
-  const list = STATEMENTS.map(s => ({
-    key: s.key, section: 'About you', prompt: 'How much is this like you right now?', text: s.text, opts: scaleOpts()
-  }))
-  list.push({
-    key: 'sit', section: 'Your situation', prompt: '', text: 'Which fits you best right now?',
-    opts: SITUATIONS.map(o => ({ l: o.l, v: o.v }))
-  })
-  if (showsSatisfaction(answers)) {
-    list.push({
-      key: 'sat', section: 'Your situation', prompt: 'How much is this like you right now?',
-      text: 'I’m satisfied with my job.', opts: scaleOpts()
-    })
-  }
-  list.push({
-    key: 'feel', section: 'How work is going', prompt: '',
-    text: 'Over the last couple of weeks, how have you been feeling about your work or career?',
-    opts: FEELINGS.map((l, i) => ({ l, v: i + 1 }))
-  })
-  return list
+export function buildQuestions() {
+  return [{ key: 'need', text: NEED_QUESTION, opts: NEEDS.map(n => ({ l: n.l, v: n.v })) }]
 }
 
 export function showsSatisfaction(answers) {
@@ -85,9 +76,11 @@ export function showsSatisfaction(answers) {
 
 const isScale = v => Number.isInteger(v) && v >= 1 && v <= 4
 
-// Returns null when an answer is missing or out of range.
+// Returns null when an answer is missing or out of range. Takes the one-question quiz, and still
+// takes the older ten-question answers from anyone who had that version open.
 export function validateAnswers(answers) {
   if (!answers || typeof answers !== 'object') return null
+  if (answers.need !== undefined) return needOf(answers.need)?.plan ? { need: answers.need } : null
   const clean = {}
   for (const s of STATEMENTS) {
     if (!isScale(answers[s.key])) return null
@@ -106,7 +99,15 @@ export function validateAnswers(answers) {
 
 export const HIGH = 11 // per axis, out of 16
 
+// Where each plan sits when it comes from the one question: clearly in its own quarter.
+const NEED_POSITION = { unstick: [13, 7], launch: [13, 13], explore: [7, 13], recharge: [7, 7] }
+
 export function score(answers) {
+  const plan = needOf(answers?.need)?.plan
+  if (plan) {
+    const [clarity, capacity] = NEED_POSITION[plan]
+    return { clarity, capacity, quadrant: plan, x: Math.round(((capacity - 4) / 12) * 100), y: Math.round(((clarity - 4) / 12) * 100), burnout: false, severeBurnout: false, lowMood: false, struggling: false }
+  }
   let clarity = 0
   let capacity = 0
   for (const s of STATEMENTS) {
@@ -209,8 +210,15 @@ export function burnoutNote(result, personal = {}) {
   return ''
 }
 
+// One line added to the plan for the answers that need it.
+export const NEED_TIPS = {
+  job: 'You said it’s the job hunt that’s hard, so start small: pick one job ad you’d really want, and underline the three things it asks for most. Everything you send should show those three.',
+  recover: 'You’ve had a big setback, so nothing here is urgent. Keep every step small, and lean on someone you trust. If it’s sitting heavily, your GP can help, and Lifeline is there any time on 13 11 14.'
+}
+
 export function planTweaks(answers, personal = {}, result = score(answers)) {
   const tweaks = []
+  if (answers.need && NEED_TIPS[answers.need]) tweaks.push(NEED_TIPS[answers.need])
   const sat = answers.sat
   if (answers.sit === 'employed' && sat) {
     if (sat <= 2) tweaks.push('Your steps are sized for evenings and weekends. One question to sit with: what would need to change in your current job for you to stay?')

@@ -45,7 +45,7 @@ async function call(url, body, token = session) {
     const e = new Error('We couldn’t reach AI Career Coach just then. Check your connection and try again.'); e.code = 'network'; throw e
   }
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) { const e = new Error(data.error || (res.status === 504 || res.status === 502 ? 'That took too long and was stopped. Please try again in a minute.' : res.status === 413 ? 'That’s too big to send. Try something smaller.' : 'Something went wrong. Please try again.')); e.code = data.code; e.status = res.status; throw e }
+  if (!res.ok) { const e = new Error(data.error || (res.status === 504 || res.status === 502 ? 'That took too long and was stopped. Please try again in a minute.' : res.status === 413 ? 'That’s too big to send. Try something smaller.' : 'Something went wrong. Please try again.')); e.code = data.code; e.status = res.status; e.kept = data.kept; throw e }
   return data
 }
 
@@ -58,7 +58,7 @@ async function act(action, body = {}, raw = false) {
     return data
   } catch (e) {
     if (e.code === 'signed_out') return signOut()
-    if (e.code === 'paused' || e.code === 'ended' || e.code === 'expired' || e.code === 'demo_over') { S.screen = 'noaccess'; S.error = e.message; S.demoOver = e.code === 'demo_over'; render(); return null }
+    if (e.code === 'paused' || e.code === 'ended' || e.code === 'expired' || e.code === 'demo_over') { S.screen = 'noaccess'; S.error = e.message; S.demoOver = e.code === 'demo_over'; S.demoKept = !!e.kept; render(); return null }
     throw e
   }
 }
@@ -107,6 +107,16 @@ function sentScreen() {
 }
 
 function noAccessScreen() {
+  // Their free 24 hours are up, but the chat is still held: the trial picks it up where it was.
+  if (S.demoOver && S.demoKept) return h('form', { class: 'screen', novalidate: true, onsubmit: keepDemo },
+    h('h2', {}, 'Carry on with Skaiy'),
+    h('p', {}, S.error),
+    h('div', { class: 'card' },
+      h('div', { class: 'field' }, h('label', { for: 'keep-name' }, 'Your name'), h('input', { id: 'keep-name', type: 'text', autocomplete: 'name', maxlength: '80', value: S.keepName || '', oninput: e => { S.keepName = e.target.value } })),
+      h('div', { class: 'field' }, h('label', { for: 'keep-email' }, 'Your email'), h('input', { id: 'keep-email', type: 'email', autocomplete: 'email', maxlength: '200', value: S.keepEmail || '', oninput: e => { S.keepEmail = e.target.value } })),
+      S.keepErr && h('p', { class: 'error', role: 'alert' }, S.keepErr)),
+    h('button', { class: 'btn btn-primary', type: 'submit', disabled: S.keepBusy }, S.keepBusy ? 'Taking you to Stripe…' : 'Start my free 7 days'),
+    h('p', { class: 'small muted' }, 'You’ll add a card and pay nothing today. Then $25 a month, cancel in two taps. By joining you agree to our ', h('a', { href: '/terms' }, 'Terms'), ' and ', h('a', { href: '/privacy' }, 'Privacy Policy'), '.'))
   return h('section', { class: 'screen' },
     h('h2', {}, 'No access right now'),
     h('p', {}, S.error || 'This email doesn’t have access to AI Career Coach.'),
@@ -598,7 +608,10 @@ function membershipCard(me) {
 }
 
 function scrollChat() {
-  const m = document.getElementById('msgs'); if (m) m.lastElementChild?.scrollIntoView({ block: 'end' })
+  const m = document.getElementById('msgs')
+  // With a card under the reply, show the reply first and let the card follow it.
+  if (m?.querySelector('.next-card')) { const mine = [...m.querySelectorAll('.msg.user')].at(-1); if (mine) { scrollTo({ top: mine.getBoundingClientRect().top + scrollY - 60 }); return } }
+  if (m) m.lastElementChild?.scrollIntoView({ block: 'end' })
   const d = document.getElementById('dock-msgs'); if (d) d.scrollTop = d.scrollHeight
 }
 
@@ -671,7 +684,8 @@ const TOOL_GROUPS = [
 // Tools switched off in features.js are left out, and a group with nothing left is dropped.
 // A member can have one switched on early (me.member.features), so this is worked out per member.
 const toolOn = id => featureFor(id, S.me?.member?.features)
-const shownGroups = () => TOOL_GROUPS.map(([group, items]) => [group, items.filter(([id]) => toolOn(id))]).filter(([, items]) => items.length)
+// Your context is about what a human coach can see, which doesn't apply to a free chat.
+const shownGroups = () => TOOL_GROUPS.map(([group, items]) => [group, items.filter(([id]) => toolOn(id) && !(id === 'context' && S.me?.member?.demo))]).filter(([, items]) => items.length)
 const shownTools = () => shownGroups().flatMap(([, items]) => items)
 let compassNote = ''
 function toolsScreen() {
@@ -816,6 +830,7 @@ function render() {
   // A demo visitor has no tab bar: one screen, Skaiy, and a way back to it from anywhere else.
   const demo = S.screen === 'app' && !!S.me?.member?.demo
   document.body.classList.toggle('demo-mode', demo)
+  document.body.classList.toggle('try-chat', demo && S.tab === 'coach' && !!S.me.member.demo.need)
   document.body.classList.toggle('dock-open', dockShown() && S.dock === 'open')
   app.replaceChildren(node, skyDock() || '')
   renderDemoBar()
@@ -834,23 +849,25 @@ const hoursLeft = d => Math.max(0, Math.round((new Date(d.until) - Date.now()) /
 const clearsIn = d => { const h = hoursLeft(d); if (h >= 48) { const n = Math.round(h / 24); return `in ${n} days` } return h < 1 ? 'in under an hour' : `in ${h} hour${h === 1 ? '' : 's'}` }
 const countText = n => (n ? `${n} thing${n === 1 ? '' : 's'}` : 'nothing yet')
 
+// Starts the free trial with this chat attached, so the same member and everything Skaiy knows carry on.
+async function keepDemo(e) {
+  e.preventDefault()
+  if (S.keepBusy) return
+  S.keepBusy = true; S.keepErr = ''; render()
+  try {
+    const r = await call('/api/newpage/checkout', { action: 'start', name: (S.keepName || '').trim(), email: (S.keepEmail || S.saveEmail || '').trim(), demo: session }, null)
+    if (r.url) { location.href = r.url; return }
+    throw new Error('We couldn’t start the payment. Please try again in a minute.')
+  } catch (err) { S.keepErr = err.message }
+  S.keepBusy = false; render()
+}
+
 function demoPanel(me) {
   const d = me.member.demo, notes = me.memory || []
   // Notes already on screen are quiet; one that arrives while they watch lights up once.
   S.seenNotes ||= new Set(notes.map(n => n.id))
   const fresh = new Set(notes.filter(n => !S.seenNotes.has(n.id)).map(n => n.id))
   notes.forEach(n => S.seenNotes.add(n.id))
-  const keep = async e => {
-    e.preventDefault()
-    if (S.keepBusy) return
-    S.keepBusy = true; S.keepErr = ''; render()
-    try {
-      const r = await call('/api/newpage/checkout', { action: 'start', name: (S.keepName || '').trim(), email: (S.keepEmail || '').trim(), demo: session }, null)
-      if (r.url) { location.href = r.url; return }
-      throw new Error('We couldn’t start the payment. Please try again in a minute.')
-    } catch (err) { S.keepErr = err.message }
-    S.keepBusy = false; render()
-  }
   return h('aside', { class: 'demo-know' + (S.sheetOpen ? ' open' : ''), id: 'demo-memory', 'aria-label': 'What Skaiy knows about you' },
     h('h3', { class: 'dk-title' }, h('span', {}, 'What Skaiy knows about you'), h('em', {}, countText(notes.length))),
     h('ul', { class: 'dk-notes' },
@@ -860,22 +877,84 @@ function demoPanel(me) {
     h('div', { class: 'dk-keep' },
       !S.keepOpen
         ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { S.keepOpen = true; S.keepErr = ''; render(); document.getElementById('keep-name')?.focus() } }, 'Keep what Skaiy knows')
-        : h('form', { class: 'keep-form', onsubmit: keep },
+        : h('form', { class: 'keep-form', onsubmit: keepDemo },
           h('div', { class: 'field' }, h('label', { for: 'keep-name' }, 'Your name'), h('input', { id: 'keep-name', type: 'text', autocomplete: 'name', maxlength: '80', required: true, value: S.keepName || '', oninput: e => { S.keepName = e.target.value } })),
           h('div', { class: 'field' }, h('label', { for: 'keep-email' }, 'Your email'), h('input', { id: 'keep-email', type: 'email', autocomplete: 'email', maxlength: '200', required: true, value: S.keepEmail || '', oninput: e => { S.keepEmail = e.target.value } })),
           S.keepErr && h('p', { class: 'error', role: 'alert' }, S.keepErr),
           h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'submit', disabled: S.keepBusy }, S.keepBusy ? 'Taking you to Stripe…' : 'Keep it'), h('button', { class: 'link-btn', type: 'button', onclick: () => { S.keepOpen = false; render() } }, 'Not now'))),
-      h('p', { class: 'small muted' }, `This clears itself ${clearsIn(d)}. Join to keep it, and Skaiy picks up where you left off. Free for 7 days, then $25 a month, cancel in two taps. By joining you agree to our `, h('a', { href: '/terms', target: '_blank', rel: 'noopener' }, 'Terms'), ' and ', h('a', { href: '/privacy', target: '_blank', rel: 'noopener' }, 'Privacy Policy'), '.')),
+      h('p', { class: 'small muted' }, `${d.test ? `This clears itself ${clearsIn(d)}` : `Your free chat closes ${clearsIn(d)}`}. Join to keep it, and Skaiy picks up where you left off. Free for 7 days, then $25 a month, cancel in two taps. By joining you agree to our `, h('a', { href: '/terms', target: '_blank', rel: 'noopener' }, 'Terms'), ' and ', h('a', { href: '/privacy', target: '_blank', rel: 'noopener' }, 'Privacy Policy'), '.')),
     h('button', { class: 'link-btn blue dk-tools', type: 'button', onclick: () => { S.sheetOpen = false; go('tools') } }, 'Open the tools: the Compass, resume and letters'),
     h('button', { class: 'link-btn sheet-close', type: 'button', onclick: () => { S.sheetOpen = false; render() } }, 'Close'))
 }
 
+// What the chat leads into: the tool that fits what they said was in the way. Shown under the
+// conversation once they have replied, so it never gets between them and Skaiy's question.
+function demoToolCard(me) {
+  const d = me.member.demo
+  const card = (small, title, text, button, onclick) => h('div', { class: 'next-card' }, h('small', {}, small), h('h3', {}, title), h('p', {}, text), h('button', { class: 'btn btn-primary', type: 'button', onclick }, button))
+  if (d.need === 'direction') return card('The Compass · 10 short steps', 'Find your direction', 'From what matters to you to three first steps. Skaiy helps beside you, and knows what you’ve said here.', 'Start my Compass', () => go('tools', 'compass'))
+  if (d.need === 'job' && toolOn('resume')) return card('Resume writer', 'A resume for a job you want', 'Paste the job ad and your work history. It uses your real experience and never makes anything up.', 'Write my resume', () => go('tools', 'resume'))
+  if (!d.module) return null
+  if (!S.moduleOpen) return d.need === 'start'
+    ? card(`Guided module · ${d.module.minutes} minutes`, 'Your first-step card', 'Why starting is hard, how to shrink the task, and a card with your first step on it.', S.cardSaved ? 'Open it again' : 'Make my card', () => { S.moduleOpen = true; render(); document.getElementById('demo-module')?.scrollIntoView({ block: 'start' }) })
+    : card(`Guided module · ${d.module.minutes} minutes`, 'Rest is part of the work', 'A short, gentle read on getting steadier first, and picking one small reset you’ll actually do.', 'Read it', () => { S.moduleOpen = true; render(); document.getElementById('demo-module')?.scrollIntoView({ block: 'start' }) })
+  return h('div', { class: 'next-card open', id: 'demo-module' },
+    d.module.lessons.map(l => h('div', { class: 'prose' }, h('h3', {}, l.title), body(l.body))),
+    d.module.card && firstStepCard(),
+    h('button', { class: 'link-btn', type: 'button', onclick: () => { S.moduleOpen = false; render() } }, 'Close'))
+}
+
+// The first-step card: saved as a task in their planner, so it is there if they carry on.
+function firstStepCard() {
+  const c = S.stepCard ||= { task: '', first: '', when: '' }
+  if (S.cardSaved) return h('div', { class: 'step-card saved', role: 'status' }, h('small', {}, 'Your first-step card'), h('b', {}, c.first), c.task && h('span', {}, `For: ${c.task}`), c.when && h('span', {}, `When: ${c.when}`), h('span', { class: 'small muted' }, 'Saved in your planner, under Tools.'))
+  const field = (key, label, ph) => h('div', { class: 'field' }, h('label', { for: 'sc-' + key }, label), h('input', { id: 'sc-' + key, type: 'text', maxlength: '120', placeholder: ph, value: c[key], oninput: e => { c[key] = e.target.value } }))
+  return h('form', { class: 'step-card', novalidate: true, onsubmit: async e => {
+    e.preventDefault()
+    if (S.cardBusy) return
+    if (!c.first.trim()) { S.cardErr = 'Write the very first thing you’ll do.'; render(); document.getElementById('sc-first')?.focus(); return }
+    S.cardBusy = true; S.cardErr = ''; render()
+    try { if (await act('task_add', { title: c.first.trim() + (c.when.trim() ? ` (${c.when.trim()})` : '') })) S.cardSaved = true } catch (err) { S.cardErr = err.message }
+    S.cardBusy = false; render()
+  } },
+    h('h3', {}, 'Your first-step card'),
+    field('task', 'The task', 'Message someone who does the work'),
+    field('first', 'The very first thing you’ll do', 'Open a new email and write one line'),
+    field('when', 'When', 'Tomorrow, 7:30, kitchen table'),
+    S.cardErr && h('p', { class: 'error', role: 'alert' }, S.cardErr),
+    h('button', { class: 'btn btn-primary', type: 'submit', disabled: S.cardBusy }, S.cardBusy ? 'Saving…' : 'Save my card'))
+}
+
+// After a few replies: their email, for a link back to the chat.
+function demoEmailCard(d) {
+  if (d.test || S.emailLater) return null
+  if (S.emailSent) return h('div', { class: 'next-card', role: 'status' }, h('h3', {}, 'Check your email'), h('p', {}, `We’ve sent your link to ${S.saveEmail}. Look in junk if it isn’t there in a few minutes.`))
+  if (d.emailed) return null
+  return h('form', { class: 'next-card', novalidate: true, onsubmit: async e => {
+    e.preventDefault()
+    if (S.emailBusy) return
+    const email = (S.saveEmail || '').trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { S.emailErr = 'Enter your email.'; render(); document.getElementById('save-email')?.focus(); return }
+    S.emailBusy = true; S.emailErr = ''; render()
+    try { await call('/api/newpage/demo', { action: 'save_email', token: session, email }, null); S.emailSent = true; try { window.track?.('Lead', { place: 'chat' }) } catch {} } catch (err) { S.emailErr = err.message }
+    S.emailBusy = false; render()
+  } },
+    h('h3', {}, 'Keep what you’ve started'),
+    h('p', {}, `Your free chat closes ${clearsIn(d)}. We’ll email you a link so you can get back to it.`),
+    h('div', { class: 'field' }, h('label', { for: 'save-email' }, 'Your email'), h('input', { id: 'save-email', type: 'email', autocomplete: 'email', inputmode: 'email', maxlength: '200', value: S.saveEmail || '', oninput: e => { S.saveEmail = e.target.value } })),
+    S.emailErr && h('p', { class: 'error', role: 'alert' }, S.emailErr),
+    h('button', { class: 'btn btn-primary', type: 'submit', disabled: S.emailBusy }, S.emailBusy ? 'Sending…' : 'Email me my link'),
+    h('button', { class: 'link-btn', type: 'button', onclick: () => { S.emailLater = true; render() } }, 'Not now, keep going'))
+}
+
 function demoCoach(me, send) {
   const d = me.member.demo, notes = me.memory || []
-  const firstTurn = !me.messages.some(m => m.role === 'user')
+  // From /try, the answer they tapped is already their first message.
+  const said = me.messages.filter(m => m.role === 'user').length - (d.need ? 1 : 0)
+  const firstTurn = said <= 0
   // Another focus starts with its own greeting and starter replies.
   const info = me.coaches.find(c => c.id === S.coach) || me.coaches[0]
-  const starters = S.coach === 'career' ? DEMO_STARTERS : info.starters
+  const starters = S.coach !== 'career' ? info.starters : d.need ? d.starters || [] : DEMO_STARTERS
   return h('section', { class: 'screen chat demo-screen' },
     h('div', { class: 'demo-grid' },
       h('div', { class: 'demo-chat' },
@@ -888,11 +967,13 @@ function demoCoach(me, send) {
           me.messages.length ? me.messages.map(m => h('div', { class: `msg ${m.role}` }, m.role === 'assistant' ? inline(m.content) : m.content))
             : h('div', { class: 'msg assistant' }, info.open),
           S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Skaiy is typing' }, '···'),
-          firstTurn && !S.coachSending && h('div', { class: 'starters' }, starters.map(t => h('button', { class: 'chip', type: 'button', onclick: () => send(t) }, t)))),
+          firstTurn && !S.coachSending && h('div', { class: 'starters' }, starters.map(t => h('button', { class: 'chip', type: 'button', onclick: () => send(t) }, t))),
+          !S.coachSending && !S.crisis && said >= 3 && demoEmailCard(d),
+          !S.coachSending && !S.crisis && said >= 1 && demoToolCard(me)),
         S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
     S.coachTopup && topupButton(me),
         h('div', { class: 'demo-dock' },
-          h('button', { class: 'demo-pill', type: 'button', 'aria-haspopup': 'dialog', onclick: () => { S.sheetOpen = true; render() } },
+          !(d.need && !me.memory?.length) && h('button', { class: 'demo-pill', type: 'button', 'aria-haspopup': 'dialog', onclick: () => { S.sheetOpen = true; render() } },
             h('span', {}, h('i', { class: 'dk-dot', 'aria-hidden': 'true' }), notes.length ? `Skaiy knows ${countText(notes.length)}` : 'Skaiy knows nothing yet'), h('span', { 'aria-hidden': 'true' }, '▴')),
           h('form', { class: 'composer', onsubmit: e => { e.preventDefault(); send(S.coachDraft) } },
             h('textarea', { id: 'coach-box', rows: '1', maxlength: '2000', placeholder: 'Type your answer…', 'aria-label': 'Message Skaiy', disabled: !me.coachOn, oninput: e => { S.coachDraft = e.target.value; const sendBtn = document.getElementById('coach-send'); if (sendBtn) sendBtn.disabled = S.coachSending }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(S.coachDraft) } } }, S.coachDraft),
@@ -911,9 +992,9 @@ function renderDemoBar() {
   if (!demoBar) { demoBar = h('div', { class: 'demobar', role: 'region', 'aria-label': 'Demo' }); document.body.prepend(demoBar); document.body.classList.add('has-demobar') }
   const left = Math.max(0, d.caps.messages - d.messagesUsed)
   demoBar.replaceChildren(
-    h('span', {}, h('b', {}, d.test ? 'Test demo' : 'Demo'), ` · clears ${clearsIn(d)}`, d.test ? ` · ${left} of ${d.caps.messages} messages left` : left <= 3 ? ` · ${left} message${left === 1 ? '' : 's'} left with Skaiy` : ''),
+    h('span', {}, h('b', {}, d.test ? 'Test demo' : d.need ? 'Skaiy, your AI career coach' : 'Free chat'), d.need ? '' : d.test ? ` · clears ${clearsIn(d)}` : ` · closes ${clearsIn(d)}`, d.test ? ` · ${left} of ${d.caps.messages} messages left` : left <= 3 ? ` · ${left} message${left === 1 ? '' : 's'} left with Skaiy` : ''),
     h('span', { class: 'demobar-actions' },
-      h('button', { class: 'demobar-btn', type: 'button', onclick: () => { S.feedbackOpen = !S.feedbackOpen; S.feedbackSent = false; render() } }, 'Give feedback')))
+      h('button', { class: 'demobar-btn', type: 'button', onclick: () => { S.feedbackOpen = !S.feedbackOpen; S.feedbackSent = false; render() } }, d.need ? 'Feedback' : 'Give feedback')))
   if (S.feedbackOpen) demoBar.append(feedbackForm())
 }
 function feedbackForm() {

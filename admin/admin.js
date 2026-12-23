@@ -409,6 +409,27 @@ $('health-btn').addEventListener('click', async () => {
 
 
 // ── Demo and feedback ──
+// The free chats, each opened with a tap. Everything is written as text, never as page code.
+function showChats(chats) {
+  const box = $('chat-list'); box.replaceChildren()
+  const replied = chats.filter(c => c.messages > 0)
+  box.append(el('p', chats.length ? `${chats.length} started, ${replied.length} typed something, ${chats.filter(c => c.email).length} left an email.` : 'No free chats yet.', { class: 'small' }))
+  for (const c of chats) {
+    const wrap = document.createElement('details')
+    wrap.append(el('summary', `${new Date(c.at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · ${c.need || 'General demo'} · ${c.messages} message${c.messages === 1 ? '' : 's'}${c.email ? ' · ' + c.email : ''}${c.ad ? ' · ad: ' + c.ad : ''}`))
+    wrap.addEventListener('toggle', async () => {
+      if (!wrap.open || wrap.dataset.loaded) return
+      wrap.dataset.loaded = '1'
+      const out = el('div', 'Loading…', { class: 'small' }); wrap.append(out)
+      try {
+        const d = await api('GET', null, `/api/newpage/demo?chat=${encodeURIComponent(c.id)}`)
+        out.replaceChildren(...d.messages.map(m => { const p = el('p', ''); p.style.whiteSpace = 'pre-wrap'; const who = document.createElement('b'); who.textContent = m.role === 'user' ? 'Them: ' : 'Skaiy: '; p.append(who, m.text); return p }))
+        if (d.notes.length) out.append(el('p', `Skaiy noted: ${d.notes.join(' | ')}`, { class: 'muted' }))
+      } catch (e) { delete wrap.dataset.loaded; out.replaceChildren(el('p', e.message, { class: 'error' })) }
+    })
+    box.append(wrap)
+  }
+}
 async function loadDemo() {
   try {
     const d = await api('GET', null, '/api/newpage/demo')
@@ -426,6 +447,7 @@ async function loadDemo() {
       row.append(el('span', `${t.email} · ${t.started ? t.label || 'started' : 'not started yet'}`), rm)
       tl.append(row)
     }
+    showChats(d.chats || [])
     const fb = $('demo-feedback'); fb.replaceChildren()
     if (!d.feedback.length) fb.append(el('p', 'None yet.', { class: 'small muted' }))
     for (const f of d.feedback) {
