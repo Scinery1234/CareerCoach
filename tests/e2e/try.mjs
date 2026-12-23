@@ -20,35 +20,62 @@ async function visit(label, fn) {
   await ctx.close()
 }
 const lastBottom = (p, sel) => p.$$eval(sel, els => els.at(-1).getBoundingClientRect().bottom)
-const tools = { start: 'Your first-step card', job: 'A resume for a job you want', direction: 'Find your direction', recover: 'Rest is part of the work', other: null }
-for (const [need, card] of Object.entries(tools)) await visit('try-' + need, async ({ p, shot, fits, has, say }) => {
-  await p.goto(base + '/try/index.html?utm_content=p1'); await fits()
-  const y = await lastBottom(p, '.need'); if (y > 600) throw new Error('answers fall below the fold: ' + y)
-  await shot('1-page'); await p.click(`[data-need="${need}"]`); await p.waitForURL(/\/app/); await p.waitForSelector('.demo-screen')
-  await fits(); await shot('2-chat')
-  const seen = await p.evaluate(() => { const q = [...document.querySelectorAll('.msg.assistant, .starters')].at(-1).getBoundingClientRect(), d = document.querySelector('.demo-dock').getBoundingClientRect(); return q.bottom <= d.top + 2 && document.querySelector('.msg').getBoundingClientRect().top >= 0 }); if (!seen) throw new Error('Skaiy’s question or its replies are cut off')
-  if (await p.$('.next-card')) throw new Error('a card shows before they have said anything')
-  await say('Applying for jobs'); if (card) await has(card); await fits(); await p.waitForTimeout(200); await shot('3-tool')
-  if (need === 'start') {
-    await p.click('.next-card .btn'); await has('The 15-minute rule'); await p.fill('#sc-first', 'Open a new email'); await p.fill('#sc-when', 'Tomorrow 7:30'); await p.click('.step-card .btn'); await has('Saved in your planner'); await fits(); await shot('4-card')
+const inChat = async (p, name) => { await p.waitForURL(/\/app/); await p.waitForSelector('.demo-screen'); if (name) await p.waitForFunction(n => document.querySelector('.demobar').innerText.includes(n), name) }
+const uncut = async p => { if (!(await p.evaluate(() => { const q = [...document.querySelectorAll('.msg.assistant, .starters, .rate')].at(-1).getBoundingClientRect(), d = document.querySelector('.demo-dock').getBoundingClientRect(); return q.bottom <= d.top + 2 && document.querySelector('.msg').getBoundingClientRect().top >= 0 }))) throw new Error('Skaiy’s question or its replies are cut off') }
+const mailsTo = async (p, to) => (await (await p.request.get(base + '/__mails')).json()).filter(m => [m.to].flat().includes(to))
+const email = async ({ p, has }, to, title, button) => { await has(title); await p.fill('#save-email', to); await p.click('text=' + button); await has('Check your email'); return mailsTo(p, to) }
+const AD = 'Operations Manager at Harbour Community. You will run several projects at once, keep stakeholders informed, and report on budgets each month. Essential: budget reporting.'
+// Every path from both pages: the Skaiy page and the quiz give the same help.
+for (const from of ['try', 'quiz']) {
+  const quiz = from === 'quiz', nth = { start: 1, job: 2, direction: 3, recover: 4, other: 5 }
+  const open = async ({ p, shot, fits }, need) => {
+    await p.goto(base + (quiz ? '/dwl/quiz/index.html' : '/try/index.html?utm_content=p1')); await fits()
+    const sel = quiz ? `.answer:nth-child(${nth[need]}):not(#static-start *)` : `[data-need="${need}"]`; await p.waitForSelector(sel)
+    const y = await lastBottom(p, quiz ? '.answer' : '.need'); if (y > (quiz ? 640 : 600)) throw new Error('answers fall below the fold: ' + y)
+    await shot('1-page'); await p.click(sel)
   }
-  if (need === 'job' || need === 'direction') { await p.click('.next-card .btn'); await p.waitForFunction(() => /#tools\/(resume|compass)/.test(location.hash)); await p.waitForTimeout(400); await fits(); await shot('4-in-tool'); if (await p.isVisible('text=Skip')) await p.click('text=Skip'); await p.click('#tabbar .tab >> text=Skaiy'); await p.waitForSelector('.demo-screen') }
-  await say('two'); if (await p.$('#save-email')) throw new Error('email asked too early')
-  await say('three'); await has('Keep what you’ve started'); await fits()
-  await p.fill('#save-email', 'visitor@example.com'); await p.locator('#save-email').scrollIntoViewIfNeeded(); await shot('5-email'); await p.click('text=Email me my link'); await has('Check your email')
-  const mail = await (await p.request.get(base + '/__mail')).json()
-  const link = mail.html.match(/href="([^"]*\/app\?t=[^"]+)"/)[1].replace(/&amp;/g, '&')
-  await p.evaluate(() => localStorage.clear()); await p.goto(link); await has('three')
-  if (need !== 'other') return
+  await visit(from + '-start', async t => { const { p, shot, fits, has, say } = t
+    await open(t, 'start'); await inChat(p, 'Action'); await has('keep not starting'); await fits(); await uncut(p); await shot('2-chat')
+    await say('Messaging people'); if (await p.$('.next-card, .work-card')) throw new Error('a card shows too early')
+    await say('Starting with someone I know'); await has('Fear of being judged'); await fits(); await p.waitForTimeout(200); await shot('3-card')
+    const mails = await email(t, from + '@example.com', 'Keep your card', 'Email me my card'); await shot('4-sent')
+    if (!mails.some(m => m.html.includes('Fear of being judged') && /link back/.test(m.subject))) throw new Error('the card is not in the email')
+    await p.waitForTimeout(300); const plan = (await mailsTo(p, from + '@example.com')).some(m => /Unstick plan/.test(m.subject)); if (plan !== quiz) throw new Error('plan email: ' + plan)
+    const link = mails.find(m => /link back/.test(m.subject)).html.match(/href="([^"]*\/app\?t=[^"]+)"/)[1].replace(/&amp;/g, '&')
+    await p.evaluate(() => localStorage.clear()); await p.goto(link); await has('Fear of being judged')
+  })
+  await visit(from + '-charge', async t => { const { p, shot, fits, has, say } = t
+    await open(t, 'recover'); await has('13 11 14'); await fits(); await p.waitForTimeout(300); await shot('2-support')
+    await p.click('[data-focus="charge"]'); await inChat(p, 'Reducing the charge'); await uncut(p); await fits(); await shot('3-chat')
+    await p.click('.rate button:nth-child(9)'); await has('You can talk to a person now'); await p.waitForFunction(() => !document.querySelector('.typing')); await p.waitForTimeout(200); await shot('4-nine'); await fits(); if (!(await p.evaluate(() => { const b = document.querySelector('.support-box').getBoundingClientRect(); return b.top >= 0 && b.bottom <= document.querySelector('.demo-dock').getBoundingClientRect().top + 2 }))) throw new Error('the support numbers are cut off')
+    await say('rate again'); await p.waitForSelector('.rate'); await p.click('.rate button:nth-child(5)'); await p.waitForFunction(() => !document.querySelector('.typing') && !document.querySelector('.rate')); await has('Keep what you’ve started')
+    if (await p.$$eval('.support-box', x => x.length) !== 1) throw new Error('support should show once, for the nine')
+  })
+  await visit(from + '-cbt', async t => { const { p, shot, fits, has, say } = t
+    await open(t, 'recover'); await p.click('[data-focus="cbt"]'); await inChat(p, 'CBT'); await uncut(p); await shot('3-chat')
+    await say('I’ll never get hired again'); await say('I did get two interviews'); await has('A fairer version'); await fits(); await p.waitForTimeout(200); await shot('4-card')
+  })
+  await visit(from + '-job', async t => { const { p, shot, fits, has } = t
+    await open(t, 'job'); await p.waitForSelector('#s-ad'); await fits(); await p.waitForTimeout(300); await shot('2-paste')
+    await p.fill('#s-ad', 'https://seek.com.au/job/1'); await p.click('text=Show me what they want'); await has('can’t open links')
+    await p.fill('#s-ad', AD); await p.click('text=Show me what they want'); await has('Budget reporting'); await fits(); await p.waitForTimeout(300); await p.screenshot({ path: `${shots}/${from}-job-3-wants.png`, fullPage: true })
+    await p.fill('#s-email', from + 'job@example.com'); await p.click('text=Email me this list'); await has('On its way to')
+    const m = (await mailsTo(p, from + 'job@example.com')).at(-1); if (!m.html.includes('Budget reporting') || !/Harbour Community wants most/.test(m.subject)) throw new Error('list not in the email')
+    await p.click('text=Build my resume for this job'); await p.waitForURL(/#tools\/resume/); await p.waitForSelector('#res-job'); if (!(await p.inputValue('#res-job')).includes('Harbour')) throw new Error('the ad did not carry over'); await p.waitForTimeout(300); await fits(); await shot('4-resume')
+  })
+  await visit(from + '-direction', async t => { const { p, shot, fits, has } = t
+    await open(t, 'direction'); await p.waitForSelector('.s-pick'); for (const v of ['people', 'flexible', 'learning']) await p.click('#pick-' + v); await fits(); await p.waitForTimeout(300); await shot('2-picks')
+    await p.click('text=Show me three directions'); await has('Three directions worth a look'); await fits(); await p.waitForTimeout(300); await p.screenshot({ path: `${shots}/${from}-direction-3-list.png`, fullPage: true })
+    await p.fill('#s-email', from + 'dir@example.com'); await p.click('text=Email me my directions'); await has('On its way to')
+    const m = (await mailsTo(p, from + 'dir@example.com')).at(-1); if (!/Three directions/.test(m.subject)) throw new Error('directions not in the email')
+    await p.click('text=Narrow it down in the Compass'); await p.waitForURL(/#tools\/compass/); await p.waitForTimeout(700); await fits(); await shot('4-compass')
+  })
+}
+await visit('try-other', async ({ p, shot, fits, has, say }) => {
+  await p.goto(base + '/try/index.html'); await p.click('[data-need="other"]'); await inChat(p); await say('one'); await say('two'); if (await p.$('#save-email')) throw new Error('email asked too early')
+  await say('three'); await has('Keep what you’ve started')
   await p.request.get(base + '/__expire'); await p.reload(); await has('Carry on with Skaiy'); await fits(); await shot('6-ended')
   await p.fill('#keep-name', 'V'); await p.fill('#keep-email', 'visitor@example.com'); await p.click('text=Start my free 7 days'); await p.waitForURL(/__stripe\?demo=.+/)
-})
-const names = { 1: 'Unstick', 2: 'Launch', 3: 'Explore', 4: 'Recharge' }
-for (const [n, name] of Object.entries(names)) await visit('quiz-' + name, async ({ p, shot, fits, has }) => {
-  await p.goto(base + '/dwl/quiz/index.html'); await fits(); await p.waitForSelector('.answer')
-  const y = await lastBottom(p, '.answer'); if (y > 640) throw new Error('answers fall below the fold: ' + y)
-  await shot('1-page'); await p.click(`.answer:nth-child(${n})`); await has('Your starting point'); await has(name); await fits(); await p.waitForTimeout(400); await shot('2-result')
-  await p.click('text=Send my free 4-week plan'); await has('Add your email'); await p.fill('#dwl-email', `q${n}@example.com`); await p.click('text=Send my free 4-week plan'); await has('Your plan is on its way'); await fits(); await shot('3-sent')
 })
 await visit('quiz-else', async ({ p, shot, fits, has }) => { await p.goto(base + '/dwl/quiz/index.html'); await p.click('.answer:nth-child(5)'); await has('Tell Skaiy in your own words'); await fits(); await shot('1'); await p.click('text=Talk to Skaiy'); await p.waitForURL(/\/app/); await p.waitForSelector('.demo-screen') })
 console.log('errors:', errors.length ? errors : 'none'); await b.close(); process.exit(failed || errors.length ? 1 : 0)

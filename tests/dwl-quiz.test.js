@@ -259,7 +259,7 @@ test('the question and answers written into both pages match the quiz code', asy
   for (const html of [quiz, tryPage]) assert.equal(plain(html.match(/<h1>.*<\/h1>/)[0]), NEED_QUESTION)
   assert.deepEqual([...quiz.matchAll(/<button class="answer" type="button">([^<]+)<\/button>/g)].map(m => m[1]), NEEDS.map(n => n.l))
   assert.deepEqual([...tryPage.matchAll(/data-need="(\w+)">([^<]+)</g)].map(m => [m[1], m[2]]), NEEDS.map(n => [n.v, n.l]))
-  for (const line of ['Free · one question · no account', 'Tap one to see your next step and get a free 4-week plan.']) assert.ok(quiz.includes(line) && page('dwl/quiz.js').includes(line), line)
+  for (const line of ['Free · one question · no account', 'Tap one and get help with it straight away.']) assert.ok(quiz.includes(line) && page('dwl/quiz.js').includes(line), line)
 })
 
 test('quiz events keep the ad tag, and robot visits are left out', async () => {

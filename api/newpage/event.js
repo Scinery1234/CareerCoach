@@ -7,7 +7,7 @@ const EVENTS = new Set([
   'view', 'start', 'answer', 'result', 'safety_shown', 'personalise_open',
   'waitlist_click', 'buy_click', 'call_click', 'scholarship_open', 'personal_saved',
   // The free chat's own front page (/try), kept apart from the quiz funnel.
-  'try_view', 'try_start'
+  'try_view', 'try_start', 'try_result'
 ])
 const QUADS = new Set(['recharge', 'explore', 'unstick', 'launch'])
 const clip = (v, n) => (typeof v === 'string' ? v.slice(0, n) : null)

@@ -14,14 +14,18 @@
 <!-- The web fonts load without holding up the page. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/try/try.css">
+<link rel="stylesheet" href="/try/steps.css">
 <script type="module" src="/try/try.js"></script>
 <link rel="modulepreload" href="/try/start.js">
+<link rel="modulepreload" href="/try/steps.js">
+<link rel="modulepreload" href="/content/directions.js">
 <script src="/track.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <header class="t-bar"><a href="/">AI Career Coach</a></header>
-<main class="t-col">
+<main class="t-col" id="t-step" hidden></main>
+<main class="t-col" id="t-ask">
   <span class="t-tag">AI career coach + tools</span>
   <h1>What’s <span class="t-hl">in the way</span> right now?</h1>
   <p class="t-lead">Tap one and Skaiy, your AI coach, starts there. Free, no sign-up.</p>

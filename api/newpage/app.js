@@ -13,6 +13,7 @@ import { openVault, sealText, openText, sealJson, openJson, memoryUsable } from 
 import { cryptoReady } from '../../lib/newpage-crypto.js'
 import { checkDue, checkPrompt, CHECK_SCHEMA, cleanCheck } from '../../lib/newpage-principles.js'
 import { isDemo, demoAllowance, demoSpend } from '../../lib/newpage-demo.js'
+import { demoSetup, CARD_LABELS, cleanCard } from '../../lib/newpage-demo-config.js'
 import { isTools, usageAllowance, usageSpend, usageFor, TOOLS_CAPS, creditsOf } from '../../lib/newpage-usage.js'
 import { billingPortalUrl } from '../../lib/newpage-stripe.js'
 import { PRIVACY_TEXT, cleanPrivacy, ABOUT, cleanAbout, aboutLines, cleanNote, MEMORY_LIMIT, isDuplicateNote, CHAT_SHARE_LIMIT, UPLOAD_LIMIT, UPLOAD_CHARS, cleanUploads } from '../../lib/newpage-context.js'
@@ -51,7 +52,7 @@ const cleanMins = v => (Number.isInteger(Number(v)) && Number(v) >= 5 && Number(
 
 // The Compass is program work and stays as it is. The resume and the "about you"
 // answers are part of Skaiy's memory, so they are encrypted with the member's key.
-const PRIVATE_TOOLS = ['profile', 'about', 'steer', 'apply', 'uploads']
+const PRIVATE_TOOLS = ['card', 'profile', 'about', 'steer', 'apply', 'uploads']
 
 async function getTool(member, tool) {
   const { data } = await supabase.from('newpage_tools').select('data').eq('member_id', member.id).eq('tool', tool).maybeSingle()
@@ -135,10 +136,10 @@ async function memberResume(member, pasted, resumeId = '') {
 }
 
 async function me(member, coach = 'career') {
-  const [data, used, profile] = await Promise.all([load(member, coach), isTools(member) ? usageFor(member.id) : null, isDemo(member) ? null : getTool(member, 'profile').catch(() => null)])
+  const [data, used, profile, card] = await Promise.all([load(member, coach), isTools(member) ? usageFor(member.id) : null, isDemo(member) ? null : getTool(member, 'profile').catch(() => null), isDemo(member) ? getTool(member, 'card').catch(() => null) : null])
   const usage = isTools(member) ? { used, caps: TOOLS_CAPS, credits: creditsOf(member), pack: CREDITS_PACK, packCents: PRICE.creditsCents } : null
   // hasResume: the chat offers a quick resume upload until there is one (never in the demo).
-  return { ...buildMe({ member, ...data, sessions: sessionState(member.sessions_included, data.bookings), coachOn: !!process.env.ANTHROPIC_API_KEY }), coach, usage, hasResume: isDemo(member) || !!profile?.text }
+  return { ...buildMe({ member, ...data, sessions: sessionState(member.sessions_included, data.bookings), coachOn: !!process.env.ANTHROPIC_API_KEY, demoCard: cleanCard(card?.coach, card) }), coach, usage, hasResume: isDemo(member) || !!profile?.text }
 }
 
 // Everything the Your context screen shows. Shares are listed by date and kind only.
@@ -239,7 +240,8 @@ export default async function handler(req, res) {
   try {
   switch (b.action) {
     case 'me':
-      return res.json(await me(member, coachOf(b.coach)))
+      // `home`: opening the app. A free chat opens in the focus their answer started it in.
+      return res.json(await me(member, b.home && isDemo(member) ? demoSetup(member)?.coach || 'career' : coachOf(b.coach)))
 
     case 'progress': {
       const week = Number(b.week), step = Number(b.step)
@@ -951,6 +953,7 @@ export default async function handler(req, res) {
         // Same stage as load() found, with the recent tailored resumes' match tables added for the "same gap" pattern.
         apply: withMatches(data, (recent.data || []).map(d => d.content?.tailored?.match).filter(Boolean))
       })
+      const makesCard = !!CARD_LABELS[coach] && demoSetup(member)?.coach === coach
       const compassAdded = [], strengthsAdded = { know: [], do: [], love: [] }
       const tools = {
         run: async (name, input) => {
@@ -965,6 +968,12 @@ export default async function handler(req, res) {
             await supabase.from('newpage_memory').insert({ member_id: member.id, note: sealText(vault, 'mem', note) })
             data.memory.push({ note })
             return 'Saved.'
+          }
+          if (name === 'save_card') {
+            const c = makesCard && cleanCard(coach, input)
+            if (!c) return 'Both lines are needed, in their words.'
+            await setTool(member, 'card', c)
+            return 'Saved. It is on their screen.'
           }
           if (name === 'add_compass_strengths') {
             const c = cleanCompass(cp || {})
@@ -1026,7 +1035,7 @@ export default async function handler(req, res) {
       }
       let reply
       try {
-        reply = await runCoach({ system, messages: toApiMessages(data.messages, text), tools, learn })
+        reply = await runCoach({ system, messages: toApiMessages(data.messages, text), tools, learn, card: makesCard })
       } catch (err) {
         console.error('Coach failed:', err)
         return res.status(502).json({ error: err.status ? aiMessage(err) : 'Skaiy couldn’t answer just now. Please try again in a minute.' })

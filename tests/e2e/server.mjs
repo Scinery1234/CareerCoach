@@ -20,11 +20,14 @@ const db = fakeSupabase({ newpage_members: [ME], newpage_docs: [RES, TAIL], newp
 globalThis.__fakeSupabase = db
 const realFetch = globalThis.fetch
 globalThis.fetch = async (url, opts) => {
-  if (String(url).startsWith('https://api.resend.com')) { const mail = JSON.parse(opts.body); globalThis.__mail = mail; return new Response(JSON.stringify({ id: 'mail' }), { status: 200, headers: { 'content-type': 'application/json' } }) }
+  if (String(url).startsWith('https://api.resend.com')) { const mail = JSON.parse(opts.body); globalThis.__mail = mail; (globalThis.__mails ||= []).push(mail); return new Response(JSON.stringify({ id: 'mail' }), { status: 200, headers: { 'content-type': 'application/json' } }) }
   if (!String(url).startsWith('https://api.anthropic.com')) return realFetch(url, opts)
   const body = JSON.parse(opts.body)
   const last = body.messages.at(-1)
   const ok = o => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } })
+  if (String(last.content).includes('<ad>')) return ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ is_job_ad: true, role: 'Operations Manager', company: 'Harbour Community', wants: [{ want: 'Running several projects at once', why: 'It is the first thing the ad asks for' }, { want: 'Keeping stakeholders informed', why: 'Mentioned three times' }, { want: 'Budget reporting', why: 'Listed as essential' }] }) }] })
+  if (/rate again/.test(last.content)) return ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Take a few slow breaths. From 1 to 10, how strong is it now?' }] })
+  if (body.tools?.some(t => t.name === 'save_card') && /someone I know|two interviews/.test(last.content)) return ok({ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tc1', name: 'save_card', input: /interviews/.test(last.content) ? { a: 'I’ll never get hired again', b: 'This is slow, and I’ve still had two interviews' } : { a: 'Fear of being judged', b: 'Message someone I know' } }] })
   if (Array.isArray(last.content) && last.content[0]?.type === 'tool_result') return ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Good to meet you, Sam. Four years in aged care is real experience. What would a good change look like for you?' }] })
   if (body.tools?.some(t => t.name === 'save_memory') && !body.messages.some(m => Array.isArray(m.content))) return ok({ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu1', name: 'save_memory', input: { note: 'Is called Sam and has worked in aged care for four years.' } }] })
   return ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Thanks. Tell me more.' }] })
@@ -56,6 +59,7 @@ http.createServer(async (req, res) => {
   if (req.url === '/__login') { res.writeHead(200, { 'content-type': 'text/html' }); res.end(`<!doctype html><script>localStorage.setItem('np_app_session', ${JSON.stringify(signSession(ME.id))}); location.replace('/app/index.html#today')</script>`); return }
   let p = decodeURIComponent(req.url.split('?')[0].split('#')[0])
   if (p === '/app' || p === '/app/') p = '/app/index.html'
+  if (req.url === '/__mails') { res.end(JSON.stringify(globalThis.__mails || [])); return }
   if (req.url === '/__mail') { res.end(JSON.stringify(globalThis.__mail || null)); return }
   if (req.url === '/__expire') { for (const m of db.rows('newpage_members')) if (m.source === 'demo') m.access_until = new Date(Date.now() - 1000).toISOString(); res.end('ok'); return }
   if (p !== '/' && existsSync(join(ROOT, p, 'index.html'))) p = join(p, 'index.html')
