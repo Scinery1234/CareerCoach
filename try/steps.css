@@ -41,3 +41,7 @@
 .s-sent { background: var(--s-fill); border-radius: 14px; padding: 13px 16px; overflow-wrap: anywhere; }
 .s-hp, .s-hide { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .step button:focus-visible, .step a:focus-visible, .step textarea:focus-visible, .step input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.s-other { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding: 14px 16px; border: 1.5px solid #D9D2C8; border-radius: 14px; font: 500 16px/1.4 var(--s-font); }
+.s-other b { font-size: 18px; }
+.s-other .s-btn { margin-top: 6px; }

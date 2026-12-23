@@ -43,7 +43,7 @@ const write = { action: 'doc_generate', kind: 'cover', job: AD, resume: RESUME, 
 
 test('before paying: every writing step is refused and no AI runs', async () => {
   const v = await visitor(), before = ai
-  for (const b of [{ action: 'cover_analyse', job: AD }, { action: 'cover_gaps', themes: [] }, { action: 'cover_draft', job: AD }, write, { action: 'cover_review', id: v.id }, { action: 'cover_revise', id: v.id }, { action: 'resume_tailor', id: v.id, job: AD }]) {
+  for (const b of [{ action: 'cover_analyse', job: AD }, { action: 'cover_gaps', themes: [] }, { action: 'cover_draft', job: AD }, write, { action: 'cover_review', id: v.id }, { action: 'cover_revise', id: v.id }]) {
     const r = await v.act(b); assert.deepEqual([r.code, r.body.code], [402, 'needs_pass'], b.action)
   }
   assert.equal(ai, before)
@@ -89,7 +89,7 @@ test('$1 covers one letter, start to finish, with three rounds of changes; the n
   for (let i = 0; i < 3; i++) assert.equal((await change()).code, 200)
   const over = await change(); assert.deepEqual([over.code, over.body.code], [429, 'pass_used'])
   await applyCheckout(paid(v)); assert.equal((await v.act(write)).code, 200, 'a second payment, a second letter')
-  assert.equal((await v.act({ action: 'resume_tailor', id: v.id, job: AD })).body.code, 'needs_pass', 'a letter payment is not a resume payment')
+  assert.deepEqual((await v.act({ action: 'me' })).body.member.demo.passes.resume, { bought: 0, left: 0 }, 'a letter payment is not a resume payment')
 })
 
 test('when the writer fails they keep what they paid for, but can’t fail for ever', async () => {
@@ -99,4 +99,40 @@ test('when the writer fails they keep what they paid for, but can’t fail for e
   assert.equal((await v.act(write)).code, 200)
   const u = await visitor(); await applyCheckout(paid(u))
   down = true; try { const codes = []; for (let i = 0; i < 5; i++) codes.push((await u.act(write)).code); assert.deepEqual(codes, [502, 502, 502, 502, 429]) } finally { down = false }
+})
+
+test('a resume payment is one Word file; tailoring a saved resume is for members', async () => {
+  const v = await visitor(); await applyCheckout(paid(v, 'resume'))
+  const left = async () => (await v.act({ action: 'me' })).body.member.demo.passes.resume.left
+  db.rows('newpage_usage').push({ member_id: v.id, month: 'once', kind: 'did_resume_start', count: 1 })
+  assert.equal(await left(), 1, 'seeing the resume doesn’t use up the payment')
+  db.rows('newpage_usage').push({ member_id: v.id, month: 'once', kind: 'did_resume_file', count: 1 })
+  assert.equal(await left(), 0)
+  const before = ai; assert.equal((await v.act({ action: 'resume_tailor', id: v.id, job: AD })).body.code, 'members'); assert.equal(ai, before)
+})
+
+test('what they are working on is kept with their account, sealed, and only for them', async () => {
+  const v = await visitor(), u = await visitor(), draft = { job: AD, build: { target: 'Baker' }, drafts: [] }
+  assert.equal((await v.act({ action: 'draft_save', doc: 'resume', draft })).code, 200)
+  assert.deepEqual((await v.act({ action: 'draft_get', doc: 'resume' })).body.draft, draft)
+  assert.equal((await u.act({ action: 'draft_get', doc: 'resume' })).body.draft, null)
+  assert.ok(!JSON.stringify(db.rows('newpage_tools')).includes('Baker'), 'not readable in the database')
+  assert.equal((await v.act({ action: 'draft_save', doc: 'other', draft })).code, 400)
+  assert.equal((await v.act({ action: 'draft_save', doc: 'resume', draft: { text: 'x'.repeat(500000) } })).code, 413)
+})
+
+test('Stripe charges Australian dollars and sends people back to the site they paid on', async () => {
+  const v = await visitor(), { originOf, aiccUrl } = await import('../lib/site-url.js'), was = process.env.NEXT_PUBLIC_URL
+  await v.act({ action: 'doc_checkout', doc: 'resume' })
+  assert.deepEqual(made.adaptive_pricing, { enabled: false }); assert.equal(made.line_items[0].price_data.currency, 'aud')
+  const { docSessionParams, toolsSessionParams } = await import('../lib/newpage-stripe.js'), at = host => originOf({ headers: { 'x-forwarded-host': host } })
+  const member = { id: v.id, email: 'x@demo.invalid' }
+  for (const host of ['www.aicareercoach.net', 'aicareercoach.net', 'www.dowithlife.com', 'dowithlife.com']) {
+    for (const p of [docSessionParams({ member, doc: 'resume', origin: at(host) }), toolsSessionParams({ email: 'a@b.co', name: 'A', demoMember: v.id, origin: at(host) })]) {
+      assert.ok(p.success_url.startsWith(`https://${host}/`) && p.cancel_url.startsWith(`https://${host}/`), p.success_url); assert.equal(p.adaptive_pricing.enabled, false)
+    }
+  }
+  for (const bad of ['evil.example', 'dowithlife.com.evil.example', 'x-git-main.vercel.app', '']) assert.equal(at(bad), null, bad)
+  // The setting that caused it: AI Career Coach's address set to the other site.
+  try { process.env.NEXT_PUBLIC_URL = 'https://dowithlife.com'; assert.equal(aiccUrl(), 'https://aicareercoach.net'); assert.match(docSessionParams({ member, doc: 'resume' }).success_url, /^https:\/\/aicareercoach\.net/) } finally { process.env.NEXT_PUBLIC_URL = was }
 })

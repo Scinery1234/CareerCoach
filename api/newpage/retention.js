@@ -1,3 +1,4 @@
+import { aiccUrl } from '../../lib/site-url.js'
 import { supabase } from '../../lib/supabase.js'
 import { sendMail, fromAddress } from '../../lib/newpage-mail.js'
 import { memoryEmail, brandOf, brandFrom } from '../../lib/newpage-emails.js'
@@ -7,7 +8,7 @@ import { eraseMemory, restoreMemoryAccess } from '../../lib/newpage-memory-store
 import { sweepDemos } from '../../lib/newpage-demo.js'
 import { cronAuthorised } from '../../lib/security.js'
 
-const BASE = () => process.env.NEXT_PUBLIC_URL || 'https://aicareercoach.net'
+const BASE = aiccUrl
 
 // Daily cron (vercel.json). Looks after Skaiy's memory once a membership ends:
 // reminders at day 7 and 14, the Trash at day 30, and permanent deletion 12 months later.

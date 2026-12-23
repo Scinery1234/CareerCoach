@@ -675,3 +675,38 @@ body.ob-tour .tabbar .tab.ob-hl { opacity: 1; background: var(--hl); border-radi
 .tmpl-opt.on { border-color: var(--ink); box-shadow: 0 3px 0 var(--hl); }
 .ra-reply textarea { border: 1.5px solid #C9D3E3; border-radius: 14px; padding: 12px 14px; min-height: 52px; font: 400 16px/1.4 var(--body); }
 @media (max-width: 600px) { .ra-reply > .btn-primary { width: 100%; } }
+
+/* Building a resume step by step (app/build.js), and the picture of the finished one */
+.bd, .bd-start { gap: 14px; }
+.bd { scroll-margin-top: 70px; }
+.bd h3, .bd-start h3 { font: 800 24px/1.15 var(--display); margin: 0; outline: none; }
+.bd > p { margin: 0; }
+.bd-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.bd-top .link-btn { min-height: 44px; }
+.bd-bar { display: grid; grid-auto-flow: column; gap: 5px; }
+.bd-bar i { height: 6px; border-radius: 9px; background: #E3E8F0; }
+.bd-bar i.on { background: var(--ink); }
+.bd-ticks { display: flex; flex-wrap: wrap; gap: 8px; }
+.bd-tick { min-height: 48px; padding: 10px 14px; text-align: left; background: #fff; color: var(--ink); border: 1.5px solid #B9C4D6; border-radius: 12px; font: 500 16px/1.3 var(--body); cursor: pointer; touch-action: manipulation; }
+.bd-tick.on { background: var(--hl); border-color: var(--ink); font-weight: 600; }
+.bd-tick.on::before { content: '✓ '; }
+.bd-wide { flex-direction: column; }
+.bd-add { border-style: dashed; }
+.bd-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.bd select { width: 100%; min-height: 50px; font-size: 17px; }
+.bd-next { width: 100%; }
+.bd-item { border: 1.5px solid #D5DDEA; border-radius: 14px; padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.bd-head { display: flex; justify-content: space-between; align-items: center; }
+.bd-list, .bd-check { list-style: none; margin: 0; padding: 0; }
+.bd-list li, .bd-check li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; border-bottom: 1px solid #E3E8F0; }
+.bd-check li > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.ra-paper { padding: 0; background: none; border: 0; max-width: none; width: 100%; }
+.ra-pages { display: flex; flex-direction: column; gap: 12px; overflow-x: auto; }
+.ra-pages img { width: 100%; height: auto; background: #fff; border: 1px solid #C9D3E3; border-radius: 4px; box-shadow: 0 3px 12px rgba(21, 32, 59, .14); cursor: zoom-in; }
+.ra-pages.zoom img { width: 900px; max-width: none; cursor: zoom-out; }
+.ra-stack .ra-reply.still { position: static; }
+.ra-ask { flex: 1 1 100%; }
+.bd input[type="tel"] { width: 100%; min-height: 50px; border: 1.5px solid #C9D3E3; border-radius: 12px; padding: 10px 14px; font: inherit; font-size: 17px; }
+/* The Skaiy button would sit on top of the answers and the resume. The Skaiy tab is still there. */
+body:has(#bd, .bd-start, .ra-pages) .sky-fab { display: none; }
+.bd-check .link-btn { flex: 0 0 auto; margin: 0; padding: 0; }

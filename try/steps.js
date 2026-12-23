@@ -10,6 +10,7 @@ import { PICKS, PICK_COUNT, directionsFor } from '/content/directions.js'
 
 export const HAS_STEP = need => ['recover', 'job', 'direction'].includes(need)
 
+const MAX_JOBS = 3 // the first ad, and two more if it isn't a good match
 const JOB_PARTS = [
   ['resume', 'My resume', 'See what an employer wants most, then build a resume that shows it.'],
   ['apply', 'Applications', 'You’re not sending them, or you hear nothing back.'],
@@ -30,9 +31,9 @@ export function h(tag, attrs, ...kids) {
 
 // o: root (where to draw), source, brand, sessionId, onBack, onResult(need), onChat(), onLead()
 export function openStep(need, o) {
-  const S = { busy: '', error: '', email: '', emailError: '', sent: false, picks: [], ad: '', part: null, found: null, session: null, shown: false }
+  const S = { busy: '', error: '', email: '', emailError: '', sent: false, picks: [], ad: '', part: null, found: null, session: null, shown: false, jobs: [] }
   // From a job ad, back goes to the four parts; from anywhere else, to the one question.
-  const back = () => { if (S.busy) return; if (!S.part) return o.onBack(); Object.assign(S, { part: null, found: null, session: null, shown: false, sent: false, error: '' }); draw(true) }
+  const back = () => { if (S.busy) return; if (!S.part) return o.onBack(); Object.assign(S, { part: null, found: null, session: null, shown: false, sent: false, error: '', jobs: [], ad: '' }); draw(true) }
   const draw = (focus = false) => {
     const active = !focus && document.activeElement?.id
     o.root.replaceChildren(h('section', { class: 'step step-' + need }, screens[need](), h('button', { class: 's-link', type: 'button', onclick: back }, S.part ? '← Pick a different part' : '← Pick a different answer')))
@@ -75,6 +76,16 @@ export function openStep(need, o) {
       h('p', { class: 's-small' }, 'With a free 4-week plan, then one short email a day. Unsubscribe any time.'))
   }
 
+  // Not a good match? They can look at up to two more jobs, and go back to any they liked better.
+  const nameOf = j => (j.found.title === 'this job' ? 'the first ad' : j.found.title)
+  const goBack = () => S.jobs.filter(j => j.found !== S.found).map(j => h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: () => { S.found = j.found; S.ad = j.ad; S.sent = false; S.error = ''; draw(true) } }, `Go back to ${nameOf(j)}`))
+  const anotherJob = () => h('div', { class: 's-other' },
+    h('b', {}, S.jobs.length < MAX_JOBS ? 'Not a good match for you?' : 'None of these feel right?'),
+    S.jobs.length < MAX_JOBS
+      ? [h('span', {}, 'Better to find out now. Try a different job.'), h('button', { class: 's-btn s-dark', type: 'button', disabled: !!S.busy, onclick: () => { S.found = null; S.ad = ''; S.error = ''; draw(true) } }, `Try another job (${MAX_JOBS - S.jobs.length} left)`)]
+      : [h('span', {}, 'That tells you something. The Compass helps you work out what would fit.'), h('button', { class: 's-btn s-dark', type: 'button', disabled: !!S.busy, onclick: run('fit', () => chat({ focus: S.part }, 'tools/compass')) }, S.busy === 'fit' ? 'Opening…' : 'Find what fits me')],
+    goBack())
+
   const phone = (name, num) => h('a', { class: 's-line', href: 'tel:' + num.replace(/\s/g, '') }, h('span', {}, name), h('b', {}, num))
   const screens = {
     recover: () => [
@@ -106,11 +117,12 @@ export function openStep(need, o) {
         try { sessionStorage.setItem('np-ad-seen', S.ad.trim()); sessionStorage.setItem(S.part === 'cover' ? 'np-cover-handoff' : 'np-resume-ad', JSON.stringify({ job: S.ad, role: S.found.role, company: S.found.company })) } catch { /* they can paste it again */ }
         return chat({ focus: S.part }, 'tools/' + S.part)
       })),
-      h('p', { class: 's-small' }, `$1 for one finished ${S.part === 'cover' ? 'letter' : 'resume'}, or start 7 days free. You pay after you add your resume.`),
+      h('p', { class: 's-small' }, S.part === 'cover' ? '$1 for one finished letter, or start 7 days free. You pay after you add your resume.' : 'Free to make and see. $1 if you want the Word file. No resume yet? We’ll build one with you.'),
+      anotherJob(),
       h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: run('talk', () => chat({ focus: S.part })) }, S.busy === 'talk' ? 'Opening…' : 'Or talk it through with Skaiy, free'),
       emailForm('Email me this list', () => ({ made: S.found.made }))
     ] : [
-      h('h1', {}, S.part === 'cover' ? 'Paste the job ad for your letter' : 'Paste a job ad you’d really want'),
+      h('h1', {}, S.jobs.length ? 'Paste a different job ad' : S.part === 'cover' ? 'Paste the job ad for your letter' : 'Paste a job ad you’d really want'),
       h('p', {}, 'We’ll show you the three things that employer wants most.'),
       h('label', { class: 's-hide', for: 's-ad' }, 'The job ad'),
       h('textarea', { id: 's-ad', rows: '7', maxlength: '12000', placeholder: 'Copy the whole ad and paste it here', disabled: S.busy === 'ad', oninput: e => { S.ad = e.target.value } }, S.ad),
@@ -118,9 +130,11 @@ export function openStep(need, o) {
       main('ad', 'Show me what they want', 'Reading the ad…', run('ad', async () => {
         if (S.ad.trim().length < 120) throw new Error(/^(https?:|www\.)/i.test(S.ad.trim()) ? 'We can’t open links. Paste the words of the ad instead.' : 'Paste the whole ad, so there’s enough to go on.')
         S.session ||= await createChat(need, { ...o.source, focus: S.part })
-        S.found = await post('/api/newpage/demo', { action: 'job_ad', token: S.session, ad: S.ad.trim() })
+        S.found = await post('/api/newpage/demo', { action: 'job_ad', token: S.session, ad: S.ad.trim(), instead: S.jobs.length > 0 })
+        S.jobs.push({ ad: S.ad, found: S.found }); S.sent = false
         S.shown = 'now'; o.onResult?.(need)
       })),
+      S.jobs.length > 0 && goBack(),
       h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: run('talk', () => chat({ focus: S.part })) }, S.busy === 'talk' ? 'Opening…' : S.part === 'cover' ? 'No ad handy? Talk to Skaiy about your letter' : 'No ad handy? Talk to Skaiy about your resume')
     ],
     direction: () => S.shown ? [

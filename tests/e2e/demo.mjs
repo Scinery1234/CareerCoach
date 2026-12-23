@@ -1,7 +1,8 @@
 // The demo in a real browser, against the real endpoints over the in-memory database (server.mjs, with a
 // scripted Skaiy and a stub Stripe). Start the server first:  node tests/e2e/server.mjs &   then   node tests/e2e/demo.mjs
 // Runs at a computer width and at a phone width. Screenshots land in tests/e2e/shots/.
-import { chromium } from 'playwright'
+import { createRequire } from 'node:module'
+const { chromium } = createRequire(import.meta.url)('playwright')
 
 const base = 'http://localhost:4173'
 const b = await chromium.launch()

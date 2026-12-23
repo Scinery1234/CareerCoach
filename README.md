@@ -60,7 +60,7 @@ Conversion tracking: put your ids in `track.js` (`ga4`, `meta`, or a Google Ads 
 
 ## Prices
 
-In `lib/newpage-pricing.js`: `toolsCents` is the membership ($25), `hourCents` the human coach session ($250 an hour, up to `maxHours` at a time). Caps per month are in `lib/newpage-usage.js`. `docCents` is the $1 a free visitor pays for one finished resume or cover letter, with up to three rounds of changes: checked and counted on the server before any AI runs (`lib/newpage-passes.js`, and `api/_py/np_usage.py` for the resume writer), offered beside the free trial by `app/pass.js`. Paying keeps their access open for 7 days. It needs the last block of `sql/newpage.sql` in the database.
+In `lib/newpage-pricing.js`: `toolsCents` is the membership ($25), `hourCents` the human coach session ($250 an hour, up to `maxHours` at a time). Caps per month are in `lib/newpage-usage.js`. `docCents` is the $1 a free visitor pays for one finished cover letter (paid before any AI runs, `lib/newpage-passes.js`) or for the Word file of one resume, each with up to three rounds of changes. Resumes are written and shown as a picture for free first: `api/_py/np_usage.py` holds how many are free per visitor and per day (`FREE_STEPS`, `FREE_DRAFTS_A_DAY`), and `api/_py/resume_image.py` draws the picture. `app/pass.js` offers the $1 beside the free trial. Paying keeps their access open for 7 days. It needs the last block of `sql/newpage.sql` in the database.
 
 ## Tests
 

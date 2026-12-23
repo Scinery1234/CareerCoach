@@ -1,6 +1,6 @@
 """Fair-use limits for the $25-a-month Skaiy and tools membership, from Python.
 
-Mirrors lib/newpage-usage.js: tools members get 3 resumes a month (Sydney time).
+Mirrors lib/newpage-usage.js: tools members get 20 resumes a month (Sydney time).
 Talks to Supabase over REST with the service key, the same way the Node code does.
 If Supabase can't be reached, the resume is allowed: a limit should never break
 the writer for paying members.
@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 import zoneinfo
 
-RESUMES_A_MONTH = 3
+RESUMES_A_MONTH = 20
 
 
 def _month_key():
@@ -94,11 +94,17 @@ def resume_spend(member_id):
         print("resume usage count failed:", repr(e))
 
 
-# ── The $1 documents (lib/newpage-passes.js keeps the same counts) ──
-# A free visitor pays for one finished resume at a time, with three rounds of changes. pass_ is
-# what they bought, did_ is what worked, try_ is what was started.
-RESUME_STEPS = {"start": 1, "change": 3, "answer": 3}
+# ── Resumes for free visitors (lib/newpage-passes.js reads the same counts) ──
+# Seeing a finished resume is free: it is drawn as a picture. $1 unlocks its Word file and three
+# rounds of changes. In newpage_usage, under the month "once":
+#   pass_resume            Word files bought
+#   did_resume_file        Word files unlocked (never more than were bought)
+#   did_resume_id<letters> which resumes those were, so a change or a second download is not charged again
+#   did_/try_resume_<step> drafts and changes that worked, and that were started
+FREE_STEPS = {"start": 2, "change": 1, "answer": 3}  # before paying anything
+PAID_STEPS = {"start": 1, "change": 3, "answer": 3}  # more with each $1
 SPARE_TRIES = 3
+FREE_DRAFTS_A_DAY = 60  # across all free visitors, so a busy day can't run up a bill
 TEST_DEMO = "TEST-DEMO"
 
 
@@ -112,7 +118,8 @@ def needs_pass(member_id):
         return False
 
 
-def _add_one(member_id, kind):
+def _add_one(member_id, kind, cap=None):
+    """Adds one and returns True. With a cap, returns False instead of going over it."""
     where = f"newpage_usage?member_id=eq.{urllib.parse.quote(member_id)}&month=eq.once&kind=eq.{kind}"
     _rest("POST", "newpage_usage?on_conflict=member_id,month,kind", {"member_id": member_id, "month": "once", "kind": kind, "count": 0}, prefer="resolution=ignore-duplicates,return=minimal")
     for _ in range(6):
@@ -120,25 +127,48 @@ def _add_one(member_id, kind):
         if not rows:
             break
         n = rows[0]["count"]
+        if cap is not None and n >= cap:
+            return False
         # Only if nobody else has counted since we read it.
         if _rest("PATCH", where + f"&count=eq.{n}", {"count": n + 1}, prefer="return=representation"):
-            return
+            return True
     raise RuntimeError(f"could not count {kind}")
+
+
+def _counts(member_id):
+    rows = _rest("GET", f"newpage_usage?member_id=eq.{urllib.parse.quote(member_id)}&month=eq.once&select=kind,count") or []
+    return {r["kind"]: r["count"] for r in rows}
+
+
+def _free_day_full():
+    since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows = _rest("GET", f"newpage_members?source=eq.demo&created_at=gte.{since}&demo_docs=gt.0&select=demo_docs,demo_code") or []
+    return sum(r.get("demo_docs") or 0 for r in rows if r.get("demo_code") != TEST_DEMO) >= FREE_DRAFTS_A_DAY
+
+
+def _count_free_draft(member_id):
+    where = f"newpage_members?id=eq.{urllib.parse.quote(member_id)}"
+    rows = _rest("GET", where + "&select=demo_docs") or [{}]
+    _rest("PATCH", where, {"demo_docs": (rows[0].get("demo_docs") or 0) + 1}, prefer="return=minimal")
 
 
 def pass_start(member_id, step):
     """(status, message, code): status 0 means go ahead. Counts the try before any AI runs."""
-    rows = _rest("GET", f"newpage_usage?member_id=eq.{urllib.parse.quote(member_id)}&month=eq.once&select=kind,count") or []
-    c = {r["kind"]: r["count"] for r in rows}
+    c = _counts(member_id)
     bought = c.get("pass_resume", 0)
-    if not bought or (step == "start" and c.get("did_resume_start", 0) >= bought):
-        return 402, "A finished resume is $1, or it’s in the free 7-day trial.", "needs_pass"
-    cap = RESUME_STEPS[step] * bought
+    cap = FREE_STEPS[step] + PAID_STEPS[step] * bought
     if c.get(f"did_resume_{step}", 0) >= cap:
-        why = "You’ve used the 3 rounds of changes that come with this resume. Approve it as it is, and you can edit the Word file yourself." if step == "change" else "That’s as many questions as this resume covers. Approve it as it is."
-        return 429, why, "pass_used"
-    if c.get(f"try_resume_{step}", 0) >= cap + SPARE_TRIES * bought:
-        return 429, "This keeps going wrong, and that’s on us. Reply to your receipt and we’ll fix it or refund you.", "pass_stuck"
+        if step == "start":
+            return 402, "You’ve made your free resumes. Getting one as a Word file ($1) lets you write another, or start the free 7-day trial.", "free_used"
+        if step == "change":
+            return 402, ("You’ve used the changes that came with this. You can edit the Word file yourself." if bought else "That was your free change. The $1 Word file comes with 3 more, and you can edit it yourself."), "free_used"
+        return 429, "That’s as many questions as this resume covers. Start a new one with those details in it.", "pass_used"
+    if c.get(f"try_resume_{step}", 0) >= cap + SPARE_TRIES * (1 + bought):
+        return 429, "This keeps going wrong, and that’s on us. Reply to any email from us and we’ll fix it.", "pass_stuck"
+    if step == "start" and not bought:
+        if _free_day_full():
+            return 429, "A lot of people are writing resumes today, and we’ve reached the free limit. Please try again tomorrow, or start the free 7-day trial.", "free_day"
+        _count_free_draft(member_id)
     _add_one(member_id, f"try_resume_{step}")
     return 0, "", ""
 
@@ -148,3 +178,24 @@ def pass_done(member_id, step):
         _add_one(member_id, f"did_resume_{step}")
     except Exception as e:
         print("pass count failed:", repr(e))
+
+
+def unlocked(member_id, resume_id):
+    """Has this resume's Word file been paid for?"""
+    c = _counts(member_id)
+    return c.get(f"did_resume_id{resume_id}", 0) > 0 if resume_id else c.get("did_resume_file", 0) > 0
+
+
+def unlock(member_id, resume_id):
+    """Uses one payment for this resume's Word file. True if it is (or already was) paid for."""
+    if unlocked(member_id, resume_id):
+        return True
+    bought = _counts(member_id).get("pass_resume", 0)
+    if not bought or not _add_one(member_id, "did_resume_file", cap=bought):
+        return False
+    if resume_id:
+        try:
+            _add_one(member_id, f"did_resume_id{resume_id}")
+        except Exception as e:  # they have paid, so they get this file; the next download may ask again
+            print("unlock not recorded:", repr(e))
+    return True
