@@ -19,14 +19,20 @@ test('duplicate addresses move to the real one, keeping the ad tags', () => {
     ['https://www.dowithlife.com/', `${DWL}/`],
     ['https://www.dowithlife.com/quiz?utm_source=fb&fbclid=1', `${DWL}/quiz?utm_source=fb&fbclid=1`],
     ['https://www.aicareercoach.net/dwl', `${DWL}/`],
-    ['https://dowithlife.com/dwl/', `${DWL}/`],
-    ['https://www.dowithlife.com/dwl/quiz?a=1', `${DWL}/quiz?a=1`]
+    ['https://aicareercoach.net/dwl/quiz?a=1', `${DWL}/quiz?a=1`]
   ]) {
     const r = go(from)
     assert.equal(r.status, 308, from)
     assert.equal(r.headers.get('location'), to)
     const after = route(new URL(to))
     assert.ok(!after?.moved, `${to} must not redirect again`)
+  }
+})
+
+test('what a Do With Life page is served from never redirects, so it cannot loop', () => {
+  for (const p of ['/', '/quiz', '/robots.txt', '/sitemap.xml']) {
+    const { rewrite } = route(new URL(DWL + p))
+    assert.equal(route(new URL(DWL + rewrite)), null, p)
   }
 })
 

@@ -6,8 +6,8 @@
 // Search engines need one address per page, so this also:
 // - sends the public pages on www.dowithlife.com to dowithlife.com (the app and sign-up stay
 //   put, so nobody signed in on www is signed out);
-// - sends the raw /dwl paths to their real addresses, on the live domains only, so previews
-//   can still open /dwl;
+// - sends the raw /dwl paths on aicareercoach.net to dowithlife.com. Not on dowithlife.com
+//   itself, where / is served from /dwl: a redirect there could loop. Its canonical link covers it;
 // - answers 404 for /lib, which is server code and has no business being a public file.
 //
 // This is Routing Middleware rather than vercel.json rewrites because it runs before files
@@ -34,7 +34,7 @@ export function route(url) {
   if (/^\/lib(\/|$)/.test(url.pathname)) return { gone: true }
   const dwl = DWL_HOST.test(url.hostname)
   const raw = RAW[url.pathname.replace(/\/$/, '')]
-  if (raw && (dwl || AICC_HOST.test(url.hostname))) return { moved: DWL_HOME + raw + url.search }
+  if (raw && AICC_HOST.test(url.hostname)) return { moved: DWL_HOME + raw + url.search }
   if (!dwl) return null
   if (/^www\./i.test(url.hostname) && ONE_ADDRESS.has(url.pathname)) return { moved: DWL_HOME + url.pathname + url.search }
   if (PAGES[url.pathname]) return { rewrite: PAGES[url.pathname] }
