@@ -311,6 +311,27 @@ test('after a setback, CBT opens when they choose it, and the focus leads the ch
   assert.ok(charge.includes('9 or 10')); assert.ok(!charge.includes('save_card'))
 })
 
+test('five values give three directions, and come along into the free Compass', async () => {
+  const { VALUES, VALUE_TAGS, cleanValues, directionsForValues } = await import('../content/values.js')
+  const { PICKS } = await import('../content/directions.js')
+  assert.equal(VALUES.length, 45)
+  for (const t of Object.values(VALUE_TAGS).flat()) assert.ok(PICKS.some(p => p.v === t), t)
+  for (const top of VALUES) {
+    const five = [top, ...VALUES.filter(v => v !== top).slice(0, 4)]
+    const d = directionsForValues(five)
+    assert.equal(d.length, 3)
+    assert.ok(d.some(x => x.fits.includes(top)) && d.every(x => x.fits.length), top)
+  }
+  for (const bad of [null, ['Calm'], ['Calm', 'Calm', 'Care', 'Fun', 'Home'], ['Calm', 'Care', 'Fun', 'Home', 'toString'], ['Calm', 'Care', 'Fun', 'Home', 7]]) assert.equal(cleanValues(bad), null)
+
+  const five = ['Nature', 'Peace', 'Learning', 'Family', 'Fun']
+  const s = (await demoCall({ action: 'start', need: 'direction', source: { values: five } })).body.session
+  assert.ok(s)
+  const c = (await act(s, { action: 'tool_get', tool: 'compass' })).body.data
+  assert.deepEqual(c.values, five)
+  assert.deepEqual(c.ideas, directionsForValues(five).map(d => d.title))
+})
+
 test('any three picks give three directions that keep something they picked', async () => {
   const v = PICKS.map(p => p.v)
   for (let a = 0; a < v.length; a++) for (let b = a + 1; b < v.length; b++) for (let c = b + 1; c < v.length; c++) {

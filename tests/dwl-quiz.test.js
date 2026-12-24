@@ -85,7 +85,7 @@ test('every DWL follow-up is in the DWL brand, with no hidden features', () => {
 })
 
 test('the DWL pages offer exploration and decisions only, and post as the DWL brand', () => {
-  for (const f of ['dwl/index.html', 'dwl/quiz/index.html', 'dwl/quiz.js']) {
+  for (const f of ['dwl/index.html', 'dwl/quiz/index.html', 'dwl/quiz.js', 'dwl/compass/index.html', 'dwl/what-should-i-do-with-my-life/index.html', 'dwl/first-step.js']) {
     const text = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
     assert.ok(!HIDDEN.test(text), f)
   }

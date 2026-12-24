@@ -1,9 +1,9 @@
 // The Compass: ten short steps from values to first steps, saved to the
 // member's account. Suggestions come from the server (Claude).
 import { h, todayStr, addDays, words, copyText } from './ui.js'
+import { VALUES } from '../content/values.js'
 import { WHEN, whenLabel, isGroup, syncBoard, stack, takeOut, unstack, itemName, pickText, sortMissing } from './compass-sort.js'
 
-const VALUES = ['Achievement', 'Adventure', 'Balance', 'Beauty', 'Belonging', 'Calm', 'Care', 'Community', 'Courage', 'Creativity', 'Culture', 'Curiosity', 'Faith', 'Fairness', 'Family', 'Freedom', 'Friendship', 'Fun', 'Growth', 'Health', 'Home', 'Honesty', 'Hope', 'Humour', 'Independence', 'Joy', 'Justice', 'Kindness', 'Learning', 'Love', 'Loyalty', 'Making a difference', 'Money', 'Nature', 'Peace', 'Purpose', 'Respect', 'Security', 'Simplicity', 'Spirituality', 'Stability', 'Success', 'Teamwork', 'Trust', 'Wisdom']
 // Starters for "I am": work and the rest of life, so nobody faces a blank box.
 const IAM_EXAMPLES = ['an electrician', 'an engineer', 'an organiser', 'an early riser', 'an introvert', 'an extrovert', 'a nurse', 'a teacher', 'a tradie', 'a carer', 'a team leader', 'a manager', 'a problem solver', 'a good listener', 'a fast learner', 'a hard worker', 'a people person', 'a numbers person', 'a planner', 'a maker', 'a creative', 'a mentor', 'a volunteer', 'a parent', 'curious', 'calm in a crisis', 'detail-minded', 'starting again']
 export const COMPASS_STEPS = ['Values', 'Who I am', 'North Star', 'What I need', 'Strengths', 'Mix ideas', 'Choose', 'Plan', 'First steps', 'Calendar']

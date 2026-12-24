@@ -10,7 +10,9 @@ const AICC = 'https://www.aicareercoach.net', DWL = 'https://dowithlife.com'
 // The file behind each public address.
 const PUBLIC = {
   [`${AICC}/`]: 'index.html', [`${AICC}/book`]: 'book/index.html', [`${AICC}/privacy`]: 'privacy/index.html', [`${AICC}/terms`]: 'terms/index.html',
-  [`${DWL}/`]: 'dwl/index.html', [`${DWL}/quiz`]: 'dwl/quiz/index.html'
+  [`${DWL}/`]: 'dwl/index.html', [`${DWL}/quiz`]: 'dwl/quiz/index.html',
+  [`${DWL}/compass`]: 'dwl/compass/index.html', [`${DWL}/what-should-i-do-with-my-life`]: 'dwl/what-should-i-do-with-my-life/index.html',
+  [`${AICC}/ai-career-coaching`]: 'ai-career-coaching/index.html'
 }
 const locs = f => [...read(f).matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1])
 
@@ -30,7 +32,8 @@ test('duplicate addresses move to the real one, keeping the ad tags', () => {
 })
 
 test('what a Do With Life page is served from never redirects, so it cannot loop', () => {
-  for (const p of ['/', '/quiz', '/robots.txt', '/sitemap.xml']) {
+  for (const p of ['/', '/quiz', '/compass', '/what-should-i-do-with-my-life', '/robots.txt', '/sitemap.xml']) {
+    assert.ok(config.matcher.includes(p), p)
     const { rewrite } = route(new URL(DWL + p))
     assert.equal(route(new URL(DWL + rewrite)), null, p)
   }
@@ -73,6 +76,10 @@ test('the site details for search engines are valid and match the price on the p
     const blocks = [...read(f).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
     assert.equal(blocks.length, 1, f)
     assert.ok(JSON.parse(blocks[0][1])['@graph'].length >= 2)
+  }
+  for (const f of ['dwl/what-should-i-do-with-my-life/index.html', 'ai-career-coaching/index.html']) {
+    const d = JSON.parse(read(f).match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
+    assert.equal(d.author.legalName, 'Purposefields Inc')
   }
   assert.match(read('index.html'), /"price": "25\.00"/)
   assert.ok(read('index.html').includes('$25'))

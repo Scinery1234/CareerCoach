@@ -2,6 +2,7 @@ import { supabase } from '../../lib/supabase.js'
 import { needOf } from '../../quiz-logic.js'
 import { KEEP_CHAT_DAYS, CARD_LABELS, cleanCard, cleanFocus } from '../../lib/newpage-demo-config.js'
 import { cleanPicks, directionsFor, picksText, pickOf } from '../../content/directions.js'
+import { cleanValues, directionsForValues } from '../../content/values.js'
 import { AD_MIN, AD_MAX, JOB_AD_SCHEMA, JOB_AD_SYSTEM, jobAdPrompt, cleanJobAd, adTitle } from '../../lib/newpage-jobad.js'
 import { askJson, IDEAS_MODEL } from '../../lib/newpage-coach.js'
 import { cleanCompass } from '../../lib/newpage-tools.js'
@@ -24,6 +25,8 @@ function cleanSource(s, req, need) {
   if (cleanFocus(need, s?.focus)) out.focus = s.focus
   const picks = cleanPicks(s?.picks)
   if (picks) out.picks = picks
+  const values = cleanValues(s?.values)
+  if (values && !picks) out.values = values
   return out
 }
 
@@ -177,6 +180,12 @@ export default async function handler(req, res) {
       if (picks) {
         await supabase.from('newpage_memory').insert({ member_id: m.id, note: sealText(vault, 'mem', `Would hate to lose these at work: ${picksText(picks)}.`) })
         await supabase.from('newpage_tools').upsert({ member_id: m.id, tool: 'compass', data: cleanCompass({ v: 3, values: picks.map(p => pickOf(p).value), ideas: directionsFor(picks).map(d => d.title) }), updated_at: new Date().toISOString() }, { onConflict: 'member_id,tool' })
+      }
+      // The five values from the free first step on dowithlife.com, most important first.
+      const values = m?.demo_need === 'direction' ? cleanValues(m.demo_source?.values) : null
+      if (values) {
+        await supabase.from('newpage_memory').insert({ member_id: m.id, note: sealText(vault, 'mem', `Their five values, most important first: ${values.join(', ')}.`) })
+        await supabase.from('newpage_tools').upsert({ member_id: m.id, tool: 'compass', data: cleanCompass({ v: 3, values, ideas: directionsForValues(values).map(d => d.title) }), updated_at: new Date().toISOString() }, { onConflict: 'member_id,tool' })
       }
       return res.json({ session: made.session, hours: test ? TEST_DEMO.hours : DEMO.hours, caps: test ? TEST_DEMO.caps : DEMO.caps })
     } catch (err) {
