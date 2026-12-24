@@ -99,7 +99,8 @@ test('dowithlife.com serves its own home, quiz, sign-up and app; only the admin 
   const { route, config } = await import('../middleware.js')
   const at = u => route(new URL(u))
   assert.deepEqual(at('https://dowithlife.com/'), { rewrite: '/dwl' })
-  assert.deepEqual(at('https://www.dowithlife.com/quiz'), { rewrite: '/dwl/quiz' })
+  assert.deepEqual(at('https://dowithlife.com/quiz'), { rewrite: '/dwl/quiz' })
+  assert.deepEqual(at('https://www.dowithlife.com/quiz'), { moved: 'https://dowithlife.com/quiz' }) // one address per page, see seo.test.js
   for (const p of ['/join', '/demo', '/app', '/memory', '/app/x', '/privacy']) assert.equal(at(`https://dowithlife.com${p}`), null, p)
   assert.ok(at('https://dowithlife.com/admin').redirect.startsWith('https://aicareercoach.net/admin?'))
   for (const u of ['https://aicareercoach.net/', 'https://aicareercoach.net/quiz', 'https://aicareercoach.net/join', 'https://notdowithlife.com/']) assert.equal(at(u), null, u)

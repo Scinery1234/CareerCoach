@@ -1,0 +1,7 @@
+# Everyone may read the public pages, AI search tools included.
+# Pages that shouldn't be listed (the app, sign-up, admin) carry a noindex tag instead of a
+# rule here, because a crawler has to open a page to see that tag.
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://www.aicareercoach.net/sitemap.xml

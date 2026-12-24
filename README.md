@@ -58,6 +58,10 @@ The Skaiy ads open `/try`: one question ("What’s in the way right now?", `NEED
 
 Conversion tracking: put your ids in `track.js` (`ga4`, `meta`, or a Google Ads `gadsLabel`). It fires `begin_checkout`/`InitiateCheckout` on the start buttons and `purchase`/`StartTrial` on the join thank-you page. With the ids empty nothing loads.
 
+## Search engines
+
+Each page has one real address: `https://www.aicareercoach.net/…` for AI Career Coach, `https://dowithlife.com/…` for Do With Life. `middleware.js` sends duplicates there and serves each site its own `robots.txt` and `sitemap.xml` (the Do With Life ones are in `dwl/`). A new public page needs a title, a description, a `canonical` link and a line in its site's sitemap; `tests/seo.test.js` checks them. `.vercelignore` keeps internal notes off the live site.
+
 ## Prices
 
 In `lib/newpage-pricing.js`: `toolsCents` is the membership ($25), `hourCents` the human coach session ($250 an hour, up to `maxHours` at a time). Caps per month are in `lib/newpage-usage.js`. `docCents` is the $1 a free visitor pays for one finished cover letter (paid before any AI runs, `lib/newpage-passes.js`) or for the Word file of one resume, each with up to three rounds of changes. Resumes are written and shown as a picture for free first: `api/_py/np_usage.py` holds how many are free per visitor and per day (`FREE_STEPS`, `FREE_DRAFTS_A_DAY`), and `api/_py/resume_image.py` draws the picture. `app/pass.js` offers the $1 beside the free trial. Paying keeps their access open for 7 days. It needs the last block of `sql/newpage.sql` in the database.

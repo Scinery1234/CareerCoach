@@ -1,0 +1,73 @@
+// What search engines see: one address per page, a sitemap for each site, and no internal files.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, existsSync } from 'node:fs'
+import middleware, { route, config } from '../middleware.js'
+
+const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+const go = u => middleware(new Request(u))
+const AICC = 'https://www.aicareercoach.net', DWL = 'https://dowithlife.com'
+// The file behind each public address.
+const PUBLIC = {
+  [`${AICC}/`]: 'index.html', [`${AICC}/book`]: 'book/index.html', [`${AICC}/privacy`]: 'privacy/index.html', [`${AICC}/terms`]: 'terms/index.html',
+  [`${DWL}/`]: 'dwl/index.html', [`${DWL}/quiz`]: 'dwl/quiz/index.html'
+}
+const locs = f => [...read(f).matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1])
+
+test('duplicate addresses move to the real one, keeping the ad tags', () => {
+  for (const [from, to] of [
+    ['https://www.dowithlife.com/', `${DWL}/`],
+    ['https://www.dowithlife.com/quiz?utm_source=fb&fbclid=1', `${DWL}/quiz?utm_source=fb&fbclid=1`],
+    ['https://www.aicareercoach.net/dwl', `${DWL}/`],
+    ['https://dowithlife.com/dwl/', `${DWL}/`],
+    ['https://www.dowithlife.com/dwl/quiz?a=1', `${DWL}/quiz?a=1`]
+  ]) {
+    const r = go(from)
+    assert.equal(r.status, 308, from)
+    assert.equal(r.headers.get('location'), to)
+    const after = route(new URL(to))
+    assert.ok(!after?.moved, `${to} must not redirect again`)
+  }
+})
+
+test('sign-in, sign-up and previews are left where they are', () => {
+  for (const u of ['https://www.dowithlife.com/app', 'https://www.dowithlife.com/join', 'https://www.dowithlife.com/demo', 'https://x.vercel.app/dwl', `${AICC}/book`, `${AICC}/robots.txt`]) assert.equal(route(new URL(u)), null, u)
+})
+
+test('server code and internal notes are not public', () => {
+  for (const h of [AICC, DWL, 'https://x.vercel.app']) assert.equal(go(`${h}/lib/security.js`).status, 404)
+  assert.ok(config.matcher.includes('/lib/:path*'))
+  const ignored = read('.vercelignore').split('\n')
+  for (const p of ['/BRAND.md', '/docs', '/tests', '/sql', '/extension']) assert.ok(ignored.includes(p), p)
+  for (const p of ['/lib', '/api', '/content', '/demo']) assert.ok(!ignored.includes(p), `${p} is needed by the live site`)
+})
+
+test('each site has its own robots.txt and sitemap', () => {
+  assert.deepEqual(route(new URL(`${DWL}/robots.txt`)), { rewrite: '/dwl/robots.txt' })
+  assert.deepEqual(route(new URL(`${DWL}/sitemap.xml`)), { rewrite: '/dwl/sitemap.xml' })
+  assert.ok(read('robots.txt').includes(`Sitemap: ${AICC}/sitemap.xml`))
+  assert.ok(read('dwl/robots.txt').includes(`Sitemap: ${DWL}/sitemap.xml`))
+  for (const p of ['/robots.txt', '/sitemap.xml', '/book', '/privacy', '/terms', '/dwl', '/dwl/quiz']) assert.ok(config.matcher.includes(p), p)
+})
+
+test('every page in a sitemap exists, can be indexed and names itself as the real address', () => {
+  assert.deepEqual([...locs('sitemap.xml'), ...locs('dwl/sitemap.xml')].sort(), Object.keys(PUBLIC).sort())
+  for (const [url, f] of Object.entries(PUBLIC)) {
+    assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f)
+    const html = read(f)
+    assert.equal(html.split('rel="canonical"').length, 2, f)
+    assert.ok(html.includes(`<link rel="canonical" href="${url}">`), f)
+    assert.ok(!/name="robots"[^>]*noindex/.test(html), f)
+    assert.match(html, /<meta name="description" content="[^"]{40,}"/, f)
+  }
+})
+
+test('the site details for search engines are valid and match the price on the page', () => {
+  for (const f of ['index.html', 'dwl/index.html']) {
+    const blocks = [...read(f).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+    assert.equal(blocks.length, 1, f)
+    assert.ok(JSON.parse(blocks[0][1])['@graph'].length >= 2)
+  }
+  assert.match(read('index.html'), /"price": "25\.00"/)
+  assert.ok(read('index.html').includes('$25'))
+})

@@ -1,0 +1,7 @@
+# Never uploaded, so never public. (lib/ has to be uploaded for the API: middleware.js hides it.)
+/BRAND.md
+/README.md
+/docs
+/tests
+/sql
+/extension
