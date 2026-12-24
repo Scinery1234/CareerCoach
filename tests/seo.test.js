@@ -12,6 +12,11 @@ const PUBLIC = {
   [`${AICC}/`]: 'index.html', [`${AICC}/book`]: 'book/index.html', [`${AICC}/privacy`]: 'privacy/index.html', [`${AICC}/terms`]: 'terms/index.html',
   [`${DWL}/`]: 'dwl/index.html', [`${DWL}/quiz`]: 'dwl/quiz/index.html',
   [`${DWL}/compass`]: 'dwl/compass/index.html', [`${DWL}/what-should-i-do-with-my-life`]: 'dwl/what-should-i-do-with-my-life/index.html',
+  [`${DWL}/guides`]: 'dwl/guides/index.html',
+  [`${DWL}/guides/what-are-my-values`]: 'dwl/guides/what-are-my-values/index.html',
+  [`${DWL}/guides/career-decision-not-sure`]: 'dwl/guides/career-decision-not-sure/index.html',
+  [`${DWL}/guides/should-i-change-careers`]: 'dwl/guides/should-i-change-careers/index.html',
+  [`${DWL}/guides/burnout-or-wrong-job`]: 'dwl/guides/burnout-or-wrong-job/index.html',
   [`${AICC}/ai-career-coaching`]: 'ai-career-coaching/index.html'
 }
 const locs = f => [...read(f).matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1])
@@ -32,8 +37,8 @@ test('duplicate addresses move to the real one, keeping the ad tags', () => {
 })
 
 test('what a Do With Life page is served from never redirects, so it cannot loop', () => {
-  for (const p of ['/', '/quiz', '/compass', '/what-should-i-do-with-my-life', '/robots.txt', '/sitemap.xml']) {
-    assert.ok(config.matcher.includes(p), p)
+  for (const p of ['/', '/quiz', '/compass', '/what-should-i-do-with-my-life', '/guides', '/guides/what-are-my-values', '/robots.txt', '/sitemap.xml']) {
+    assert.ok(config.matcher.includes(p) || config.matcher.some(m => m.endsWith('/:path*') && `${p}/`.startsWith(m.slice(0, -6))), p)
     const { rewrite } = route(new URL(DWL + p))
     assert.equal(route(new URL(DWL + rewrite)), null, p)
   }
@@ -77,7 +82,7 @@ test('the site details for search engines are valid and match the price on the p
     assert.equal(blocks.length, 1, f)
     assert.ok(JSON.parse(blocks[0][1])['@graph'].length >= 2)
   }
-  for (const f of ['dwl/what-should-i-do-with-my-life/index.html', 'ai-career-coaching/index.html']) {
+  for (const f of [...Object.values(PUBLIC).filter(f => f.startsWith('dwl/guides')), 'dwl/what-should-i-do-with-my-life/index.html', 'ai-career-coaching/index.html']) {
     const d = JSON.parse(read(f).match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
     assert.equal(d.author.legalName, 'Purposefields Inc')
   }

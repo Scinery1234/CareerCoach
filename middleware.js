@@ -18,13 +18,16 @@ const DWL_HOME = 'https://dowithlife.com'
 const AICC_HOST = /^(www\.)?aicareercoach\.net$/i
 const DWL_HOST = /^(www\.)?dowithlife\.com$/i
 const APP = 'https://aicareercoach.net'
-const PAGES = { '/': '/dwl', '/quiz': '/dwl/quiz', '/compass': '/dwl/compass', '/what-should-i-do-with-my-life': '/dwl/what-should-i-do-with-my-life', '/robots.txt': '/dwl/robots.txt', '/sitemap.xml': '/dwl/sitemap.xml' }
+const PAGES = { '/': '/dwl', '/quiz': '/dwl/quiz', '/compass': '/dwl/compass', '/what-should-i-do-with-my-life': '/dwl/what-should-i-do-with-my-life', '/guides': '/dwl/guides',
+  '/guides/what-are-my-values': '/dwl/guides/what-are-my-values', '/guides/career-decision-not-sure': '/dwl/guides/career-decision-not-sure', '/guides/should-i-change-careers': '/dwl/guides/should-i-change-careers', '/guides/burnout-or-wrong-job': '/dwl/guides/burnout-or-wrong-job',
+  '/robots.txt': '/dwl/robots.txt', '/sitemap.xml': '/dwl/sitemap.xml' }
 const RAW = Object.fromEntries(Object.entries(PAGES).filter(([p]) => !p.includes('.')).map(([p, file]) => [file, p]))
-const ONE_ADDRESS = new Set(['/', '/quiz', '/book', '/privacy', '/terms', '/compass', '/what-should-i-do-with-my-life'])
+const ONE_ADDRESS = new Set(['/', '/quiz', '/book', '/privacy', '/terms', ...Object.keys(PAGES).filter(p => !p.includes('.'))])
+const PREVIEW = /^\/(guides|compass|what-should-i-do-with-my-life)(\/|$)/
 const TO_APP = /^\/admin(\/.*)?$/
 
 export const config = {
-  matcher: ['/', '/quiz', '/compass', '/what-should-i-do-with-my-life', '/dwl/compass', '/dwl/what-should-i-do-with-my-life', '/admin/:path*', '/book', '/privacy', '/terms', '/robots.txt', '/sitemap.xml', '/dwl', '/dwl/quiz', '/lib/:path*']
+  matcher: ['/', '/guides/:path*', '/dwl/guides/:path*', '/quiz', '/compass', '/what-should-i-do-with-my-life', '/dwl/compass', '/dwl/what-should-i-do-with-my-life', '/admin/:path*', '/book', '/privacy', '/terms', '/robots.txt', '/sitemap.xml', '/dwl', '/dwl/quiz', '/lib/:path*']
 }
 
 // Where a request should go: { rewrite: path } for a DWL page, { redirect: url } for the
@@ -35,6 +38,8 @@ export function route(url) {
   const dwl = DWL_HOST.test(url.hostname)
   const raw = RAW[url.pathname.replace(/\/$/, '')]
   if (raw && AICC_HOST.test(url.hostname)) return { moved: DWL_HOME + raw + url.search }
+  // On a preview there is no dowithlife.com, so its own pages answer here too and their links work.
+  if (/\.vercel\.app$/i.test(url.hostname) && PREVIEW.test(url.pathname) && PAGES[url.pathname]) return { rewrite: PAGES[url.pathname] }
   if (!dwl) return null
   if (/^www\./i.test(url.hostname) && ONE_ADDRESS.has(url.pathname)) return { moved: DWL_HOME + url.pathname + url.search }
   if (PAGES[url.pathname]) return { rewrite: PAGES[url.pathname] }
