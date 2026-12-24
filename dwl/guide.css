@@ -40,3 +40,4 @@
 .guide-card b { display: block; font: 800 21px/1.25 var(--disp); margin-bottom: 4px; }
 .guide-card span { color: var(--mut); }
 .guide .reframe { font: 800 clamp(24px, 4.4vw, 34px)/1.25 var(--disp); letter-spacing: -.02em; border-left: 5px solid var(--spark); padding-left: 20px; margin: 26px 0; text-wrap: balance; }
+.pdf { margin: 20px 0 0; }

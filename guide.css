@@ -11,3 +11,4 @@
 .talk b { display: block; font-size: 13px; color: var(--muted); }
 .refs { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
 .refs-box summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+.pdf { margin: 20px 0 0; }
