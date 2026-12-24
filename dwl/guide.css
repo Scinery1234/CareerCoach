@@ -2,7 +2,7 @@
 .guide { max-width: 760px; margin: 0 auto; padding: clamp(32px, 6vw, 64px) max(5vw, 16px, env(safe-area-inset-right, 0px)) 72px max(5vw, 16px, env(safe-area-inset-left, 0px)); }
 .guide h1 { font-size: clamp(38px, 7vw, 60px); }
 .guide .answer-first { font-size: 20px; line-height: 1.5; margin-top: 20px; }
-.guide h2 { font-size: clamp(27px, 4.4vw, 36px); line-height: 1.12; margin: 56px 0 14px; scroll-margin-top: 84px; }
+.guide h2 { font-size: clamp(27px, 4.4vw, 36px); line-height: 1.12; margin: 52px 0 12px; scroll-margin-top: 84px; }
 .guide h3 { font-size: 20px; margin: 28px 0 8px; }
 .guide p + p { margin-top: 14px; }
 .guide ul, .guide ol { margin: 14px 0; padding-left: 24px; }
@@ -28,7 +28,7 @@
 .guide .faq summary { cursor: pointer; font-weight: 700; min-height: 60px; display: flex; align-items: center; }
 .guide .faq details p { padding: 0 0 18px; color: var(--mut); }
 .help { border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 20px; margin: 24px 0; }
-.evidence { border-left: 3px solid var(--spark); padding-left: 16px; font-size: 16px; color: var(--mut); }
-.evidence b { color: var(--ink); }
 .sources { font-size: 15px; color: var(--mut); }
 @media (max-width: 520px) { .actions .btn { width: 100%; } }
+.refs-box { margin-top: 28px; }
+.refs-box summary { cursor: pointer; font-weight: 700; padding: 10px 0; }

@@ -8,10 +8,5 @@
 .talk p { border: 1.5px solid var(--rule); border-radius: 14px; padding: 10px 14px; margin-left: 12%; }
 .talk p.ai { background: var(--paper-2); border-color: transparent; margin: 0 12% 0 0; }
 .talk b { display: block; font-size: 13px; color: var(--muted); }
-.table { overflow-x: auto; background: #fff; border: 1.5px solid var(--rule); border-radius: 16px; }
-.table table { border-collapse: collapse; width: 100%; min-width: 600px; font-size: 15px; line-height: 1.4; }
-.table th, .table td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
-.table tr:last-child th, .table tr:last-child td { border-bottom: 0; }
-.table thead th { font-family: var(--display); }
-.table td:nth-child(2) { background: #F8FDE9; }
 .refs { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.refs-box summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
