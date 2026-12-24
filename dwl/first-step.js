@@ -69,7 +69,7 @@ const screens = {
       h('p', {}, `Then ${rest.slice(0, -1).join(', ')} and ${rest.at(-1)}. For any path you’re considering, ask: would an ordinary week have more of these in it, or less?`),
       h('h3', {}, 'Three directions worth a look'),
       h('div', { class: 'dirs' }, directionsForValues(S.picked).map(d => h('div', { class: 'dir' }, h('b', {}, d.title), h('span', {}, d.text), h('small', {}, 'Could make room for: ' + d.fits.join(', '))))),
-      h('p', { class: 'muted small' }, 'These are ideas to test, not a verdict. They come from your values alone. The full Compass adds your strengths, what you need from work and your own ideas.'),
+      h('p', { class: 'muted small' }, 'These are ideas to test, not a verdict. They come from your values alone, and there’s a lot more to you than five words. The Compass goes further.'),
       S.error && h('p', { class: 'error', role: 'alert' }, S.error),
       h('div', { class: 'actions' }, h('button', { class: 'btn btn-main', type: 'button', disabled: S.busy, onclick: openCompass }, S.busy ? 'Opening the Compass…' : 'Carry on in the Compass, free for 24 hours')),
       h('p', { class: 'small muted' }, 'No sign-up or card. Your five values and these ideas come with you. Our team may read free chats to improve Skaiy, and we delete them after 90 days. ', h('a', { href: '/privacy' }, 'Privacy')),

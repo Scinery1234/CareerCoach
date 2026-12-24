@@ -9,8 +9,6 @@
 .guide li { margin-bottom: 8px; }
 .byline { font-size: 14px; color: var(--mut); margin-top: 18px; line-height: 1.5; }
 .guide .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--link); margin-bottom: 12px; }
-.example { background: var(--soft); border-left: 4px solid var(--spark); border-radius: 0 14px 14px 0; padding: 16px 20px; margin: 20px 0; }
-.example b:first-child { display: block; font-size: 13px; color: var(--mut); margin-bottom: 4px; }
 .try-it { background: var(--soft); border: 1px solid var(--line); border-radius: 22px; padding: clamp(20px, 4vw, 32px); margin: 36px 0 0; scroll-margin-top: 84px; }
 .try-it h2 { margin: 0 0 8px; font-size: clamp(25px, 4vw, 32px); }
 .try-it .label { margin-bottom: 8px; }
@@ -24,16 +22,13 @@
 .dir { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
 .dir b { font-family: var(--disp); font-size: 19px; display: block; }
 .dir small { display: block; color: var(--mut); font-size: 14px; margin-top: 6px; }
-.toc { font-size: 16px; margin-top: 28px; }
-.trail { list-style: none; padding: 0 !important; counter-reset: t; display: grid; gap: 10px; margin: 24px 0 !important; }
-.trail li { counter-increment: t; position: relative; margin: 0; padding: 16px 18px 16px 62px; border: 1px solid var(--line); border-radius: 16px; color: var(--mut); }
-.trail li::before { content: counter(t); position: absolute; left: 16px; top: 16px; width: 30px; height: 30px; border-radius: 50%; background: var(--spark); color: var(--spark-ink); font: 800 15px/30px var(--disp); text-align: center; }
-.trail b { display: block; color: var(--ink); font-family: var(--disp); font-size: 18px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .guide .faq { display: flex; flex-direction: column; gap: 10px; }
 .guide .faq details { border: 1px solid var(--line); border-radius: 16px; padding: 0 20px; }
 .guide .faq summary { cursor: pointer; font-weight: 700; min-height: 60px; display: flex; align-items: center; }
 .guide .faq details p { padding: 0 0 18px; color: var(--mut); }
 .help { border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 20px; margin: 24px 0; }
+.evidence { border-left: 3px solid var(--spark); padding-left: 16px; font-size: 16px; color: var(--mut); }
+.evidence b { color: var(--ink); }
 .sources { font-size: 15px; color: var(--mut); }
 @media (max-width: 520px) { .actions .btn { width: 100%; } }
