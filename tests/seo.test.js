@@ -17,7 +17,10 @@ const PUBLIC = {
   [`${DWL}/guides/career-decision-not-sure`]: 'dwl/guides/career-decision-not-sure/index.html',
   [`${DWL}/guides/should-i-change-careers`]: 'dwl/guides/should-i-change-careers/index.html',
   [`${DWL}/guides/burnout-or-wrong-job`]: 'dwl/guides/burnout-or-wrong-job/index.html',
-  [`${AICC}/ai-career-coaching`]: 'ai-career-coaching/index.html'
+  [`${AICC}/ai-career-coaching`]: 'ai-career-coaching/index.html',
+  [`${AICC}/ai-career-coaching/ai-vs-human-career-coach`]: 'ai-career-coaching/ai-vs-human-career-coach/index.html',
+  [`${AICC}/ai-career-coaching/best-ai-career-coach`]: 'ai-career-coaching/best-ai-career-coach/index.html',
+  [`${AICC}/ai-career-coaching/transferable-skills`]: 'ai-career-coaching/transferable-skills/index.html'
 }
 const locs = f => [...read(f).matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1])
 
@@ -82,7 +85,7 @@ test('the site details for search engines are valid and match the price on the p
     assert.equal(blocks.length, 1, f)
     assert.ok(JSON.parse(blocks[0][1])['@graph'].length >= 2)
   }
-  for (const f of [...Object.values(PUBLIC).filter(f => f.startsWith('dwl/guides')), 'dwl/what-should-i-do-with-my-life/index.html', 'ai-career-coaching/index.html']) {
+  for (const f of [...Object.values(PUBLIC).filter(f => /^(dwl\/guides|ai-career-coaching\/)/.test(f)), 'dwl/what-should-i-do-with-my-life/index.html', 'ai-career-coaching/index.html']) {
     const d = JSON.parse(read(f).match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
     assert.equal(d.author.legalName, 'Purposefields Inc')
   }
