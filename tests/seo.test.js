@@ -92,3 +92,16 @@ test('the site details for search engines are valid and match the price on the p
   assert.match(read('index.html'), /"price": "25\.00"/)
   assert.ok(read('index.html').includes('$25'))
 })
+
+test('IndexNow: the key file is public and each site only sends its own pages', async () => {
+  const { KEY, payloads } = await import('../scripts/indexnow.mjs')
+  assert.equal(read(`${KEY}.txt`), KEY)
+  assert.ok(read('.vercelignore').split('\n').includes('/scripts'))
+  const sent = payloads()
+  assert.deepEqual(sent.map(p => p.host).sort(), ['dowithlife.com', 'www.aicareercoach.net'])
+  for (const p of sent) {
+    assert.equal(route(new URL(p.keyLocation)), null, 'the key file is served as it is')
+    for (const u of p.urlList) assert.equal(new URL(u).host, p.host)
+  }
+  assert.deepEqual(sent.flatMap(p => p.urlList).sort(), Object.keys(PUBLIC).sort())
+})
