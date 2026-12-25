@@ -30,7 +30,7 @@ Things New Page is not:
 | **New Page** | The program. Title case in sentences ("Join New Page"). The logo wordmark is always lowercase: **new page**. |
 | **Vik** | The coach (Vikashan). Use "Vik" in friendly copy and emails, which are signed "Vik". |
 | **Vikashan** | Vik's coaching practice and the home of the website address. Don't use it as New Page's publisher name. |
-| **Skaiy** | The AI Coach inside New Page. Always "Skaiy" or "Skaiy, your AI Coach", never "Vik" and never "the Career Coach". Skaiy has nine focus areas (Career, Recovery, Action, Executive function, Reducing the charge, CBT, Interview, Offer and negotiation, Clarity compass). Say plainly that Skaiy is an AI. |
+| **Skaiy** | The AI Coach inside New Page. Always "Skaiy" or "Skaiy, your AI Coach", never "Vik" and never "the Career Coach". Skaiy has nine focus areas (Career, Recovery, Action, Executive function, Reducing the charge, CBT, Interview, Offer and negotiation, Decisions). Say plainly that Skaiy is an AI. |
 | Tools | Keep their own names: The Compass, Planner, Notes, Resume writer, Cover letter writer. |
 | Quadrants | **Recharge, Explore, Unstick, Launch.** Only reveal these after someone finishes the quiz. Don't name them, or say there are four, on the quiz start screen or in ads. |
 
@@ -178,7 +178,7 @@ It looks like a highlighter stroke across the lower half of the words. Use it on
 - **Price facts:**
   - $500 for 4 weeks, including one 60-minute 1:1 session with Vik
   - optional renewal at $500 a month, including a monthly session
-  - extra 1:1 hours $250
+  - extra 1:1 hours $150
   - full refund within 7 days, or the next month free if you do the four weeks and don't move forward
   - prices include GST
   - 5 full scholarships a month, supported by Purposefields

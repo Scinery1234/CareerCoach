@@ -77,9 +77,9 @@ export function contextScreen(ctx) {
     h('span', { class: 'label' }, 'Your work history'),
     h('p', { class: 'small muted' }, 'Upload a resume or CV as a Word or PDF file (on a phone, pick it from Files), or paste your work history, so Skaiy knows your background. You can replace or delete it any time.'),
     h('div', { class: 'row' }, fileInput, h('label', { for: 'cx-file', class: 'btn btn-secondary' }, L.uploading ? 'Reading your file…' : c.resume.has ? 'Upload a different file' : 'Upload a resume or CV')),
-    h('div', { class: 'field' }, h('label', { for: 'cx-resume', class: 'sr-only' }, 'Your work history'), h('textarea', { id: 'cx-resume', rows: '6', maxlength: '12000', placeholder: 'Or paste your work history here', oninput: e => { L.resumeText = e.target.value } }, L.resumeText || '')),
+    h('div', { class: 'field' }, h('label', { for: 'cx-resume', class: 'sr-only' }, 'Your work history'), h('textarea', { id: 'cx-resume', rows: '6', maxlength: '12000', placeholder: 'Or paste your work history here', oninput: e => { L.resumeText = e.target.value; const b = document.getElementById('cx-resume-save'); if (b) b.disabled = !L.resumeText.trim() || !c.ready } }, L.resumeText || '')),
     h('div', { class: 'row' },
-      h('button', { class: 'btn btn-primary', type: 'button', disabled: !(L.resumeText || '').trim() || !c.ready, onclick: async () => { try { await ctx.call('/api/newpage/app', { action: 'tool_save', tool: 'profile', data: { text: L.resumeText } }); await load(ctx, true); L.msg = 'Resume saved.' } catch (e) { L.err = e.message } ctx.render() } }, 'Save resume'),
+      h('button', { id: 'cx-resume-save', class: 'btn btn-primary', type: 'button', disabled: !(L.resumeText || '').trim() || !c.ready, onclick: async () => { try { await ctx.call('/api/newpage/app', { action: 'tool_save', tool: 'profile', data: { text: L.resumeText } }); await load(ctx, true); L.msg = 'Resume saved.' } catch (e) { L.err = e.message } ctx.render() } }, 'Save resume'),
       c.resume.has && h('button', { class: 'btn btn-secondary', type: 'button', onclick: async () => { await run(ctx, 'resume_delete', {}, 'Work history deleted.'); ctx.render() } }, 'Delete it')))
 
   // 3b. Anything else: a job ad, a performance review, a reference, notes. Text only, encrypted.

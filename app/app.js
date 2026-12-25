@@ -249,7 +249,7 @@ async function askCoach(text, coach = 'career', send = false) {
 
 function openLesson(id) {
   S.lessonId = id; S.error = ''
-  try { history.replaceState(null, '', `#lesson/${id}`) } catch {}
+  visit(`#lesson/${id}`)
   render(); window.scrollTo({ top: 0 })
 }
 
@@ -729,12 +729,14 @@ function toolsScreen() {
 function meScreen() {
   const me = S.me
   const ci = S.checkin
+  const ALL = 'Please answer all eight statements.'
   const allAnswered = STATEMENTS.every(s => ci[s.key])
+  if (allAnswered && S.error === ALL) S.error = ''
   return h('section', { class: 'screen' },
     h('h2', {}, 'Me'),
     S.checkinResult ? checkinResultCard() : h('form', { class: 'card', novalidate: true, onsubmit: async e => {
       e.preventDefault()
-      if (!allAnswered) { S.error = 'Please answer all eight statements.'; render(); return }
+      if (!allAnswered) { S.error = ALL; render(); return }
       S.busy = true; render()
       try { const d = await act('checkin', { answers: { ...ci } }); S.checkinResult = d?.result || null; S.checkin = {} } catch (err) { S.error = err.message }
       S.busy = false; render(); window.scrollTo({ top: 0 })
@@ -797,12 +799,33 @@ const ICONS = {
 }
 const TABS = [['today', 'Today'], ['plan', 'Program'], ['coach', 'Coach'], ['tools', 'Tools'], ['me', 'Me']]
 
+// Each screen gets its own place in the browser's history, so Back goes to the last screen, not out of the app.
+function visit(hash) {
+  try { if (location.hash !== hash) history.pushState(null, '', hash) } catch {}
+}
+// The screen an address names: used when the app opens, and by Back and Forward.
+function place() {
+  const [wanted, sub] = location.hash.slice(1).split('/')
+  S.lessonId = wanted === 'lesson' && sub ? sub : null
+  S.tab = S.lessonId ? 'plan' : TABS.some(([k]) => k === wanted) ? wanted : (S.me.member.demo ? 'coach' : 'today')  // a demo opens on Skaiy
+  S.tool = S.tab === 'tools' && shownTools().some(([k]) => k === sub) ? sub : null
+}
+window.addEventListener('popstate', () => {
+  if (S.screen !== 'app' || !S.me) return
+  if (S.tab === 'tools' && S.tool === 'notes') flushNotes(ctx)
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) // close a panel or the tour first
+  place(); S.error = ''
+  if (S.tool === 'context') markContextStale()
+  render(); window.scrollTo({ top: 0 })
+  if (S.tab === 'coach') setTimeout(scrollChat, 0)
+})
+
 function go(tab, sub) {
   if (S.tab === 'tools' && S.tool === 'notes' && !(tab === 'tools' && sub === 'notes')) flushNotes(ctx)
   if (tab === 'tools' && sub === 'context') markContextStale()
   S.tab = tab; S.error = ''; S.lessonId = null
   S.tool = tab === 'tools' ? sub || null : null
-  try { history.replaceState(null, '', `#${tab}${S.tool ? '/' + S.tool : ''}`) } catch {}
+  visit(`#${tab}${S.tool ? '/' + S.tool : ''}`)
   render(); window.scrollTo({ top: 0 })
   if (tab === 'coach') setTimeout(scrollChat, 0)
 }
@@ -1044,10 +1067,7 @@ async function start() {
     const opened = await act('me', { home: true })
     if (!opened) return
     if (opened.member.demo) S.coach = opened.coach  // a free chat opens in the focus their answer started
-    const [wanted, sub] = location.hash.slice(1).split('/')
-    if (wanted === 'lesson' && sub) { S.lessonId = sub; S.tab = 'plan' }
-    S.tab = S.lessonId ? 'plan' : TABS.some(([k]) => k === wanted) ? wanted : (S.me.member.demo ? 'coach' : 'today')  // a demo opens on Skaiy
-    S.tool = S.tab === 'tools' && shownTools().some(([k]) => k === sub) ? sub : null
+    place()
     S.screen = 'app'
     const paid = new URL(location.href).searchParams.get('paid')
     if (paid === 'resume' || paid === 'cover') { const sid = new URL(location.href).searchParams.get('sid'); history.replaceState(null, '', location.pathname + location.hash); await claimPass(ctx, paid, sid) }

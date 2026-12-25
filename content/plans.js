@@ -73,7 +73,7 @@ export const PLANS = {
         'Score each idea from 1 to 5 on three things: the energy it gives you, how well it fits your values, and how realistic it feels right now. Circle your top two.',
         'If you’re torn between two, write what you’d gain and give up with each, then notice which one you hope wins.'
       ],
-      withNewPage: 'The Clarity Compass coach guides you through a hard choice, and your planner schedules each idea you want to look into.'
+      withNewPage: 'The Decisions coach guides you through a hard choice, and your planner schedules each idea you want to look into.'
     },
     {
       title: 'Bring it together',
@@ -96,7 +96,7 @@ export const PLANS = {
         'Write a simple plan: Now (what you’ll do in the next month), Building (skills or contacts to build over 3 to 6 months) and Making the move (what the move itself looks like). Put your first three steps in your calendar with dates.',
         'Retake the quiz. You may well be in Launch.'
       ],
-      withNewPage: 'Skaiy helps you make sense of what you learned and turns your plan into goals and tasks in your planner. Skaiy’s Clarity compass focus is there if you’re torn.'
+      withNewPage: 'Skaiy helps you make sense of what you learned and turns your plan into goals and tasks in your planner. Skaiy’s Decisions focus is there if you’re torn.'
     }
   ],
 
@@ -180,7 +180,7 @@ export const PLANS = {
         'Notice the option you keep hoping scores well. That’s information too.',
         'Choose one to go with for the next three months. It doesn’t have to be forever, just your best bet for now.'
       ],
-      withNewPage: 'Skaiy’s Clarity compass focus takes you through a hard decision one question at a time, and never tells you what to choose.'
+      withNewPage: 'Skaiy’s Decisions focus takes you through a hard decision one question at a time, and never tells you what to choose.'
     },
     {
       title: 'Plan the move and take the first step',

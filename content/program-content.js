@@ -117,7 +117,7 @@ export const PROGRAM = {
       tasks: [
         { text: 'Put your direction and your two other options side by side. Score each out of 5 against your top five values and your must-haves.', minutes: 20 },
         { text: 'For your top option, write the worst realistic outcome and what you’d do if it happened. For the bottom option, write what you’d miss.', minutes: 15 },
-        { text: 'Work through the choice with Skaiy’s Clarity compass focus. It asks the questions and never tells you what to choose.', minutes: 25, coach: 'clarity', prompt: 'I’m choosing between my direction and two other options, and I’d like to work through it one question at a time.' },
+        { text: 'Work through the choice with Skaiy’s Decisions focus. It asks the questions and never tells you what to choose.', minutes: 25, coach: 'clarity', prompt: 'I’m choosing between my direction and two other options, and I’d like to work through it one question at a time.' },
         { text: 'Choose one option to go with for the next three months, and write a short decision note.', minutes: 10 },
         { text: 'Tell one person what you’ve decided.', minutes: 10 },
         { text: 'Have your 60-minute session with your coach if you’ve booked it for this week.', minutes: 60, tool: 'session' }
@@ -408,7 +408,7 @@ export const PROGRAM = {
         { text: 'Set a 20-minute timer. Write at least ten roles, industries or ways of working that could use your top values and strengths.', minutes: 20 },
         { text: 'Mix it up: pair one thing you know, one thing you do well and one thing you care about, and see what job that points to.', minutes: 20 },
         { text: 'Score each idea from 1 to 5 on energy, fit and realism. Circle your top two.', minutes: 20, coach: 'career', prompt: 'Help me score my career ideas on energy, fit with my values and realism.' },
-        { text: 'If you’re torn between two, work through the choice with Skaiy’s Clarity compass focus.', minutes: 25, coach: 'clarity', prompt: 'I’m torn between two career ideas. Can we work through the decision?' },
+        { text: 'If you’re torn between two, work through the choice with Skaiy’s Decisions focus.', minutes: 25, coach: 'clarity', prompt: 'I’m torn between two career ideas. Can we work through the decision?' },
         { text: 'Fill in your session brief, so your coach can start on the real questions.', minutes: 10, tool: 'brief' }
       ],
       templates: [

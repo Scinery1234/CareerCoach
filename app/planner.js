@@ -53,6 +53,13 @@ export function plannerScreen(ctx) {
       h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'submit' }, 'Save'), h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { L.editing = null; render() } }, 'Cancel')))
   }
 
+  // Shown and hidden in place: a full render while someone is typing a date would take the box away
+  // after the first digit of the year.
+  const startField = h('label', {}, h('span', {}, 'Start (optional)'), h('input', { type: 'time', value: L.start, oninput: e => { L.start = e.target.value; showWhen() } }))
+  const minsField = h('label', {}, h('span', {}, 'Length'), minsSelect(L.mins, v => { L.mins = v }))
+  const showWhen = () => { startField.style.display = L.due ? '' : 'none'; minsField.style.display = L.due && L.start ? '' : 'none' }
+  showWhen()
+
   const addForm = h('form', { class: 'card plan-add', onsubmit: ev => {
     ev.preventDefault()
     const title = L.newTask.trim()
@@ -64,9 +71,8 @@ export function plannerScreen(ctx) {
     h('span', { class: 'label' }, 'Add a task'),
     h('input', { id: 'pl-title', type: 'text', maxlength: '200', placeholder: 'What will you do?', 'aria-label': 'Task', value: L.newTask, oninput: e => { L.newTask = e.target.value } }),
     h('div', { class: 'when' },
-      h('label', {}, h('span', {}, 'Date'), h('input', { type: 'date', value: L.due, oninput: e => { L.due = e.target.value; render() } })),
-      L.due && h('label', {}, h('span', {}, 'Start (optional)'), h('input', { type: 'time', value: L.start, oninput: e => { L.start = e.target.value; render() } })),
-      L.due && L.start && h('label', {}, h('span', {}, 'Length'), minsSelect(L.mins, v => { L.mins = v })),
+      h('label', {}, h('span', {}, 'Date'), h('input', { type: 'date', value: L.due, oninput: e => { L.due = e.target.value; showWhen() } })),
+      startField, minsField,
       me.goals.some(g => !g.done) && h('label', {}, h('span', {}, 'Goal'), h('select', { onchange: e => { L.goal = e.target.value } },
         h('option', { value: '' }, 'None'), me.goals.filter(g => !g.done).map(g => h('option', { value: g.id, selected: L.goal === g.id }, g.title))))),
     h('button', { class: 'btn btn-primary', type: 'submit' }, 'Add task'))

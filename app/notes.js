@@ -22,10 +22,13 @@ async function save(ctx, n) {
   clearTimeout(N.timer); N.timer = null
   if (!n || n.saved) return
   N.status = 'Saving…'
+  const { title, body } = n
   try {
-    const { note } = await ctx.call('/api/newpage/app', { action: 'note_save', id: n.id, title: n.title, body: n.body })
-    n.updated_at = note.updated_at; n.saved = true
-    N.status = 'Saved'
+    const { note } = await ctx.call('/api/newpage/app', { action: 'note_save', id: n.id, title, body })
+    n.updated_at = note.updated_at
+    // Anything typed while this was on its way still needs saving: its own timer does that.
+    n.saved = n.title === title && n.body === body
+    N.status = n.saved ? 'Saved' : 'Saving…'
   } catch (e) { N.status = ''; N.err = e.message }
   const el = document.getElementById('note-status'); if (el) el.textContent = N.status
 }

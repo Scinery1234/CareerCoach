@@ -283,7 +283,8 @@ export function compassScreen(ctx) {
       h('button', { class: 'btn btn-secondary', type: 'button', disabled: !!T.busy, onclick: async () => { const r = await suggest(ctx, 'steps', {}, 'steps'); if (r?.steps) { let j = 0; for (let i = 0; i < 3; i++) if (!A[i].trim() && r.steps[j]) A[i] = r.steps[j++]; rr() } } }, T.busy === 'steps' ? 'Thinking…' : 'Suggest steps for the empty ones'))
   } else {
     const steps = C.actions.filter(a => a.trim())
-    if (T.sched.length !== steps.length) T.sched = steps.map((a, i) => ({ title: a, date: addDays(todayStr(), 2 + i * 3), time: '10:00', mins: 60 }))
+    // Follows the steps as they're written now, and keeps any day and time already chosen.
+    if (T.sched.length !== steps.length || T.sched.some((s, i) => s.title !== steps[i])) T.sched = steps.map((a, i) => (T.sched[i]?.title === a ? T.sched[i] : { date: addDays(todayStr(), 2 + i * 3), time: '10:00', mins: 60, ...T.sched[i], title: a, added: false }))
     body.push(h('h3', {}, 'Put it in your planner'), h('p', { class: 'muted' }, 'Give each first step a time so it actually happens. They go into your planner, and you can add them to your calendar from there.'),
       T.sched.map((s, i) => h('div', { class: 'card' }, h('p', {}, h('b', {}, s.title)),
         h('div', { class: 'when' }, h('input', { type: 'date', value: s.date, 'aria-label': `Date for step ${i + 1}`, oninput: e => { s.date = e.target.value } }), h('input', { type: 'time', value: s.time, 'aria-label': `Time for step ${i + 1}`, oninput: e => { s.time = e.target.value } })))),
@@ -422,7 +423,7 @@ function chooseStep(ctx, C, rr, quiet) {
       h('ol', { class: 'axis-board', 'aria-label': 'Your ideas, most alive first' }, B.map(card)),
       h('div', { class: 'row' }, ['Change groups', 'Change order', 'Change times'].map((l, i) => h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => to(i) }, l))),
       addRow(ctx, 'cp-idea2', 'Add another idea', v => { if (!C.ideas.includes(v) && C.ideas.length < 30) C.ideas.push(v); save(ctx) }),
-      h('button', { class: 'link-btn blue', type: 'button', onclick: () => ctx.askCoach('clarity', 'I’m choosing between some career ideas and I’d like help thinking it through. ') }, 'Stuck? Talk it through with the Clarity Compass coach'))
+      h('button', { class: 'link-btn blue', type: 'button', onclick: () => ctx.askCoach('clarity', 'I’m choosing between some career ideas and I’d like help thinking it through. ') }, 'Stuck? Talk it through with the Decisions coach'))
   }
   return out
 }
