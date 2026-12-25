@@ -177,15 +177,31 @@ async function shareContextNow(member, note) {
 }
 export const cleanFocus = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 600) : '')
 
+// The support numbers, kept in the conversation like any other reply. If it can't be saved, they still see it.
+async function supportNow(req, res, member, b) {
+  const coach = coachOf(b.coach), quiet = { setHeader() {}, status() { return quiet }, json() {} }
+  try {
+    if (rateLimit(req, quiet, { max: 100, windowMs: 60 * 60 * 1000, key: `np-support-${member.id}` })) {
+      const vault = await writeVault(member)
+      await supabase.from('newpage_messages').insert([['user', clip(b.message, 2000)], ['assistant', CRISIS_REPLY]].map(([role, text]) => ({ member_id: member.id, coach, role, content: sealText(vault, 'msg', text) })))
+    }
+  } catch (err) { console.error('Could not save the support reply:', err.message) }
+  return res.json({ ...(await me(member, coach)), crisis: true })
+}
+
 // One endpoint for everything a signed-in member does: POST { action, ... }
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return res.status(405).end()
-  const signedIn = await requireMember(req, res)
+  const signedIn = await requireMember(req, res, { lapsed: req.body?.action === 'billing_portal' })
   if (!signedIn) return
   const member = await followSite(supabase, signedIn, req).catch(() => signedIn)
   await refreshContent()
   const b = req.body || {}
+
+  // Safety first: someone who may be in danger gets the support numbers whatever else is true. This
+  // comes before every limit, so running out of messages can't hide them, and it costs them nothing.
+  if (b.action === 'coach' && detectCrisis(clip(b.message, 2000))) return supportNow(req, res, member, b)
 
   // Members ($25 a month): fair-use limits, and the membership renews by itself, so there is no
   // month-by-month renewal. Sessions with a human coach are bought and booked under Tools.
@@ -998,11 +1014,6 @@ export default async function handler(req, res) {
       try { vault = await writeVault(member) } catch (err) { return res.status(err.status || 500).json({ error: err.message }) }
       const store = rows => supabase.from('newpage_messages').insert(rows.map(r => ({ member_id: member.id, coach, role: r.role, content: sealText(vault, 'msg', r.content) })))
 
-      // Safety first: this runs on every message, whatever the model would say.
-      if (detectCrisis(text)) {
-        await store([{ role: 'user', content: text }, { role: 'assistant', content: CRISIS_REPLY }])
-        return res.json({ ...(await me(member, coach)), crisis: true })
-      }
       if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'The coach isn’t switched on yet. Everything else in AI Career Coach works.', code: 'coach_off' })
 
       const data = await load(member, coach)

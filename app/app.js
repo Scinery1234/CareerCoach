@@ -17,6 +17,7 @@ import { fileToB64, resumeFileProblem } from './docfiles.js'
 import { copyText } from './ui.js'
 import { featureOn, featureFor } from '/features.js'
 import { KIT_DAYS } from '/content/kits.js'
+import { detectCrisis } from '/content/crisis.js'
 import { FEELINGS as DAY_FEELINGS, TIMES as DAY_TIMES, suggestStart } from './triage.js'
 
 const KEY = 'np_app_session'
@@ -48,7 +49,7 @@ async function call(url, body, token = session) {
     const e = new Error('We couldn’t reach AI Career Coach just then. Check your connection and try again.'); e.code = 'network'; throw e
   }
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) { const e = new Error(data.error || (res.status === 504 || res.status === 502 ? 'That took too long and was stopped. Please try again in a minute.' : res.status === 413 ? 'That’s too big to send. Try something smaller.' : 'Something went wrong. Please try again.')); e.code = data.code; e.status = res.status; e.kept = data.kept; throw e }
+  if (!res.ok) { const e = new Error(data.error || (res.status === 504 || res.status === 502 ? 'That took too long and was stopped. Please try again in a minute.' : res.status === 413 ? 'That’s too big to send. Try something smaller.' : 'Something went wrong. Please try again.')); e.code = data.code; e.status = res.status; Object.assign(e, { kept: data.kept, join: data.join, card: data.card }); throw e }
   return data
 }
 
@@ -61,7 +62,7 @@ async function act(action, body = {}, raw = false) {
     return data
   } catch (e) {
     if (e.code === 'signed_out') return signOut()
-    if (e.code === 'paused' || e.code === 'ended' || e.code === 'expired' || e.code === 'demo_over') { S.screen = 'noaccess'; S.error = e.message; S.demoOver = e.code === 'demo_over'; S.demoKept = !!e.kept; render(); return null }
+    if (e.code === 'paused' || e.code === 'ended' || e.code === 'expired' || e.code === 'demo_over') { S.screen = 'noaccess'; S.error = e.message; S.demoOver = e.code === 'demo_over'; S.demoKept = !!e.kept; S.rejoin = !!e.join; S.fixCard = !!e.card; render(); return null }
     throw e
   }
 }
@@ -110,6 +111,11 @@ function sentScreen() {
 }
 
 function noAccessScreen() {
+  // Their time ran out as they told Skaiy they may be in danger: the numbers, and nothing to buy.
+  if (S.crisis) return h('section', { class: 'screen' },
+    h('h2', {}, 'Please talk to someone now'),
+    crisisBox(),
+    h('button', { class: 'link-btn', type: 'button', onclick: () => { S.crisis = false; render() } }, 'I’m safe right now. Go on'))
   // Their free time is up, but the chat is still held: the trial picks it up where it was.
   if (S.demoOver && S.demoKept) return h('form', { class: 'screen', novalidate: true, onsubmit: keepDemo },
     h('h2', {}, 'Carry on with Skaiy'),
@@ -125,6 +131,9 @@ function noAccessScreen() {
     h('p', {}, S.error || 'This email doesn’t have access to AI Career Coach.'),
     S.demoOver
       ? h('div', { class: 'row' }, h('a', { class: 'btn btn-primary', href: '/demo' }, 'Start a fresh demo'), h('a', { class: 'btn btn-secondary', href: '/' }, 'About AI Career Coach'))
+      : S.rejoin ? h('div', { class: 'row' },
+        S.fixCard && h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => { try { location.href = (await call('/api/newpage/app', { action: 'billing_portal' })).url } catch (e) { S.error = e.message; render() } } }, 'Change my card'),
+        h('a', { class: 'btn btn-secondary', href: '/join' }, 'Join again'))
       : h('p', { class: 'muted' }, 'If you think that’s a mistake, reply to any email from us and it will be sorted out.'),
     h('button', { class: 'link-btn', type: 'button', onclick: signOut }, 'Sign out'))
 }
@@ -463,13 +472,17 @@ function planScreen() {
 // One way to talk to Skaiy, from the Coach tab or the Skaiy panel on any other screen.
 // With the Compass open beside the chat, Skaiy gets the Compass as it is on screen and the
 // step they're on, and ideas Skaiy adds go straight into the Compass.
+const crisisBox = () => h('div', { class: 'crisis', role: 'alert' }, h('b', {}, 'Support is available right now'),
+  h('p', {}, 'Call your local emergency number, or find a helpline near you at ', h('a', { href: 'https://findahelpline.com' }, 'findahelpline.com'), '. In Australia: Lifeline ', h('a', { href: 'tel:131114' }, '13 11 14'), ', any time.'))
 async function sendCoach(text) {
   const me = S.me
   text = String(text || '').trim()
   // Send is always pressable: with nothing typed it just puts the cursor in the box.
   if (!text) { (document.getElementById('dock-box') || document.getElementById('coach-box'))?.focus(); return }
   if (S.coachSending) return
-  S.coachSending = true; S.coachError = ''; S.coachTopup = false; S.crisis = false; S.coachUsed = true; if (S.resumeNudge === 'done') S.resumeNudge = ''
+  S.coachSending = true; S.coachError = ''; S.coachTopup = false; S.coachUsed = true;
+  S.crisis = detectCrisis(text) // the numbers show at once, whatever the server says or if it can't be reached
+  if (S.resumeNudge === 'done') S.resumeNudge = ''
   me.messages = [...me.messages, { role: 'user', content: text }]
   S.coachDraft = ''
   render(); scrollChat()
@@ -482,8 +495,9 @@ async function sendCoach(text) {
   } catch (err) {
     me.messages = me.messages.slice(0, -1)
     S.coachDraft = text
-    S.coachError = err.code === 'demo_cap' ? err.message + ' ' : err.message
-    S.coachTopup = err.code === 'usage_cap'
+    // Never a sales line or a limit under the support numbers.
+    S.coachError = S.crisis ? '' : err.code === 'demo_cap' ? err.message + ' ' : err.message
+    S.coachTopup = !S.crisis && err.code === 'usage_cap'
   }
   S.coachSending = false
   render(); scrollChat()
@@ -525,11 +539,10 @@ function coachScreen() {
       h('div', {}, h('b', {}, 'Set up Skaiy (2 minutes)'), h('p', { class: 'small' }, `Choose what a human coach could see, and tell Skaiy about you: ${me.hasResume === false ? 'your goals' : 'your resume'}, your Myers-Briggs type and more. Skaiy keeps notes as you chat, so you never repeat yourself.`)),
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('tools', 'context') }, 'Set up Skaiy')),
     !me.coachOn && h('p', { class: 'soft' }, 'The coach isn’t switched on yet. Everything else in AI Career Coach works.'),
-    S.crisis && h('div', { class: 'crisis', role: 'alert' }, h('b', {}, 'Support is available right now'),
-      h('p', {}, 'Call your local emergency number, or find a helpline near you at findahelpline.com. In Australia: Lifeline 13 11 14, any time.')),
     h('div', { class: 'msgs', id: 'msgs' },
       me.messages.length ? me.messages.map(m => h('div', { class: `msg ${m.role}` }, m.role === 'assistant' ? inline(m.content) : m.content))
         : h('div', { class: 'msg assistant' }, `Hi${me.member.name ? ' ' + me.member.name.split(' ')[0] : ''}. ${info.open}`),
+      S.crisis && crisisBox(),
       S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Skaiy is typing' }, '···')),
     !me.messages.length && h('div', { class: 'starters' }, starters.map(s => h('button', { class: 'chip', type: 'button', onclick: () => send(s) }, s))),
     S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
@@ -613,6 +626,9 @@ function membershipCard(me) {
 
 function scrollChat() {
   const m = document.getElementById('msgs')
+  // The support numbers are what they see, wherever the conversation had got to.
+  const help = S.crisis && document.querySelector('.msgs .crisis')
+  if (help) { const d = document.getElementById('dock-msgs'); if (d) d.scrollTop = d.scrollHeight; else scrollTo({ top: help.getBoundingClientRect().top + scrollY - 70 }); return }
   // After a 9 or 10, the support numbers come first on screen.
   const box = m && S.coach === 'charge' && isStrong(lastSaid(S.me)) && [...m.querySelectorAll('.support-box')].at(-1)
   if (box) { scrollTo({ top: box.getBoundingClientRect().top + scrollY - 70 }); return }
@@ -651,10 +667,10 @@ function skyDock() {
         h('button', { class: 'link-btn', type: 'button', onclick: () => go('coach') }, 'Full screen'),
         h('button', { class: 'sd-min', type: 'button', 'aria-label': 'Minimise Skaiy', onclick: () => setDock('min') }, '–'))),
     inCompass && h('p', { class: 'small muted sd-note' }, 'Skaiy can see your Compass and the step you’re on, and can add to it when you say yes.'),
-    S.crisis && h('div', { class: 'crisis', role: 'alert' }, h('b', {}, 'Support is available right now'), h('p', {}, 'Call your local emergency number, or find a helpline near you at findahelpline.com. In Australia: Lifeline 13 11 14, any time.')),
     h('div', { class: 'msgs sd-msgs', id: 'dock-msgs', 'aria-live': 'polite' },
       msgs.length ? msgs.map(m => h('div', { class: `msg ${m.role}` }, m.role === 'assistant' ? inline(m.content) : m.content))
         : h('div', { class: 'msg assistant' }, `Hi${me.member.name ? ' ' + me.member.name.split(' ')[0] : ''}. ${info.open}`),
+      S.crisis && crisisBox(),
       S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Skaiy is typing' }, '···')),
     inCompass && !S.coachSending && h('div', { class: 'starters' }, (compassWhere()?.compassStep === 4 ? ['Ask me about things I know', 'Ask me about what I can do', 'Ask me about what I care about'] : ['Help me with this step', S.me.member.demo?.free ? 'What stands out in my answers?' : 'Suggest some ideas from my answers']).map(t => h('button', { class: 'chip small', type: 'button', onclick: () => sendCoach(t) }, t))),
     S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
@@ -970,11 +986,10 @@ function demoCoach(me, send) {
         h('div', { class: 'demo-head' }, h('h2', {}, 'Skaiy'), h('span', { class: 'hand' }, 'your AI career coach'),
           (() => { const info = me.coaches.find(c => c.id === S.coach) || me.coaches[0]; return h('button', { class: 'chip focus-btn', type: 'button', 'aria-haspopup': 'dialog', onclick: () => openSky(ctx) }, focusIcon(info.id, 22), h('span', { class: 'muted' }, 'Focus: '), h('b', {}, info.name), ' ▾') })()),
         !me.coachOn && h('p', { class: 'soft' }, 'Skaiy isn’t available right now. Please try the demo again a little later.'),
-        S.crisis && h('div', { class: 'crisis', role: 'alert' }, h('b', {}, 'Support is available right now'),
-          h('p', {}, 'Call your local emergency number, or find a helpline near you at findahelpline.com. In Australia: Lifeline 13 11 14, any time.')),
         h('div', { class: 'msgs', id: 'msgs' },
           me.messages.length ? me.messages.flatMap(m => [h('div', { class: `msg ${m.role}` }, m.role === 'assistant' ? inline(m.content) : m.content), S.coach === 'charge' && m.role === 'user' && isStrong(m.content) && supportBox()])
             : h('div', { class: 'msg assistant' }, info.open),
+          S.crisis && crisisBox(),
           S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Skaiy is typing' }, '···'),
           firstTurn && !S.coachSending && h('div', { class: 'starters' }, starters.map(t => h('button', { class: 'chip', type: 'button', onclick: () => send(t) }, t))),
           rate && !S.coachSending && h('div', { class: 'rate', role: 'group', 'aria-label': 'From 1 to 10' }, Array.from({ length: 10 }, (_, i) => h('button', { type: 'button', onclick: () => send(String(i + 1)) }, String(i + 1)))),
