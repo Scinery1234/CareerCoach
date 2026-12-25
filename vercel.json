@@ -40,6 +40,10 @@
       "maxDuration": 300,
       "includeFiles": "{api/_py/**,features.js}"
     },
+    "api/newpage/guide.js": {
+      "maxDuration": 30,
+      "includeFiles": "{lib/fonts/**,dwl/**/index.html,ai-career-coaching/**/index.html}"
+    },
     "api/newpage/app.js": {
       "maxDuration": 300
     },
