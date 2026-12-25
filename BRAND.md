@@ -178,7 +178,7 @@ It looks like a highlighter stroke across the lower half of the words. Use it on
 - **Price facts:**
   - $500 for 4 weeks, including one 60-minute 1:1 session with Vik
   - optional renewal at $500 a month, including a monthly session
-  - extra 1:1 hours $250
+  - extra 1:1 hours $150
   - full refund within 7 days, or the next month free if you do the four weeks and don't move forward
   - prices include GST
   - 5 full scholarships a month, supported by Purposefields

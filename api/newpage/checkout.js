@@ -66,6 +66,11 @@ export default async function handler(req, res) {
     const { data: taken } = await supabase.from('newpage_members').select('id, source').eq('email', email).maybeSingle()
     if (taken && taken.source !== 'demo') return res.status(409).json({ error: 'That email already has an AI Career Coach account. Sign in with it at /app, or use a different email to keep this demo.', code: 'email_taken' })
     demoMember = live.id
+  } else {
+    // A second membership would leave the first one charging with nothing in the app to cancel it.
+    // Someone who has cancelled, or whose access has run out, can join again.
+    const { data: has } = await supabase.from('newpage_members').select('id, status, source, stripe_subscription_id, cancel_at, access_until').eq('email', email).maybeSingle()
+    if (has?.status === 'active' && has.source !== 'demo' && has.stripe_subscription_id && !has.cancel_at && new Date(has.access_until || 0) > new Date()) return res.status(409).json({ error: 'You already have a membership with that email. Use “Member sign in” at the top, and we’ll email you a link.', code: 'already_member' })
   }
   try {
     const session = await stripe().checkout.sessions.create(toolsSessionParams({ email, name, demoMember, to: b.to, brand: brandOfReq(req), origin: originOf(req) }))

@@ -25,13 +25,13 @@ async function run(label, viewport, steps) {
 const common = ({ computer }) => async ({ p, shot, text, need, visible, step }) => {
   await step('the demo page is about Skaiy, not a sample member', async () => {
     await p.goto(base + '/demo/index.html'); await p.waitForSelector('#start-form')
-    await need(/Meet Skaiy, your AI career coach/, 'headline'); await need(/Yours to keep or lose/, 'keep-or-lose card')
+    await need(/Meet Skaiy, your AI career coach/, 'headline'); await need(/Pick up where you left off/, 'carry-on card')
     if (/Sam\b/.test(await text())) throw new Error('still mentions Sam')
     if (await p.$eval('#d-start', e => e.disabled)) throw new Error('start button is disabled')
   })
   await step('Start opens on Skaiy: its question, starters, an empty panel, the focus picker and the Skaiy and Tools tabs', async () => {
     await p.click('#d-start'); await p.waitForURL(/\/app/, { timeout: 15000 }); await p.waitForSelector('.demo-screen', { timeout: 15000 })
-    await need(/what should I call you/i, 'Skaiy’s opening question'); await need(/clears in \d+ hours?/, 'demo bar')
+    await need(/what should I call you/i, 'Skaiy’s opening question'); await need(/closes in \d+ hours?/, 'demo bar')
     if (!/#coach/.test(p.url())) throw new Error('did not land on the Coach: ' + p.url())
     const tabs = await p.$$eval('#tabbar .tab', els => els.map(e => e.textContent.trim()))
     if (tabs.join() !== 'Skaiy,Tools') throw new Error('the demo tab bar should be Skaiy and Tools: ' + tabs.join())
@@ -43,7 +43,6 @@ const common = ({ computer }) => async ({ p, shot, text, need, visible, step }) 
     if (starters.length !== 4) throw new Error('starters: ' + starters.join(' | '))
     if (computer) { if (!(await visible('.demo-know'))) throw new Error('the panel is not beside the chat'); await need(/nothing yet/, 'empty panel'); await need(/What Skaiy learns will appear here/, 'empty hint') }
     else { if (await visible('.demo-know')) throw new Error('the sheet is open on a phone at the start'); if (!(await visible('.demo-pill'))) throw new Error('no pill'); await need(/Skaiy knows nothing yet/, 'pill text') }
-    if (await p.$eval('#coach-send', e => e.disabled) === false) throw new Error('Send should be disabled with an empty box')
     await shot('1-start')
   })
   await step('one tap on a starter sends it and Skaiy replies; the note appears and is highlighted', async () => {

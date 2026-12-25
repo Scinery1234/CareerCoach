@@ -27,6 +27,13 @@ test('round trip, random every time, and not readable without the key', () => {
   assert.equal(v.text('x', 'é 日本語 🎯').length > 10 && v.read('x', v.text('x', 'é 日本語 🎯')), 'é 日本語 🎯')
 })
 
+test('empty text survives the round trip: a new note is blank, not unreadable', () => {
+  process.env.NEWPAGE_MEMORY_KEY = k()
+  const v = makeVault(M1, unwrapKey(newWrappedKey(M1), M1))
+  assert.equal(v.read('note:body', v.text('note:body', '')), '')
+  assert.throws(() => makeVault(M2, unwrapKey(newWrappedKey(M2), M2)).readJson('x', { enc: v.text('x', '') }), 'still checked against its member')
+})
+
 test('values are bound to their member and field, and tampering is caught', () => {
   process.env.NEWPAGE_MEMORY_KEY = k()
   const key = unwrapKey(newWrappedKey(M1), M1)

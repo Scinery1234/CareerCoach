@@ -23,7 +23,7 @@
   var FROM = /AI Career Coach/g, TO = 'Do With Life'
   function fixText(node) {
     if (node.nodeType === 3) { if (node.nodeValue.indexOf('AI Career Coach') > -1) node.nodeValue = node.nodeValue.replace(FROM, TO); return }
-    if (node.nodeType !== 1 || node.tagName === 'SCRIPT' || node.tagName === 'STYLE' || node.tagName === 'TEXTAREA') return
+    if (node.nodeType !== 1 || node.tagName === 'SCRIPT' || node.tagName === 'STYLE' || node.tagName === 'TEXTAREA' || node.hasAttribute('data-both-brands')) return // data-both-brands: text that names the two sites side by side
     ;['aria-label', 'title', 'placeholder', 'alt'].forEach(function (a) { var v = node.getAttribute(a); if (v && v.indexOf('AI Career Coach') > -1) node.setAttribute(a, v.replace(FROM, TO)) })
     for (var c = node.firstChild; c; c = c.nextSibling) fixText(c)
   }

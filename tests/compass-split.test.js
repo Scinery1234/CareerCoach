@@ -122,3 +122,13 @@ test('every place that offers the Compass free says it is the first five steps',
   assert.match(page('terms/index.html'), /steps 1 to 5 of the Compass free/)
   assert.ok(!/explore the Compass for 24 hours/.test(page('dwl/compass/index.html')))
 })
+
+test('a current member can’t buy a second membership; someone who cancelled or lapsed can come back', async () => {
+  const day = n => new Date(Date.now() + n * 864e5).toISOString()
+  const add = (email, o) => db.rows('newpage_members').push({ id: crypto.randomUUID(), email, status: 'active', source: 'tools', stripe_subscription_id: 'sub_' + email, cancel_at: null, access_until: day(20), ...o })
+  add('current@example.com', {}); add('cancelled@example.com', { cancel_at: day(5) }); add('lapsed@example.com', { access_until: day(-3) }); add('gift@example.com', { stripe_subscription_id: null })
+  const start = async email => { const r = res(); await checkout({ method: 'POST', headers: { 'x-forwarded-for': `10.9.0.${++ip}` }, body: { action: 'start', name: 'Sam', email } }, r); return r }
+  const before = paid.length, no = await start('Current@Example.com')
+  assert.equal(no.code, 409); assert.equal(no.body.code, 'already_member'); assert.equal(paid.length, before, 'Stripe is never asked')
+  for (const e of ['cancelled@example.com', 'lapsed@example.com', 'gift@example.com', 'new@example.com']) assert.equal((await start(e)).code, 200, e)
+})
