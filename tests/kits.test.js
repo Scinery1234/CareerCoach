@@ -58,9 +58,9 @@ test('Skaiy opens the chat with the question the page asked', () => {
 })
 
 test('an email opens the kit: a week with Skaiy and the tools, and one email with all of it', async () => {
-  const s = await start('direction', { picks: ['people', 'flexible', 'learning'] })
+  const values = ['Balance', 'Learning', 'Family', 'Creativity', 'Calm'], s = await start('direction', { values })
   assert.ok(Math.abs(days(memberOf(s)) - 1) < 0.01, 'a day before we have their email')
-  const r = await kit(s, { answers: { need: 'direction' }, picks: ['people', 'flexible', 'learning'] })
+  const r = await kit(s, { answers: { need: 'direction' }, values })
   assert.equal(r.code, 200, JSON.stringify(r.body))
   const m = memberOf(s)
   assert.equal(m.demo_email, 'a@example.com'); assert.ok(Math.abs(days(m) - KIT_DAYS) < 0.01)
@@ -68,8 +68,8 @@ test('an email opens the kit: a week with Skaiy and the tools, and one email wit
   assert.equal(db.rows('newpage_leads').at(-1).quadrant, 'explore')
 
   const mail = mails.at(-1), t = text(mail)
-  assert.match(mail.subject, /three directions/)
-  for (const has of ['Learning and development', 'The Compass, with your picks in it', 'Skaiy, your AI coach', 'Your 4-week plan', 'Questions for a career conversation', 'Do ten minutes of homework', 'Keep this email to yourself']) assert.ok(t.includes(has), has)
+  assert.equal(mail.subject, 'Your Compass is open, with step 1 started')
+  for (const has of ['Balance, Learning, Family, Creativity and Calm', 'The Compass, with step 1 started', 'Skaiy, your AI coach', 'Your 4-week plan', 'Questions for a career conversation', 'Do ten minutes of homework', 'Keep this email to yourself']) assert.ok(t.includes(has), has)
   for (const not of ['undefined', 'NaN', 'Retake the quiz', 'human coach', '$150']) assert.ok(!t.includes(not), not)
   assert.ok(!/\/book\b|\/join\b/.test(mail.html), 'no call and no sign-up pitch')
   // The buttons open their own chat and Compass, with no sign-in.
@@ -77,7 +77,7 @@ test('an email opens the kit: a week with Skaiy and the tools, and one email wit
   assert.equal(readToken((await call(authApi, { action: 'verify', token: decodeURIComponent(link) })).body.session, 'session').sub, m.id)
 
   // Giving it again later never adds more time.
-  const until = m.access_until; await kit(s, { answers: { need: 'direction' }, picks: ['people', 'flexible', 'learning'] })
+  const until = m.access_until; await kit(s, { answers: { need: 'direction' }, values })
   assert.equal(memberOf(s).access_until, until)
 })
 
@@ -109,4 +109,17 @@ test('saving a chat from inside it gives the same week', async () => {
   const r = await call(demoApi, { action: 'save_email', token: s, email: 'b@example.com' })
   assert.equal(r.code, 200); assert.equal(r.body.caps.messages, KIT_MESSAGES); assert.ok(days(memberOf(s)) > 6.9)
   assert.match(text(mails.at(-1)), /Your free chat stays open until \w+day \d+ \w+/)
+})
+
+test('we never suggest a direction: the Compass opens with their values and an empty list of ideas', async () => {
+  const { VALUES, QUICK_VALUES, cleanValues } = await import('../content/values.js')
+  assert.equal(VALUES.length, 45); assert.ok(QUICK_VALUES.every(v => VALUES.includes(v)) && new Set(QUICK_VALUES).size === QUICK_VALUES.length)
+  for (const bad of [null, ['Calm'], ['Calm', 'Calm', 'Care', 'Fun', 'Home'], ['Calm', 'Care', 'Fun', 'Home', 'toString'], ['Calm', 'Care', 'Fun', 'Home', 7]]) assert.equal(cleanValues(bad), null)
+  const five = ['Nature', 'Peace', 'Learning', 'Family', 'Fun'], s = await start('direction', { values: five })
+  const get = async body => (await call(app, body, { authorization: `Bearer ${s}` })).body
+  const c = (await get({ action: 'tool_get', tool: 'compass' })).data
+  assert.deepEqual(c.values, five); assert.deepEqual(c.ideas, []); assert.equal(c.step, 0)
+  const me = await get({ action: 'me', home: true })
+  assert.match(me.messages.at(-1).content, /Nature, Peace, Learning, Family and Fun/); assert.deepEqual(me.member.demo.starters, five)
+  assert.match(DEMO_NEEDS.direction.lead, /Never suggest a career, job, field or direction yourself/)
 })

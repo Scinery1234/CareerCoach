@@ -3,10 +3,11 @@
 // (content/kits.js): what they just asked for, the Compass, a week with Skaiy, a plan and a guide.
 //   start, other, applications, interviews   answer Skaiy's first question, and Skaiy replies in the chat
 //   resume, cover letters   paste an ad, see what that employer wants most, then the writer
-//   direction               pick three things, see three directions, then the Compass
+//   direction               start step 1 of the Compass here, then carry on inside it. We never suggest
+//                           a direction ourselves: the Compass is where that comes from.
 //   recover                 support numbers first, no email needed; then a gentle chat
 import { createChat, openChat, post } from '/try/start.js'
-import { PICKS, PICK_COUNT, directionsFor } from '/content/directions.js'
+import { QUICK_VALUES, VALUE_COUNT } from '/content/values.js'
 import { kitOf, sayOf } from '/content/kits.js'
 import { detectCrisis } from '/content/crisis.js'
 
@@ -39,7 +40,7 @@ export function h(tag, attrs, ...kids) {
 // o: root (where to draw), part (the job tool they tapped, if any), source, brand, sessionId,
 //    onBack(), onEmail(need) when the email screen first shows, onChat(), onLead(need)
 export function openStep(need, o) {
-  const S = { stage: 'ask', focus: o.part || null, busy: '', error: '', email: kept(EMAIL_KEY), emailError: '', emailSeen: false, mailed: true, picks: [], ad: '', found: null, noAd: false, session: null, jobs: [], said: '', draft: '' }
+  const S = { stage: 'ask', focus: o.part || null, busy: '', error: '', email: kept(EMAIL_KEY), emailError: '', emailSeen: false, mailed: true, values: [], ad: '', found: null, noAd: false, session: null, jobs: [], said: '', draft: '' }
   const part = () => (need === 'job' ? S.focus : null)
   const kit = () => kitOf(need, S.focus)
   const pastes = () => ['resume', 'cover'].includes(part())
@@ -73,7 +74,7 @@ export function openStep(need, o) {
     S.busy = ''
     if (next) go(next); else draw()
   }
-  const extras = () => ({ ...(S.focus ? { focus: S.focus } : {}), ...(need === 'direction' ? { picks: S.picks } : {}) })
+  const extras = () => ({ ...(S.focus ? { focus: S.focus } : {}), ...(need === 'direction' ? { values: S.values } : {}) })
   const chatSession = async () => (S.session ||= await createChat(need, { ...o.source, ...extras() }))
   const enter = where => { try { openChat(S.session, where); o.onChat?.() } catch (e) { S.busy = ''; S.error = S.emailError = e.message; draw() } }
   const errorLine = () => S.error && h('p', { class: 's-error', role: 'alert' }, S.error)
@@ -87,8 +88,8 @@ export function openStep(need, o) {
   // The first row is always what they just asked for, in their own words where we can.
   const short = t => (t.length > 36 ? t.slice(0, 34).trimEnd() + '…' : t)
   function firstRow() {
-    if (need === 'direction') return ['Three directions that fit your picks', `The first is ${directionsFor(S.picks)[0].title.toLowerCase()}`]
     if (S.found) return [`What ${S.found.company || 'this employer'} wants most`, `First: ${S.found.wants[0].want.toLowerCase()}`]
+    if (need === 'direction') return null // the Compass is the first thing in this kit
     if (need === 'recover') return FOCUS_ROW[S.focus]
     if (S.noAd) return part() === 'cover' ? ['Help with your letter, from Skaiy', 'You don’t need a job ad to start'] : null
     return ['Skaiy’s answer to what you said', `“${short(S.said)}”`]
@@ -104,7 +105,7 @@ export function openStep(need, o) {
         h('input', { id: 's-email', type: 'email', autocomplete: 'email', inputmode: 'email', maxlength: '200', placeholder: 'Your email', value: S.email, 'aria-invalid': S.emailError ? 'true' : null, oninput: e => { S.email = e.target.value } }),
         h('div', { class: 's-hp', 'aria-hidden': 'true' }, h('input', { id: 's-website', type: 'text', tabindex: '-1', autocomplete: 'off' })),
         S.emailError && h('p', { class: 's-error', role: 'alert' }, S.emailError),
-        h('button', { class: 's-btn', type: 'submit', disabled: !!S.busy }, S.busy === 'email' ? 'Opening your kit…' : 'Open my kit'),
+        h('button', { class: 's-btn', type: 'submit', disabled: !!S.busy }, S.busy === 'email' ? 'Opening…' : need === 'direction' ? 'Open my Compass' : 'Open my kit'),
         h('p', { class: 's-small' }, 'Free for 7 days, no card. It opens now, and we email you a copy. Unsubscribe any time.')),
       need === 'recover' && h('p', { class: 's-small' }, 'Want a person instead? Call Lifeline on ', h('a', { href: 'tel:131114' }, '13 11 14'), ', any time.')
     ]
@@ -124,6 +125,7 @@ export function openStep(need, o) {
       // An answer to Skaiy goes straight into the chat, where Skaiy replies to it (app.js reads this).
       if (S.said) keep('np-say', S.said)
       if (S.said || need === 'recover') return enter('coach')
+      if (need === 'direction') return enter('tools/compass')
       if (S.noAd) return enter(part() === 'cover' ? 'coach' : 'tools/resume')
       S.busy = ''; go('kit')
     } catch (err) { S.emailError = err.message; S.busy = ''; draw() }
@@ -187,13 +189,14 @@ export function openStep(need, o) {
       JOB_PARTS.map(([key, title, text]) => h('button', { class: 's-choice', type: 'button', 'data-part': key, onclick: () => { Object.assign(S, { focus: key, session: null }); go('ask') } }, h('b', {}, title), h('span', {}, text)))
     ],
     direction: () => [
-      h('h1', {}, 'What would you hate to lose about work?'),
-      h('p', {}, 'Pick three, from any job or one you’d like.'),
-      h('div', { class: 's-picks', role: 'group', 'aria-label': 'Pick three' }, PICKS.map(p => {
-        const on = S.picks.includes(p.v)
-        return h('button', { class: 's-pick', type: 'button', id: 'pick-' + p.v, 'aria-pressed': String(on), disabled: !on && S.picks.length >= PICK_COUNT, onclick: () => { S.picks = on ? S.picks.filter(x => x !== p.v) : [...S.picks, p.v]; draw() } }, p.l)
+      h('span', { class: 's-tag' }, 'The Compass · step 1 of 10'),
+      h('h1', {}, 'What matters most to you?'),
+      h('p', {}, 'Pick five. You can change them later.'),
+      h('div', { class: 's-picks', role: 'group', 'aria-label': 'Pick five' }, QUICK_VALUES.map((v, i) => {
+        const on = S.values.includes(v)
+        return h('button', { class: 's-pick', type: 'button', id: 'pick-' + i, 'aria-pressed': String(on), disabled: !on && S.values.length >= VALUE_COUNT, onclick: () => { S.values = on ? S.values.filter(x => x !== v) : [...S.values, v]; draw() } }, v)
       })),
-      h('button', { class: 's-btn', type: 'button', disabled: S.picks.length !== PICK_COUNT, onclick: () => { S.session = null; go('email') } }, S.picks.length === PICK_COUNT ? 'Show me three directions' : `Pick ${PICK_COUNT - S.picks.length} more`)
+      h('button', { class: 's-btn', type: 'button', disabled: S.values.length !== VALUE_COUNT, onclick: () => { S.session = null; go('email') } }, S.values.length === VALUE_COUNT ? 'Next' : `Pick ${VALUE_COUNT - S.values.length} more`)
     ]
   }
   const askScreen = () => (pastes() ? adScreen() : sayOf(need, S.focus) ? sayScreen(sayOf(need, S.focus)) : asks[need]())
@@ -206,15 +209,7 @@ export function openStep(need, o) {
       ? [h('span', {}, 'Better to find out now. Try a different job.'), h('button', { class: 's-btn s-dark', type: 'button', disabled: !!S.busy, onclick: () => { S.found = null; S.ad = ''; go('ask') } }, `Try another job (${MAX_JOBS - S.jobs.length} left)`)]
       : [h('span', {}, 'That tells you something. The Compass helps you work out what would fit.'), h('button', { class: 's-btn s-dark', type: 'button', disabled: !!S.busy, onclick: () => enter('tools/compass') }, 'Find what fits me')],
     otherJobs())
-  const resultScreen = () => (need === 'direction' ? [
-    h('span', { class: 's-tag' }, 'You’d hate to lose: ' + S.picks.map(v => PICKS.find(p => p.v === v).l.toLowerCase()).join(', ')),
-    h('h1', {}, 'Three directions worth a look'),
-    h('div', { class: 's-cards' }, directionsFor(S.picks).map(d => h('div', { class: 's-card' }, h('b', {}, d.title), h('span', {}, d.text), h('small', {}, 'Fits: ' + d.fits.join(', ').toLowerCase())))),
-    h('p', {}, 'These are ideas to test, not answers. The Compass is where you narrow them down, and they’re already in it.'),
-    main('go', 'Open my Compass', 'Opening…', () => enter('tools/compass')),
-    talk('Or talk it through with Skaiy'),
-    sentLine()
-  ] : [
+  const resultScreen = () => [
     h('span', { class: 's-tag' }, S.found.title === 'this job' ? 'From the ad you pasted' : S.found.title),
     h('h1', {}, 'What this employer wants most'),
     h('ol', { class: 's-list' }, S.found.wants.map(w => h('li', {}, h('b', {}, w.want), w.why && h('span', {}, w.why)))),
@@ -227,6 +222,6 @@ export function openStep(need, o) {
     sentLine(),
     moreJobs(),
     talk('Or talk it through with Skaiy')
-  ])
+  ]
   draw(true)
 }

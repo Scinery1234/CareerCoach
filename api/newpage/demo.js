@@ -1,8 +1,7 @@
 import { supabase } from '../../lib/supabase.js'
 import { needOf } from '../../quiz-logic.js'
 import { KEEP_CHAT_DAYS, CARD_LABELS, cleanCard, cleanFocus, demoCaps } from '../../lib/newpage-demo-config.js'
-import { cleanPicks, directionsFor, picksText, pickOf } from '../../content/directions.js'
-import { cleanValues, directionsForValues } from '../../content/values.js'
+import { cleanValues } from '../../content/values.js'
 import { AD_MIN, AD_MAX, JOB_AD_SCHEMA, JOB_AD_SYSTEM, jobAdPrompt, cleanJobAd, adTitle } from '../../lib/newpage-jobad.js'
 import { askJson, IDEAS_MODEL } from '../../lib/newpage-coach.js'
 import { cleanCompass } from '../../lib/newpage-tools.js'
@@ -24,10 +23,8 @@ function cleanSource(s, req, need) {
   if (s?.me === true) out.me = true
   if (s?.via === 'quiz') out.via = 'quiz'
   if (cleanFocus(need, s?.focus)) out.focus = s.focus
-  const picks = cleanPicks(s?.picks)
-  if (picks) out.picks = picks
   const values = cleanValues(s?.values)
-  if (values && !picks) out.values = values
+  if (values) out.values = values
   return out
 }
 
@@ -176,17 +173,11 @@ export default async function handler(req, res) {
         const { data: msgs } = await supabase.from('newpage_messages').select('id, content').eq('member_id', made.id)
         for (const x of msgs || []) await supabase.from('newpage_messages').update({ content: vault.text('msg', x.content) }).eq('id', x.id)
       }
-      // What they'd hate to lose: noted for Skaiy, and waiting in the Compass with the directions we showed.
-      const picks = m?.demo_need === 'direction' ? cleanPicks(m.demo_source?.picks) : null
-      if (picks) {
-        await supabase.from('newpage_memory').insert({ member_id: m.id, note: sealText(vault, 'mem', `Would hate to lose these at work: ${picksText(picks)}.`) })
-        await supabase.from('newpage_tools').upsert({ member_id: m.id, tool: 'compass', data: cleanCompass({ v: 3, values: picks.map(p => pickOf(p).value), ideas: directionsFor(picks).map(d => d.title) }), updated_at: new Date().toISOString() }, { onConflict: 'member_id,tool' })
-      }
-      // The five values from the free first step on dowithlife.com, most important first.
+      // The five values they picked on the page: noted for Skaiy, and waiting in step 1 of the Compass.
       const values = m?.demo_need === 'direction' ? cleanValues(m.demo_source?.values) : null
       if (values) {
-        await supabase.from('newpage_memory').insert({ member_id: m.id, note: sealText(vault, 'mem', `Their five values, most important first: ${values.join(', ')}.`) })
-        await supabase.from('newpage_tools').upsert({ member_id: m.id, tool: 'compass', data: cleanCompass({ v: 3, values, ideas: directionsForValues(values).map(d => d.title) }), updated_at: new Date().toISOString() }, { onConflict: 'member_id,tool' })
+        await supabase.from('newpage_memory').insert({ member_id: m.id, note: sealText(vault, 'mem', `Five values that matter most to them: ${values.join(', ')}.`) })
+        await supabase.from('newpage_tools').upsert({ member_id: m.id, tool: 'compass', data: cleanCompass({ v: 3, values }), updated_at: new Date().toISOString() }, { onConflict: 'member_id,tool' })
       }
       return res.json({ session: made.session, hours: test ? TEST_DEMO.hours : DEMO.hours, caps: test ? TEST_DEMO.caps : DEMO.caps })
     } catch (err) {

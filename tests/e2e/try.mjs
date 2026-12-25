@@ -25,11 +25,11 @@ const inChat = async (p, name) => { await p.waitForURL(/\/app/); await p.waitFor
 const uncut = async p => { if (!(await p.evaluate(() => { const q = [...document.querySelectorAll('.msg.assistant, .starters, .rate')].at(-1).getBoundingClientRect(), d = document.querySelector('.demo-dock').getBoundingClientRect(); return q.bottom <= d.top + 2 && document.querySelector('.msg').getBoundingClientRect().top >= 0 }))) throw new Error('Skaiy’s question or its replies are cut off') }
 const mailsTo = async (p, to) => (await (await p.request.get(base + '/__mails')).json()).filter(m => [m.to].flat().includes(to))
 // The email screen: the box and its button are on the first phone screen, and an answer comes before anything opens.
-const giveEmail = async ({ p, shot, fits, has }, to, { title, first }) => {
-  await has(title); await has(first); await has('Where should we send it?'); await fits(); await p.waitForTimeout(250); await shot('3-email')
+const giveEmail = async ({ p, shot, fits, has }, to, { title, first, button = 'Open my kit' }) => {
+  await has(title); await has('Where should we send it?'); { const top = await p.$eval('.s-kit li.mine', x => x.innerText); if (!top.includes(first) || top.includes('“”')) throw new Error('the first row says: ' + top) } await fits(); await p.waitForTimeout(250); await shot('3-email')
   const y = await p.$eval('.s-email .s-btn', x => x.getBoundingClientRect().bottom); if (y > 640) throw new Error('the button falls below the fold: ' + y)
   if (await p.evaluate(() => /Two more|1:1|call with/i.test(document.querySelector('.step').innerText))) throw new Error('promises something else')
-  await p.fill('#s-email', 'nope'); await p.click('text=Open my kit'); await has('doesn’t look right'); await p.fill('#s-email', to); await p.click('text=Open my kit')
+  await p.fill('#s-email', 'nope'); await p.click('text=' + button); await has('doesn’t look right'); await p.fill('#s-email', to); await p.click('text=' + button)
 }
 const kitMail = async (p, to, ...words) => { const m = (await mailsTo(p, to)).at(-1); if (!m) throw new Error('no kit email'); for (const w of ['4-week plan', 'tools/compass', '#coach', ...words]) if (!m.html.includes(w)) throw new Error('not in the kit email: ' + w); return m }
 const linkIn = (m, where) => m.html.match(new RegExp(`href="([^"]*/app\\?t=[^"]+#${where})"`))[1].replace(/&amp;/g, '&').replace(/^https?:\/\/[^/]+/, base) // never the live site
@@ -58,7 +58,7 @@ for (const from of ['try', 'quiz']) {
   })
   await visit(from + '-charge', async t => { const { p, shot, fits, has, say } = t
     await open(t, 'recover'); await has('13 11 14'); await fits(); await p.waitForTimeout(300); await shot('2-support'); if (await p.$('#s-email')) throw new Error('the support numbers must come before any email')
-    await p.click('[data-focus="charge"]'); await giveEmail(t, from + 'charge@example.com', { title: 'whenever you’re ready', first: '13 11 14' }); await inChat(p, 'Reducing the charge'); await uncut(p); await fits(); await shot('4-chat')
+    await p.click('[data-focus="charge"]'); await has('Call Lifeline on 13 11 14'); await giveEmail(t, from + 'charge@example.com', { title: 'whenever you’re ready', first: 'Reducing the charge' }); await inChat(p, 'Reducing the charge'); await uncut(p); await fits(); await shot('4-chat')
     await p.click('.rate button:nth-child(9)'); await has('You can talk to a person now'); await p.waitForFunction(() => !document.querySelector('.typing')); await p.waitForTimeout(200); await shot('5-nine'); await fits(); if (!(await p.evaluate(() => { const b = document.querySelector('.support-box').getBoundingClientRect(); return b.top >= 0 && b.bottom <= document.querySelector('.demo-dock').getBoundingClientRect().top + 2 }))) throw new Error('the support numbers are cut off')
     await say('rate again'); await p.waitForSelector('.rate'); await p.click('.rate button:nth-child(5)'); await p.waitForFunction(() => !document.querySelector('.typing') && !document.querySelector('.rate')); await p.waitForTimeout(200); if (await p.$('text=In your kit')) throw new Error('a tool is pushed at someone recovering')
     if (await p.$$eval('.support-box', x => x.length) !== 1) throw new Error('support should show once, for the nine')
@@ -91,12 +91,14 @@ for (const from of ['try', 'quiz']) {
     await open(t, 'job', 'interview'); await has('What job is the interview for'); await p.click('text=Get Skaiy’s answer'); await has('Write a few words first'); await p.fill('#s-say', 'Team leader at a council library'); await fits(); await shot('2-ask'); await p.click('text=Get Skaiy’s answer')
     await giveEmail(t, from + 'int@example.com', { title: 'Your Interview Kit is ready', first: 'Team leader at a council library' }); await inChat(p); await has('Team leader at a council library'); await fits(); await shot('4-chat'); if ((await kitMail(p, from + 'int@example.com', 'Interview questions')).html.includes('council library')) throw new Error('their words are in the email')
   })
+  // "I don't know what I want" starts the Compass. We never name a direction or a job.
   await visit(from + '-direction', async t => { const { p, shot, fits, has } = t, to = from + 'dir@example.com'
-    await open(t, 'direction'); await p.waitForSelector('.s-pick'); for (const v of ['people', 'flexible', 'learning']) await p.click('#pick-' + v); await fits(); await p.waitForTimeout(300); await shot('2-picks')
-    { const y = await p.$eval('.step .s-btn', x => x.getBoundingClientRect().bottom); if (y > 660) throw new Error('the button falls below the fold: ' + y) }
-    await p.click('text=Show me three directions'); await giveEmail(t, to, { title: 'Your Direction Kit is ready', first: 'Three directions that fit your picks' }); await has('Three directions worth a look'); await has('on its way to ' + to); await fits(); await p.waitForTimeout(300); await p.screenshot({ path: `${shots}/${from}-direction-4-kit.png`, fullPage: true })
-    await kitMail(p, to, 'Three directions', 'Learning and development')
-    await p.click('text=Open my Compass'); await p.waitForURL(/#tools\/compass/); await p.waitForTimeout(700); await fits(); await shot('5-compass')
+    await open(t, 'direction'); await has('What matters most to you?'); for (const v of ['Balance', 'Learning', 'Family', 'Making a difference', 'Calm']) await p.click(`.s-pick >> text="${v}"`); await fits(); await p.waitForTimeout(300); await shot('2-values')
+    { const y = await p.$eval('.step .s-btn', x => x.getBoundingClientRect().bottom); if (y > 640) throw new Error('the button falls below the fold: ' + y) }
+    await p.click('.step .s-btn'); await giveEmail(t, to, { title: 'Your Compass Kit is ready', first: 'The Compass, with step 1 started', button: 'Open my Compass' })
+    await p.waitForURL(/#tools\/compass/); await p.waitForSelector('.cp-body'); await p.waitForTimeout(700); await fits(); await shot('4-compass'); for (let n = 0; n < 5 && await p.$('text=Skip'); n++) { await p.click('text=Skip'); await p.waitForTimeout(300) } await has('5 of 10 chosen'); await shot('5-step1')
+    if (await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), a = r('.sky-fab'), b = r('.cp-footer'); return a.bottom > b.top && a.left < b.right })) throw new Error('Skaiy’s button covers Next')
+    const html = (await kitMail(p, to, 'Balance, Learning, Family, Making a difference and Calm')).html; if (/worth a look|Learning and development/.test(html)) throw new Error('the email suggests a direction')
   })
   // Someone in danger gets the numbers straight away, and can go on with no email.
   await visit(from + '-crisis', async t => { const { p, shot, fits, has } = t

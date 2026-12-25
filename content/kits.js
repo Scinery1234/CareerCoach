@@ -42,7 +42,7 @@ const GUIDES = {
   scripts: { id: 'lib-scripts', title: 'Scripts for hard work conversations', short: 'Scripts for hard conversations', text: 'Your first sentence for each one' }
 }
 
-const COMPASS = { id: 'compass', title: 'The Compass', text: 'Ten short steps to a clear direction', where: 'tools/compass', button: 'Open my Compass' }
+const COMPASS = { id: 'compass', title: 'The Compass', text: 'Ten short steps to your own direction', where: 'tools/compass', button: 'Open my Compass' }
 const RESUME = { id: 'resume', title: 'The resume writer', text: 'See yours finished free. Word file $1.', where: 'tools/resume', button: 'Start my resume' }
 const COVER = { id: 'cover', title: 'The cover letter writer', text: 'From your own examples. $1 a letter.', where: 'tools/cover', button: 'Start my cover letter' }
 const SKAIY = { id: 'skaiy', title: `${KIT_DAYS} days with Skaiy, your AI coach`, text: 'It asks first, and remembers your answers', where: 'coach', button: 'Talk to Skaiy' }
@@ -50,7 +50,7 @@ const plan = text => ({ title: 'Your 4-week plan', text })
 
 const KITS = {
   start: { name: 'Get Moving Kit', guide: GUIDES.unstick, tools: [COMPASS, SKAIY], plan: plan('One small step a day, by email') },
-  direction: { name: 'Direction Kit', guide: GUIDES.talk, tools: [{ ...COMPASS, title: 'The Compass, with your picks in it' }, SKAIY], plan: plan('One small step a day, by email') },
+  direction: { name: 'Compass Kit', guide: GUIDES.talk, tools: [{ ...COMPASS, title: 'The Compass, with step 1 started' }, SKAIY], plan: plan('One small step a day, by email') },
   recover: { name: 'Steady Kit', guide: GUIDES.energy, tools: [SKAIY, { ...COMPASS, title: 'The Compass, for when you’re ready' }], plan: plan('Rest comes first. One short email a day') },
   other: { name: 'Next Step Kit', guide: GUIDES.scripts, tools: [COMPASS, SKAIY], plan: plan('One small step a day, by email') },
   job: { name: 'Job Move Kit', guide: GUIDES.apply, tools: [RESUME, SKAIY, COMPASS], plan: plan('One small step a day, by email') },

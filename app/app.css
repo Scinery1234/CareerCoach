@@ -709,4 +709,6 @@ body.ob-tour .tabbar .tab.ob-hl { opacity: 1; background: var(--hl); border-radi
 .bd input[type="tel"] { width: 100%; min-height: 50px; border: 1.5px solid #C9D3E3; border-radius: 12px; padding: 10px 14px; font: inherit; font-size: 17px; }
 /* The Skaiy button would sit on top of the answers and the resume. The Skaiy tab is still there. */
 body:has(#bd, .bd-start, .ra-pages) .sky-fab { display: none; }
+/* On a phone the Compass has its own Next button at the bottom, so Skaiy's sits above it. */
+@media (max-width: 899px) { body:has(.cp-footer) .sky-fab { bottom: calc(184px + env(safe-area-inset-bottom, 0px)); width: 52px; padding: 0; justify-content: center; } body:has(.cp-footer) .sky-fab span:last-child { display: none; } }
 .bd-check .link-btn { flex: 0 0 auto; margin: 0; padding: 0; }

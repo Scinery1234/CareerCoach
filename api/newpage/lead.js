@@ -10,7 +10,7 @@ import { readToken, signChatLink } from '../../lib/newpage-auth.js'
 import { kitEmail } from '../../lib/newpage-kit-email.js'
 import { openKit } from '../../lib/newpage-demo.js'
 import { cleanFocus } from '../../lib/newpage-demo-config.js'
-import { cleanPicks, directionsFor, picksText } from '../../content/directions.js'
+import { cleanValues } from '../../content/values.js'
 import { cleanJobAd } from '../../lib/newpage-jobad.js'
 import { isExpired } from '../../lib/newpage-members.js'
 
@@ -49,11 +49,11 @@ export default async function handler(req, res) {
   const B = brandOf(body.brand)
   const optIn = body.optIn === true
   const result = score(answers)
-  // What they got on screen, to put at the top of the email: directions from their three taps, or
-  // what an employer wants, from our own signed reading of the ad.
-  const picks = answers.need === 'direction' ? cleanPicks(body.picks) : null
+  // The five values they started the Compass with, and what an employer wants, from our own signed
+  // reading of the ad: what goes at the top of the email.
+  const values = answers.need === 'direction' ? cleanValues(body.values) : null
   const jobAd = answers.need === 'job' ? cleanJobAd({ is_job_ad: true, ...readToken(body.made, 'jobad')?.ad }) : null
-  const made = picks ? { kind: 'directions', picked: picksText(picks), list: directionsFor(picks) } : jobAd ? { kind: 'job', ...jobAd } : null
+  const made = jobAd ? { kind: 'job', ...jobAd } : null
   const chat = body.token ? await freeChat(body.token) : null
   if (body.token && !chat) return res.status(400).json({ error: 'That took a while. Refresh the page and try again.' })
   const introCall = offersIntroCall(personal, result)
@@ -71,7 +71,7 @@ export default async function handler(req, res) {
   await supabase.from('newpage_leads').update({ superseded: true }).eq('email', email).eq('superseded', false)
 
   const { data: lead, error } = await supabase.from('newpage_leads').insert({
-    email, name: name || null, answers: picks ? { ...answers, picks } : jobAd ? { ...answers, job: { role: jobAd.role, wants: jobAd.wants.map(w => w.want) } } : answers, personal,
+    email, name: name || null, answers: values ? { ...answers, values } : jobAd ? { ...answers, job: { role: jobAd.role, wants: jobAd.wants.map(w => w.want) } } : answers, personal,
     quadrant: result.quadrant, clarity: result.clarity, capacity: result.capacity,
     burnout: result.burnout, low_mood: result.lowMood, struggling: result.struggling,
     intro_call_offered: introCall, intent, wants_program: intent === 'waitlist',
@@ -103,7 +103,7 @@ export default async function handler(req, res) {
     await refreshContent()
     // Members already have the tools, so their plan comes without the trial pitch.
     const member = await isMember(email)
-    const mail = kit ? kitEmail({ need: answers.need, focus: cleanFocus(answers.need, body.focus), made, quadrant: result.quadrant, token, brand: B.id, tz: body.tz, until: kit.access_until, link: signChatLink(kit.id) }) : planEmail({ name, quadrant: result.quadrant, answers, personal, introCall, token, struggling: result.struggling, member, daily: optIn && !result.struggling, brand: B.id, tz: body.tz, made })
+    const mail = kit ? kitEmail({ need: answers.need, focus: cleanFocus(answers.need, body.focus), made, values, quadrant: result.quadrant, token, brand: B.id, tz: body.tz, until: kit.access_until, link: signChatLink(kit.id) }) : planEmail({ name, quadrant: result.quadrant, answers, personal, introCall, token, struggling: result.struggling, member, daily: optIn && !result.struggling, brand: B.id, tz: body.tz, made })
     await sendMail({
       from: brandFrom(B),
       to: email,

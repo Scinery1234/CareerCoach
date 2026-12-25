@@ -1,8 +1,8 @@
 // The free first step of the Compass, on "What should I do with my life?": pick five values, say
-// which matters most, see three directions worth a look. Nothing is sent or saved until they
+// which matters most, then carry on inside the Compass. Nothing is sent or saved until they
 // choose to open the Compass, which starts the same free 24 hours the quiz does.
 import { h } from '/app/ui.js'
-import { VALUES, VALUE_COUNT, directionsForValues } from '/content/values.js'
+import { VALUES, VALUE_COUNT } from '/content/values.js'
 import { adSource, createChat, openChat } from '/try/start.js'
 
 const root = document.getElementById('first-step')
@@ -67,12 +67,10 @@ const screens = {
       h('p', { class: 'label' }, 'Your top value'),
       h('h2', {}, top),
       h('p', {}, `Then ${rest.slice(0, -1).join(', ')} and ${rest.at(-1)}. When you’re considering a path, ask whether it would bring more of these into an ordinary week.`),
-      h('h3', {}, 'Three directions worth a look'),
-      h('div', { class: 'dirs' }, directionsForValues(S.picked).map(d => h('div', { class: 'dir' }, h('b', {}, d.title), h('span', {}, d.text), h('small', {}, 'Could make room for: ' + d.fits.join(', '))))),
-      h('p', { class: 'muted small' }, 'These are only starting points, based on five words about you. The Compass will help you go further.'),
+      h('p', {}, 'That’s the first step of the Compass started. The rest takes you from here to a direction you’ve worked out for yourself.'),
       S.error && h('p', { class: 'error', role: 'alert' }, S.error),
       h('div', { class: 'actions' }, h('button', { class: 'btn btn-main', type: 'button', disabled: S.busy, onclick: openCompass }, S.busy ? 'Opening the Compass…' : 'Carry on in the Compass, free for 24 hours')),
-      h('p', { class: 'small muted' }, 'No sign-up or card. Your five values and these ideas come with you. Our team may read free chats to improve Skaiy, and we delete them after 90 days. ', h('a', { href: '/privacy' }, 'Privacy')),
+      h('p', { class: 'small muted' }, 'No sign-up or card. Your five values come with you. Our team may read free chats to improve Skaiy, and we delete them after 90 days. ', h('a', { href: '/privacy' }, 'Privacy')),
       h('button', { class: 'link-btn', type: 'button', onclick: () => go('pick') }, '← Change my five')
     ].filter(Boolean)
   }
