@@ -50,7 +50,12 @@ window.ACC = window.ACC || { ga4: 'G-5MZ4MWCVXR', meta: '518822054055645', gadsL
     add('https://www.googletagmanager.com/gtag/js?id=' + (A.ga4 || A.gadsLabel.split('/')[0]))
   }
   if (A.meta) {
-    !(function (f, b, e, v, n, t) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) }; f._fbq = n; n.push = n; n.loaded = true; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = true; t.src = v; b.head.append(t) })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js')
+    !(function (f, b, e, v, n, t) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) }; f._fbq = n; n.push = n; n.loaded = true; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = true; t.src = v
+      // Meta's script reads the page address itself, so it waits until any sign-in link or checkout id has
+      // been taken out of it. On a page that keeps one, it never loads.
+      const go = () => (/[?&](t|sid|token)=/.test(f.location.search) ? setTimeout(go, 300) : b.head.append(t))
+      go() })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js')
+    fbq('set', 'autoConfig', false, A.meta) // only the events below: no button labels or page details
     fbq('init', A.meta); fbq('track', 'PageView')
   }
   const META_STANDARD = new Set(['InitiateCheckout', 'StartTrial', 'Lead', 'Purchase', 'CompleteRegistration', 'Subscribe', 'Contact', 'Schedule', 'ViewContent'])

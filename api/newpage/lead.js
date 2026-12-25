@@ -83,6 +83,10 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'We couldn’t save your result. Please try again.' })
   }
 
+  // At most three of these to one address a day, whoever is typing it in.
+  const { data: sentToday } = await supabase.from('newpage_leads').select('id').eq('email', email).gte('plan_sent_at', new Date(Date.now() - 864e5).toISOString())
+  const enough = (sentToday || []).length >= 3
+
   let kit = null
   if (chat) {
     try { kit = await openKit(chat, email) } catch (err) {
@@ -99,6 +103,7 @@ export default async function handler(req, res) {
     )
   }
 
+  if (enough) return kit ? res.json({ ok: true, mailed: false, leadId: lead.id }) : res.status(429).json({ error: 'We’ve already sent your plan to that address today. Look in your inbox, and in junk.' })
   try {
     await refreshContent()
     // Members already have the tools, so their plan comes without the trial pitch.

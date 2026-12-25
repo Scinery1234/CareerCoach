@@ -45,10 +45,10 @@ setStripe({ checkout: { sessions: {
   create: async p => {
     const id = 'cs_test_e2e' + String(paySessions.size + 1).padStart(10, '0')
     if (p.metadata.kind !== 'newpage_doc') {
-      paySessions.set(id, { id, metadata: p.metadata, payment_status: 'unpaid', customer: 'cus_' + id, subscription: 'sub_' + id, customer_email: p.customer_email, back: p.success_url.replace(/^https?:\/\/[^/]+/, '').replace('{CHECKOUT_SESSION_ID}', id) })
+      paySessions.set(id, { id, created: Math.floor(Date.now() / 1000), metadata: p.metadata, payment_status: 'unpaid', customer: 'cus_' + id, subscription: 'sub_' + id, customer_email: p.customer_email, back: p.success_url.replace(/^https?:\/\/[^/]+/, '').replace('{CHECKOUT_SESSION_ID}', id) })
       return { url: 'http://localhost:4173/__stripe?demo=' + (p.metadata.demo_member || '') + '&email=' + encodeURIComponent(p.customer_email) + '&doc=' + id }
     }
-    paySessions.set(id, { id, metadata: p.metadata, amount_total: p.line_items[0].price_data.unit_amount, payment_status: 'unpaid', customer_details: { email: `buyer${paySessions.size}@example.com` }, back: p.success_url.replace(/^https?:\/\/[^/]+/, '').replace('{CHECKOUT_SESSION_ID}', id) })
+    paySessions.set(id, { id, created: Math.floor(Date.now() / 1000), metadata: p.metadata, amount_total: p.line_items[0].price_data.unit_amount, payment_status: 'unpaid', customer_details: { email: `buyer${paySessions.size}@example.com` }, back: p.success_url.replace(/^https?:\/\/[^/]+/, '').replace('{CHECKOUT_SESSION_ID}', id) })
     return { url: 'http://localhost:4173/__stripe?doc=' + id }
   },
   retrieve: async id => paySessions.get(id)

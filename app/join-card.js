@@ -42,7 +42,7 @@ export function joinCard(ctx, { to, title, text, before }) {
     h('h3', {}, title), h('p', {}, text),
     h('div', { class: 'field' }, h('label', { for: 'join-name' }, 'Your name'), h('input', { id: 'join-name', type: 'text', autocomplete: 'name', maxlength: '80', value: J.name, oninput: e => { J.name = e.target.value } })),
     known
-      ? h('p', { class: 'small' }, 'We’ll use the email you gave us. ', h('button', { class: 'link-btn blue', type: 'button', onclick: () => { J.other = true; ctx.render(); document.getElementById('join-email')?.focus() } }, 'Use a different one'))
+      ? h('p', { class: 'small' }, 'We’ll use ', h('b', { class: 'join-email' }, ctx.S.me.member.demo.email || 'the email you gave us'), '. ', h('button', { class: 'link-btn blue', type: 'button', onclick: () => { J.other = true; ctx.render(); document.getElementById('join-email')?.focus() } }, 'Use a different one'))
       : h('div', { class: 'field' }, h('label', { for: 'join-email' }, 'Your email'), h('input', { id: 'join-email', type: 'email', autocomplete: 'email', maxlength: '200', value: J.email, oninput: e => { J.email = e.target.value } })),
     J.err && h('p', { class: 'error', role: 'alert' }, J.err),
     h('button', { class: 'btn btn-primary', type: 'submit', disabled: J.busy }, J.busy ? 'Taking you to Stripe…' : 'Start my free 7 days'),

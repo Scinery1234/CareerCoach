@@ -183,7 +183,7 @@ test('paying turns the demo member into the paid member: same member, same memor
   const keyBefore = memberOf(s).data_key
   assert.ok(keyBefore, 'the demo member has its own encryption key')
 
-  const session = { id: 'cs_test_keepdemo000001', payment_status: 'no_payment_required', customer: 'cus_1', subscription: 'sub_1', metadata: { kind: 'newpage_tools', email: 'sam@example.com', name: 'Sam Lee', trial: '7', demo_member: id } }
+  const session = { id: 'cs_test_keepdemo000001', created: Math.floor(Date.now() / 1000) - 60, payment_status: 'no_payment_required', customer: 'cus_1', subscription: 'sub_1', metadata: { kind: 'newpage_tools', email: 'sam@example.com', name: 'Sam Lee', trial: '7', demo_member: id } }
   stripeSessions[session.id] = session
   const out = await applyCheckout(session)
   assert.equal(out.granted, 'sam@example.com')

@@ -10,7 +10,7 @@ const shots = process.env.SHOTS || new URL('./shots', import.meta.url).pathname
 async function visit(label, fn) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(label)) return
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true, deviceScaleFactor: Number(process.env.SCALE) || 1, extraHTTPHeaders: { 'x-forwarded-for': label } }); const p = await ctx.newPage(); p.setDefaultTimeout(8000)
-  await p.route(/fonts\.g|facebook|_vercel/, r => r.abort())
+  await p.route(/fonts\.g|googletagmanager|google-analytics|facebook|_vercel/, r => r.abort())
   p.on('pageerror', e => errors.push(`[${label}] ` + e.message))
   p.on('response', r => { if (r.status() >= 400 && !(label === 'demo-door' && r.status() === 403) && !(label === 'pay-cover' && r.status() === 500 && r.url().includes('/docx')) && r.url().includes('/api/')) errors.push(`[${label}] ${r.status()} ${r.url()}`) })
   const shot = n => p.screenshot({ path: `${shots}/${label}-${n}.png` })
@@ -105,7 +105,7 @@ for (const from of ['try', 'quiz']) {
     await next('Put them in order'); await next('Your North Star'); await p.fill('#cp-north', 'To do work that helps families like mine, in a small team I like, and to be home in time for dinner most nights.')
     await next('What do you need from work?'); await p.fill('#cp-pay', '80000'); await p.fill('#cp-hours', '38'); await p.click('.chip >> text="Some"'); await p.click('.chip >> text="Don’t mind"')
     await next('Three groups'); for (const [k, vs] of Object.entries({ know: ['Rosters', 'Aged care', 'NDIS'], do: ['Train new staff', 'Write clearly', 'Calm people down'], love: ['Fair work', 'Older people', 'My town'] })) for (const v of vs) { await p.fill('#cp-s-' + k, v); await p.press('#cp-s-' + k, 'Enter') } await p.waitForTimeout(200); await shot('7-step5')
-    await next('You’ve done the first half'); for (const w of ['Balance, Learning, Family', 'helps families like mine', 'Mix ideas', 'Career Direction Report', 'We’ll use the email you gave us', 'After 7 days it’s $25 a month']) await has(w)
+    await next('You’ve done the first half'); for (const w of ['Balance, Learning, Family', 'helps families like mine', 'Mix ideas', 'Career Direction Report', 'We’ll use ' + to, 'After 7 days it’s $25 a month']) await has(w)
     await fits(); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); await shot('8-door'); await p.screenshot({ path: `${shots}/${from}-direction-8-door-all.png`, fullPage: true })
     await p.reload(); await has('You’ve done the first half')
     await p.click('.join-card .btn-primary'); await has('Add your name first'); await p.fill('#join-name', 'Sam Lee'); await p.click('.join-card .btn-primary'); await p.waitForURL(/__stripe\?demo=.+/); if (!p.url().includes(encodeURIComponent(to))) throw new Error('not the email they gave: ' + p.url())

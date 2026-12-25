@@ -84,12 +84,12 @@ test('an email opens the kit: a week with Skaiy and the tools, and one email wit
 test('each answer gets its own kit, and words they typed are never put in an email', async () => {
   const want = { start: 'Ten tactics when you can’t start', other: 'Scripts for hard work conversations', recover: '13 11 14' }
   for (const [need, words] of Object.entries(want)) {
-    assert.equal((await kit(await start(need), { answers: { need }, said: 'BUY MY THING http://spam.example' })).code, 200, need)
+    assert.equal((await kit(await start(need), { email: `${need}@example.com`, answers: { need }, said: 'BUY MY THING http://spam.example' })).code, 200, need)
     assert.ok(text(mails.at(-1)).includes(words), need); assert.ok(!mails.at(-1).html.includes('spam.example'))
   }
   const made = signJobAd({ role: 'Operations Manager', company: 'Harbour Community', wants: [{ want: 'Budget reporting', why: 'Essential' }, { want: 'Two', why: '' }, { want: 'Three', why: '' }] })
   for (const [focus, words] of [['resume', 'Start my resume'], ['cover', 'Start my cover letter']]) {
-    assert.equal((await kit(await start('job', { focus }), { answers: { need: 'job' }, focus, made, brand: 'aicc' })).code, 200, focus)
+    assert.equal((await kit(await start('job', { focus }), { answers: { need: 'job' }, focus, made, brand: 'aicc', email: `${focus}@example.com` })).code, 200, focus)
     assert.ok(text(mails.at(-1)).includes(words) && text(mails.at(-1)).includes('Budget reporting'), focus); assert.match(mails.at(-1).subject, /Harbour Community wants most/)
   }
 })

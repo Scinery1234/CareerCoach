@@ -138,22 +138,22 @@ export default async function handler(req, res) {
   if (b.action === 'start') {
     if (!available) return res.status(503).json({ error: 'The demo is being set up and Skaiy isn’t switched on yet. Please check back soon.', code: 'unavailable' })
     if (!rateLimit(req, res, { max: 25, windowMs: 60 * 60 * 1000, key: 'np-demo-start' })) return
-    let code = null
+    // Set here only, never taken from the request: a free chat can't be started under someone's email.
+    let code = null, testerEmail = null, demoEmail = null
     if (test) {
       // Only from the emailed link: a tester's demo is started once, then reopened from any device.
       const p = readToken(b.t, 'testdemo')
       if (!p?.email) return res.status(403).json({ error: 'That link has expired. Enter your email below for a new one.', code: 'link' })
       const row = await testerRow(p.email)
       if (!row) return res.status(403).json({ error: 'That email isn’t on the tester list any more.', code: 'not_tester' })
-      const demoEmail = testerDemoEmail(p.email)
+      demoEmail = testerDemoEmail(p.email)
       const { data: mine } = await supabase.from('newpage_members').select('id, access_until').eq('email', demoEmail).maybeSingle()
       if (mine && new Date(mine.access_until).getTime() > Date.now()) return res.json({ session: signSession(mine.id), resumed: true, hours: TEST_DEMO.hours, caps: TEST_DEMO.caps })
       // Re-added after their last one ended: clear the old one away and start fresh.
       if (mine && row.uses === 0) await supabase.from('newpage_members').delete().eq('id', mine.id).eq('source', 'demo')
       else if (mine || row.uses > 0) return res.status(410).json({ error: `Your ${TEST_DEMO.hours / 24}-day test demo has ended. Ask the person who invited you if you’d like another.`, code: 'ended' })
       code = TEST_DEMO.marker
-      b.testerEmail = p.email
-      b.demoEmail = demoEmail
+      testerEmail = p.email
     } else if (needsCode) {
       code = clip(b.code, 40).toUpperCase().replace(/[^A-Z0-9-]/g, '')
       const row = (activeCodes || []).find(c => c.code === code)
@@ -163,8 +163,8 @@ export default async function handler(req, res) {
     }
     try {
       // Skaiy's opening message is encrypted like a real member's, when encryption is on.
-      const made = await createDemoMember({ code, seal: null, hours: test ? TEST_DEMO.hours : DEMO.hours, email: b.demoEmail || null, need: test ? null : clip(b.need, 12), source: test ? null : cleanSource(b.source, req, b.need) })
-      if (b.testerEmail) await supabase.from('newpage_demo_codes').update({ uses: 1, label: `started ${new Date().toISOString().slice(0, 10)}` }).eq('code', TESTER_PREFIX + b.testerEmail)
+      const made = await createDemoMember({ code, seal: null, hours: test ? TEST_DEMO.hours : DEMO.hours, email: demoEmail, need: test ? null : clip(b.need, 12), source: test ? null : cleanSource(b.source, req, b.need) })
+      if (testerEmail) await supabase.from('newpage_demo_codes').update({ uses: 1, label: `started ${new Date().toISOString().slice(0, 10)}` }).eq('code', TESTER_PREFIX + testerEmail)
       const { data: m } = await supabase.from('newpage_members').select('*').eq('id', made.id).maybeSingle()
       const vault = m ? await openVault(m, { create: true }) : null
       if (vault) {

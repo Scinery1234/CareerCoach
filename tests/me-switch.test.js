@@ -6,13 +6,13 @@ import vm from 'node:vm'
 
 const src = readFileSync(new URL('../track.js', import.meta.url), 'utf8')
 
-function run(search, stored = {}) {
+function run(search, stored = {}, timers = []) {
   const store = { ...stored }
   const added = []
   const doc = { head: { append: s => added.push(s.src) }, body: { append() {} }, createElement: () => ({ style: {}, setAttribute() {}, remove() {} }), addEventListener() {} }
   const win = {}
   const ctx = {
-    window: win, document: doc, URL, URLSearchParams, setTimeout,
+    window: win, document: doc, URL, URLSearchParams, setTimeout: fn => timers.push(fn),
     location: { href: 'https://www.dowithlife.com/' + search, search, hostname: 'www.dowithlife.com' },
     localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v) }, removeItem: k => { delete store[k] } },
     sessionStorage: { getItem: () => null, setItem() {} }
@@ -27,6 +27,18 @@ test('a normal visit loads Google Analytics and the Pixel', () => {
   assert.ok(added.some(s => /googletagmanager/.test(s)))
   assert.ok(win.fbq)
   assert.notEqual(win.ACC_ME, true)
+})
+
+test('Meta waits until a sign-in link or checkout id is out of the address, and never collects by itself', () => {
+  for (const private_ of ['?t=abc', '?done=1&sid=cs_1', '?utm_source=x&t=abc']) {
+    const timers = [], { win, added } = run(private_, {}, timers)
+    assert.ok(!added.some(s => /facebook/.test(s)), private_)
+    timers.shift()(); assert.ok(!added.some(s => /facebook/.test(s)), 'still there, still waiting')
+    win.location.search = ''; timers.shift()(); assert.ok(added.some(s => /facebook/.test(s)), 'cleaned up, so it loads')
+  }
+  const { win, added } = run('?utm_source=x&v=2')
+  assert.ok(added.some(s => /facebook/.test(s)))
+  assert.deepEqual([...win.fbq.queue[0]].slice(0, 3), ['set', 'autoConfig', false])
 })
 
 test('?me=on remembers this browser and loads no tracking', () => {

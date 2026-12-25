@@ -75,7 +75,10 @@ $('join-form').addEventListener('submit', async e => {
     if (d.joined) { showDone({ scholarship: true, email, session: d.session }); return }
     if (d.url) { location.href = d.url; return }
     throw new Error('Something went wrong. Please try again.')
-  } catch (e2) { text(err, e2.message); err.hidden = false }
+  } catch (e2) {
+    text(err, e2.message); err.hidden = false
+    if (e2.code === 'email_taken') err.append(' ', Object.assign(document.createElement('a'), { href: '/app', textContent: 'Sign in' }))
+  }
   S.busy = false; render()
 })
 
@@ -119,6 +122,7 @@ async function claim(sid) {
   for (let i = 0; i < 8; i++) {
     try {
       const d = await post({ action: 'claim', sid })
+      if (d.already) { showDone({ problem: 'You already have a membership with this email, so we stopped the second one and kept the first. Sign in below to carry on.' }); return }
       window.trackSale?.(sid, 'start_trial', { value: 0, currency: 'AUD' }) // nothing is charged until the trial ends
       showDone({ email: d.email, session: d.session, trial: d.trial }); return
     } catch (e) {

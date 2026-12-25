@@ -20,8 +20,8 @@ export default async function handler(req, res) {
     const email = typeof b.email === 'string' ? b.email.trim().toLowerCase().slice(0, 200) : ''
     const brand = brandOfReq(req)
     if (!EMAIL_RE.test(email)) return res.status(400).json({ error: `Enter the email you used for ${brandOf(brand).name}.` })
-    const { data: member } = await supabase.from('newpage_members').select('id, name, status').eq('email', email).maybeSingle()
-    if (member && member.status === 'active') {
+    const { data: member } = await supabase.from('newpage_members').select('id, name, status, source').eq('email', email).maybeSingle()
+    if (member && member.status === 'active' && member.source !== 'demo') {
       const link = `${APP_URL(brand)}?t=${encodeURIComponent(signMagic(email))}`
       const mail = memberLoginEmail({ name: member.name, link, brand })
       try {
@@ -40,13 +40,13 @@ export default async function handler(req, res) {
     const chat = readToken(b.token, 'chatlink')
     if (chat) {
       const { data: m } = await supabase.from('newpage_members').select('id, source').eq('id', chat.sub).maybeSingle()
-      if (m?.source === 'demo') return res.json({ ok: true, session: signSession(m.id) })
+      if (m?.source === 'demo') return res.json({ ok: true, session: signSession(m.id, { link: true }) })
       return res.status(401).json({ error: m ? 'You’re a member now. Enter your email to sign in.' : 'That chat isn’t here any more. You can start a new one.', code: 'expired' })
     }
     const payload = readToken(b.token, 'magic')
     if (!payload) return res.status(401).json({ error: 'That link has expired. Enter your email to get a new one.', code: 'expired' })
-    const { data: member } = await supabase.from('newpage_members').select('id, status').eq('email', payload.email).maybeSingle()
-    if (!member || member.status !== 'active') return res.status(403).json({ error: `This email doesn’t have access to ${brandOf(brandOfReq(req)).name} right now.`, code: 'no_access' })
+    const { data: member } = await supabase.from('newpage_members').select('id, status, source').eq('email', payload.email).maybeSingle()
+    if (!member || member.status !== 'active' || member.source === 'demo') return res.status(403).json({ error: `This email doesn’t have access to ${brandOf(brandOfReq(req)).name} right now.`, code: 'no_access' })
     await supabase.from('newpage_members').update({ last_login_at: new Date().toISOString() }).eq('id', member.id)
     return res.json({ ok: true, session: signSession(member.id) })
   }
