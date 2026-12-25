@@ -69,7 +69,7 @@ test('an email opens the kit: a week with Skaiy and the tools, and one email wit
 
   const mail = mails.at(-1), t = text(mail)
   assert.equal(mail.subject, 'Your Compass is open, with step 1 started')
-  for (const has of ['Balance, Learning, Family, Creativity and Calm', 'The Compass, with step 1 started', 'Skaiy, your AI coach', 'Your 4-week plan', 'Questions for a career conversation', 'Do ten minutes of homework', 'Keep this email to yourself']) assert.ok(t.includes(has), has)
+  for (const has of ['Balance, Learning, Family, Creativity and Calm', 'The Compass, steps 1 to 5', 'Steps 6 to 10 turn that into a direction and a plan. They come with membership', 'Skaiy, your AI coach', 'Your 4-week plan', 'Questions for a career conversation', 'Do ten minutes of homework', 'Keep this email to yourself']) assert.ok(t.includes(has), has)
   for (const not of ['undefined', 'NaN', 'Retake the quiz', 'human coach', '$150']) assert.ok(!t.includes(not), not)
   assert.ok(!/\/book\b|\/join\b/.test(mail.html), 'no call and no sign-up pitch')
   // The buttons open their own chat and Compass, with no sign-in.

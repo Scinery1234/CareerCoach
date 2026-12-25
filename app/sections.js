@@ -2,6 +2,7 @@
 // Report, LinkedIn profile, outreach messages, session brief and progress
 // report. Each is written from what the member has entered, and saved.
 import { h, download, copyText } from './ui.js'
+import { isFree, joinCard } from './join-card.js'
 
 const KINDS = {
   report: { title: 'Career Direction Report', lead: 'One personal document that pulls your Compass, your check-ins and your notes together: where you are, what matters, directions worth testing, and your next 30 days.', button: 'Create my report', fields: [['focus', 'Anything you’d like the report to focus on? (optional)', 'textarea', 'e.g. Whether I should stay in my industry']] },
@@ -48,8 +49,10 @@ export const sectionKinds = Object.keys(KINDS)
 
 export function sectionsScreen(ctx, kind) {
   const K = KINDS[kind], s = st(kind)
-  load(ctx, kind)
+  const locked = kind === 'report' && isFree(ctx)
+  if (!locked) load(ctx, kind)
   const head = h('div', {}, h('button', { class: 'link-btn back', type: 'button', onclick: () => ctx.go('tools') }, '← Tools'), h('h2', {}, K.title), h('p', { class: 'muted' }, K.lead))
+  if (locked) return h('section', { class: 'screen' }, head, joinCard(ctx, { to: 'report', title: 'Make my report', text: 'The Career Direction Report comes with membership, free for 7 days. So do steps 6 to 10 of the Compass, where your direction comes from.' }))
   if (s.docs === null) return h('section', { class: 'screen' }, head, h('p', { class: 'loading' }, 'Loading…'))
 
   const generate = async () => {

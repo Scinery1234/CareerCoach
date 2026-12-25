@@ -2,6 +2,7 @@ import { claimPass } from './pass.js'
 import { STATEMENTS, SCALE, FEELINGS, QUADRANTS, BURNOUT_SUPPORT } from '/quiz-logic.js'
 import { h, todayStr } from './ui.js'
 import { plannerScreen } from './planner.js'
+import { FREE_STEPS } from '../content/compass.js'
 import { compassScreen, compassStatus, COMPASS_STEPS, compassFlush, compassWhere, compassMerge } from './compass.js'
 import { docsScreen } from './docs.js'
 import { applyScreen, pipelineCard, offerCard, alertsCard } from './apply.js'
@@ -655,7 +656,7 @@ function skyDock() {
       msgs.length ? msgs.map(m => h('div', { class: `msg ${m.role}` }, m.role === 'assistant' ? inline(m.content) : m.content))
         : h('div', { class: 'msg assistant' }, `Hi${me.member.name ? ' ' + me.member.name.split(' ')[0] : ''}. ${info.open}`),
       S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Skaiy is typing' }, '···')),
-    inCompass && !S.coachSending && h('div', { class: 'starters' }, (compassWhere()?.compassStep === 4 ? ['Ask me about things I know', 'Ask me about what I can do', 'Ask me about what I care about'] : ['Help me with this step', 'Suggest some ideas from my answers']).map(t => h('button', { class: 'chip small', type: 'button', onclick: () => sendCoach(t) }, t))),
+    inCompass && !S.coachSending && h('div', { class: 'starters' }, (compassWhere()?.compassStep === 4 ? ['Ask me about things I know', 'Ask me about what I can do', 'Ask me about what I care about'] : ['Help me with this step', S.me.member.demo?.free ? 'What stands out in my answers?' : 'Suggest some ideas from my answers']).map(t => h('button', { class: 'chip small', type: 'button', onclick: () => sendCoach(t) }, t))),
     S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
     S.coachTopup && topupButton(me),
     !me.coachOn && h('p', { class: 'soft small' }, 'Skaiy isn’t switched on yet.'),
@@ -694,6 +695,8 @@ const toolOn = id => featureFor(id, S.me?.member?.features)
 const shownGroups = () => TOOL_GROUPS.map(([group, items]) => [group, items.filter(([id]) => toolOn(id) && !(id === 'context' && S.me?.member?.demo))]).filter(([, items]) => items.length)
 const shownTools = () => shownGroups().flatMap(([, items]) => items)
 let compassNote = ''
+// What a free visitor can open, said before they open it.
+const FREE_BLURBS = { compass: 'Ten short steps to your own direction. The first five are free.', report: 'One personal document that brings it all together. Comes with membership.' }
 function toolsScreen() {
   if (S.tool && !toolOn(S.tool)) S.tool = null
   if (S.tool === 'session') return sessionScreen(ctx)
@@ -707,7 +710,7 @@ function toolsScreen() {
   const me = S.me
   const open = me.tasks.filter(t => !t.done).length
   const due = me.tasks.filter(t => !t.done && t.due && t.due <= todayStr()).length
-  compassStatus(ctx).then(c => { const n = c ? (c.done ? 'Finished' : c.step > 0 || c.values.length ? `Step ${c.step + 1} of ${COMPASS_STEPS.length}: ${COMPASS_STEPS[c.step]}` : '') : ''; if (n !== compassNote) { compassNote = n; if (S.tab === 'tools' && !S.tool) render() } })
+  compassStatus(ctx).then(c => { const n = c ? (me.member.demo?.free && c.step >= FREE_STEPS ? `Steps 1 to ${FREE_STEPS} done` : c.done ? 'Finished' : c.step > 0 || c.values.length ? `Step ${c.step + 1} of ${COMPASS_STEPS.length}: ${COMPASS_STEPS[c.step]}` : '') : ''; if (n !== compassNote) { compassNote = n; if (S.tab === 'tools' && !S.tool) render() } })
   const status = { session: me.sessions.upcoming.length ? 'Booked' : me.sessions.remaining ? `${me.sessions.remaining} paid for` : `$${me.prices.hourCents / 100} an hour`, planner: due ? `${due} due today` : open ? `${open} open` : '', compass: compassNote, resume: '', cover: '', apply: me.pipeline?.total ? `${me.pipeline.thisWeek} this week` : '', report: '', linkedin: '', outreach: '', brief: '', progress: '' }
   return h('section', { class: 'screen' },
     h('div', {}, h('span', { class: 'note' }, 'your toolkit'), h('h2', {}, 'Tools'), h('p', { class: 'muted' }, 'These save to your account, and Skaiy knows about your tasks.')),
@@ -715,7 +718,7 @@ function toolsScreen() {
       // The report is written from the Compass and check-ins: until there is something there, it points at the Compass.
       const held = id === 'report' && !me.checkins.length && !compassNote
       return h('button', { class: 'toolcard' + (held ? ' held' : ''), type: 'button', onclick: () => go('tools', held ? 'compass' : id) },
-        h('b', {}, name), h('span', {}, blurb), held ? h('small', {}, 'Start the Compass first') : status[id] && h('small', {}, status[id]))
+        h('b', {}, name), h('span', {}, me.member.demo?.free && FREE_BLURBS[id] || blurb), held ? h('small', {}, 'Start the Compass first') : status[id] && h('small', {}, status[id]))
     }))]),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'Need to talk something through?'),
       h('p', { class: 'small' }, `Skaiy, your AI Coach, is in the Coach tab, with ${me.coaches.length} focus areas: ${me.coaches.map(c => c.name.toLowerCase()).join(', ')}.`),
@@ -898,11 +901,11 @@ function demoPanel(me) {
 function demoToolCard(me, said) {
   const d = me.member.demo
   const card = (small, title, text, button, onclick) => h('div', { class: 'next-card' }, h('small', {}, small), h('h3', {}, title), h('p', {}, text), h('button', { class: 'btn btn-primary', type: 'button', onclick }, button))
-  if (d.need === 'direction') return card('The Compass · 10 short steps', 'Find your direction', 'From what matters to you to three first steps. Skaiy helps beside you, and knows what you’ve said here.', 'Start my Compass', () => go('tools', 'compass'))
+  if (d.need === 'direction') return card('The Compass · steps 1 to 5 are free', 'Find your direction', 'It starts with what matters to you and what you’re good at. Skaiy helps beside you, and knows what you’ve said here.', 'Start my Compass', () => go('tools', 'compass'))
   if (d.focus === 'cover' && toolOn('cover')) return card('Cover letter writer', 'A letter for this job', 'From the job ad, your resume and your own examples. You read and change every word before you use it. $1 for one, or start 7 days free.', 'Write my cover letter', () => go('tools', 'cover'))
   if (d.need === 'job' && !['apply', 'interview'].includes(d.focus) && toolOn('resume')) return card('Resume writer', 'A resume for a job you want', 'No resume yet? We’ll build one with you, step by step. See it finished for free, then $1 if you want the Word file.', 'Write my resume', () => go('tools', 'resume'))
   // Part of the kit they gave their email for. Never pushed at someone recovering from a setback.
-  if (d.emailed && d.need && d.need !== 'recover' && (said >= 3 || d.card)) return card('In your kit · 10 short steps', 'The Compass', 'From what matters to you to a direction you can say in one sentence. Skaiy helps beside you, and knows what you’ve said here.', 'Open my Compass', () => go('tools', 'compass'))
+  if (d.emailed && d.need && d.need !== 'recover' && (said >= 3 || d.card)) return card('In your kit · steps 1 to 5', 'The Compass', 'What matters to you, what you need from work and what you’re good at. Skaiy helps beside you, and knows what you’ve said here.', 'Open my Compass', () => go('tools', 'compass'))
   return null
 }
 

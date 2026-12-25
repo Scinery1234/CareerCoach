@@ -9,7 +9,9 @@ const EVENTS = new Set([
   'email_view', 'email_done',
   'waitlist_click', 'buy_click', 'call_click', 'scholarship_open', 'personal_saved',
   // The free chat's own front page (/try), kept apart from the quiz funnel.
-  'try_view', 'try_start', 'try_result', 'try_email_view', 'try_email_done'
+  'try_view', 'try_start', 'try_result', 'try_email_view', 'try_email_done',
+  // The free half of the Compass (app/join-card.js): finished it, and went on to the card page.
+  'compass_gate', 'compass_join'
 ])
 const QUADS = new Set(['recharge', 'explore', 'unstick', 'launch'])
 const clip = (v, n) => (typeof v === 'string' ? v.slice(0, n) : null)

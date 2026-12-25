@@ -73,7 +73,7 @@ function startScreen() {
   return h('section', { class: 'screen start' },
     h('span', { class: 'kicker' }, 'Free · one question · no card'),
     h('h1', {}, 'What’s ', h('em', {}, 'in the way'), ' right now?'),
-    h('p', { class: 'lead' }, 'Tap one and get a free kit for it: the Compass, an AI coach and a 4-week plan.'),
+    h('p', { class: 'lead' }, 'Tap one and get a free kit for it: the right tool, an AI coach and a 4-week plan.'),
     h('div', { class: 'answers', role: 'group', 'aria-label': q.text },
       q.opts.map(o => h('button', { class: 'answer', type: 'button', 'aria-pressed': String(S.answers.need === o.v), onclick: () => pick(o.v) }, o.l))),
     h('p', { class: 'small muted' }, 'Going through a hard time? ',

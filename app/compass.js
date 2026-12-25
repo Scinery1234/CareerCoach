@@ -2,6 +2,8 @@
 // member's account. Suggestions come from the server (Claude).
 import { h, todayStr, addDays, words, copyText } from './ui.js'
 import { VALUES } from '../content/values.js'
+import { FREE_STEPS, NEXT_STEPS } from '../content/compass.js'
+import { isFree, joinCard, countStep } from './join-card.js'
 import { WHEN, whenLabel, isGroup, syncBoard, stack, takeOut, unstack, itemName, pickText, sortMissing } from './compass-sort.js'
 
 // Starters for "I am": work and the rest of life, so nobody faces a blank box.
@@ -135,6 +137,29 @@ function missing(C, step) {
   return m
 }
 
+// What they have so far, in their own words, then what comes next. Steps 6 to 10 are for members.
+function doorway(ctx, C) {
+  countStep('compass_gate')
+  const G = C.strengths, n = G.know.length + G.do.length + G.love.length + G.other.length
+  const line = (label, text) => text && h('div', {}, h('dt', {}, label), h('dd', {}, text))
+  const north = C.north.trim()
+  return [
+    h('h3', {}, 'You’ve done the first half'),
+    h('p', {}, 'You know what matters to you, what you need and what you bring. The next five steps turn that into a direction, and a plan to get there.'),
+    h('div', { class: 'card' }, h('span', { class: 'label' }, 'What you’ve worked out'),
+      h('dl', { class: 'cp-found' },
+        line('Matters most', C.values.slice(0, 3).join(', ')),
+        line('Who you are', C.iAm.slice(0, 2).map((v, i) => (i ? v.replace(/^I am /, '') : v)).join(', ')),
+        line('Your North Star', north && `“${north.length > 110 ? north.slice(0, 110).replace(/\s+\S*$/, '') + '…' : north}”`),
+        line('What you bring', n && `${n} strengths, in your own words`))),
+    h('div', { class: 'card' }, h('span', { class: 'label' }, 'What comes next'),
+      h('ol', { class: 'cp-coming', start: String(FREE_STEPS + 1) }, NEXT_STEPS.map(([name, text]) => h('li', {}, h('b', {}, name), h('span', {}, text)))),
+      h('p', { class: 'small' }, 'Then your Career Direction Report brings it all together in one document to keep.')),
+    joinCard(ctx, { to: 'compass', title: 'Carry on to step 6', text: 'Steps 6 to 10 come with membership, free for 7 days. So does Skaiy, with 300 messages a month to help you stick to the plan, and the resume and cover letter writers for when you’re ready to apply.', before: () => compassFlush(ctx) }),
+    h('button', { class: 'link-btn blue', type: 'button', onclick: () => ctx.askCoach(null, 'I’ve finished the first five steps of the Compass. Help me see what stands out in it.', true) }, 'Talk to Skaiy about what I’ve found first')
+  ]
+}
+
 export function compassScreen(ctx) {
   ensureLoaded(ctx)
   const back = h('button', { class: 'link-btn back', type: 'button', onclick: () => ctx.go('tools') }, '← Tools')
@@ -142,7 +167,8 @@ export function compassScreen(ctx) {
 
   hook(ctx)
   const C = T.C
-  const step = C.step
+  const free = isFree(ctx), door = free && C.step >= FREE_STEPS
+  const step = door ? C.step = FREE_STEPS : C.step
   const rr = () => { save(ctx); ctx.render() }
   const quiet = () => save(ctx, false)
   const go = n => { T.phase = n < C.step ? 'rank' : 'pick'; C.step = Math.max(0, Math.min(LAST, n)); T.err = ''; T.round = null; T.lift = null; save(ctx); ctx.render(); window.scrollTo({ top: 0 }) }
@@ -151,7 +177,8 @@ export function compassScreen(ctx) {
   // Values and "I am" come in two parts: first get them all down, then put them in order.
   const ordering = (step === 0 || step === 1) && T.phase === 'rank'
   const partLine = n => h('p', { class: 'small part' }, `Part ${n} of 2: ${n === 1 ? 'get them all down' : 'put them in order'}`)
-  if (step === 0) {
+  if (door) body.push(...doorway(ctx, C))
+  else if (step === 0) {
     const full = C.values.length >= 10
     if (!ordering) body.push(h('h3', {}, 'What matters most to you?'), partLine(1), h('p', { class: 'muted' }, 'Tap the values that feel like you. Choose between 5 and 10. Don’t worry about the order yet.'),
       h('p', { class: 'small', 'aria-live': 'polite' }, h('b', {}, `${C.values.length} of 10 chosen.`), full ? ' That’s the most. To choose another, tap one you’ve chosen to remove it first.' : ''),
@@ -276,8 +303,10 @@ export function compassScreen(ctx) {
     h('div', { class: 'row' },
       (step > 0 || ordering) && h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { if (ordering) { T.phase = 'pick'; ctx.render(); window.scrollTo({ top: 0 }) } else go(step - 1) } }, 'Back'),
       step === LAST && h('button', { class: 'btn btn-primary', type: 'button', onclick: () => ctx.go(ctx.S.me?.member?.demo ? 'coach' : 'today') }, ctx.S.me?.member?.demo ? 'Back to Skaiy' : 'Back to your dashboard'),
-      step < LAST && h('button', { id: 'cp-next', class: 'btn btn-primary', type: 'button', onclick: () => { if (missing(C, step).length) { refreshFooter(true); return } if ((step === 0 || step === 1) && !ordering) { T.phase = 'rank'; ctx.render(); window.scrollTo({ top: 0 }); return } go(step + 1) } }, ordering || (step !== 0 && step !== 1) ? 'Next' : 'Next: put them in order')))
+      door ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { document.getElementById('join-card').scrollIntoView({ block: 'center' }); document.getElementById('join-name').focus({ preventScroll: true }) } }, 'Carry on to step 6')
+      : step < LAST && h('button', { id: 'cp-next', class: 'btn btn-primary', type: 'button', onclick: () => { if (missing(C, step).length) { refreshFooter(true); return } if ((step === 0 || step === 1) && !ordering) { T.phase = 'rank'; ctx.render(); window.scrollTo({ top: 0 }); return } go(step + 1) } }, ordering || (step !== 0 && step !== 1) ? 'Next' : 'Next: put them in order')))
   function refreshFooter(force) {
+    if (door) return
     const m = missing(C, step)
     const hint = document.getElementById('cp-hint'), next = document.getElementById('cp-next')
     if (hint) hint.textContent = m.length ? 'Still needed: ' + m.join(', ') : ''
@@ -287,9 +316,9 @@ export function compassScreen(ctx) {
   fitAll()
 
   return h('section', { class: 'screen compass' },
-    h('div', {}, back, h('span', { class: 'note' }, 'the compass'), h('h2', {}, COMPASS_STEPS[step])),
-    h('div', { class: 'cp-steps', role: 'list', 'aria-label': 'Steps' }, COMPASS_STEPS.map((s, i) => h('span', { role: 'listitem', class: i === step ? 'on' : i < step ? 'past' : '', 'aria-current': i === step ? 'step' : null, 'aria-label': `Step ${i + 1}: ${s}` }))),
-    h('p', { class: 'small muted' }, `Step ${step + 1} of ${COMPASS_STEPS.length} · saved as you go · `, h('button', { class: 'link-btn blue', type: 'button', onclick: () => ctx.howItWorks?.('compass') }, 'How the Compass works')),
+    h('div', {}, back, h('span', { class: 'note' }, 'the compass'), h('h2', {}, door ? 'Halfway there' : COMPASS_STEPS[step])),
+    h('div', { class: 'cp-steps', role: 'list', 'aria-label': 'Steps' }, COMPASS_STEPS.map((s, i) => h('span', { role: 'listitem', class: i === step && !door ? 'on' : i < step ? 'past' : free && i >= FREE_STEPS ? 'later' : '', 'aria-current': i === step ? 'step' : null, 'aria-label': `Step ${i + 1}: ${s}${free && i >= FREE_STEPS ? ' (with membership)' : ''}` }))),
+    h('p', { class: 'small muted' }, door ? 'Steps 1 to 5 done, all saved' : `Step ${step + 1} of ${COMPASS_STEPS.length} · ${free ? 'steps 1 to 5 are free' : 'saved as you go · '}`, free && h('br'), h('button', { class: 'link-btn blue', type: 'button', onclick: () => ctx.howItWorks?.('compass') }, 'How the Compass works')),
     T.err && h('p', { class: 'error', role: 'alert' }, T.err),
     T.notice && h('p', { class: 'soft', role: 'status' }, T.notice, ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => { T.notice = ''; ctx.render() } }, 'OK')),
     h('div', { class: 'cp-body' }, body),

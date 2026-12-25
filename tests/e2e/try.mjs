@@ -15,7 +15,7 @@ async function visit(label, fn) {
   p.on('response', r => { if (r.status() >= 400 && !(label === 'demo-door' && r.status() === 403) && !(label === 'pay-cover' && r.status() === 500 && r.url().includes('/docx')) && r.url().includes('/api/')) errors.push(`[${label}] ${r.status()} ${r.url()}`) })
   const shot = n => p.screenshot({ path: `${shots}/${label}-${n}.png` })
   const fits = async () => { const w = await p.evaluate(() => document.documentElement.scrollWidth); if (w > 376) throw new Error('page is wider than the phone: ' + w) }
-  const has = async t => { await p.waitForFunction(x => document.body.innerText.includes(x), t, { timeout: 8000 }).catch(() => { throw new Error('missing: ' + t) }) }
+  const has = async t => { await p.waitForFunction(x => document.body?.innerText.includes(x), t, { timeout: 8000 }).catch(() => { throw new Error('missing: ' + t) }) }
   const say = async t => { const n = await p.locator('.msg.assistant').count(); await p.fill('#coach-box', t); await p.click('#coach-send'); await p.waitForFunction(k => document.querySelectorAll('.msg.assistant:not(.typing)').length > k && !document.querySelector('.typing'), n, { timeout: 8000 }) }
   try { await fn({ p, shot, fits, has, say }); console.log('ok   ' + label) } catch (e) { failed++; console.log(`FAIL ${label}: ${e.message.split('\n')[0]}`); await shot('fail').catch(() => {}) }
   await ctx.close()
@@ -95,10 +95,22 @@ for (const from of ['try', 'quiz']) {
   await visit(from + '-direction', async t => { const { p, shot, fits, has } = t, to = from + 'dir@example.com'
     await open(t, 'direction'); await has('What matters most to you?'); for (const v of ['Balance', 'Learning', 'Family', 'Making a difference', 'Calm']) await p.click(`.s-pick >> text="${v}"`); await fits(); await p.waitForTimeout(300); await shot('2-values')
     { const y = await p.$eval('.step .s-btn', x => x.getBoundingClientRect().bottom); if (y > 640) throw new Error('the button falls below the fold: ' + y) }
-    await p.click('.step .s-btn'); await giveEmail(t, to, { title: 'Your Compass Kit is ready', first: 'The Compass, with step 1 started', button: 'Open my Compass' })
+    await p.click('.step .s-btn'); await giveEmail(t, to, { title: 'Your Compass Kit is ready', first: 'The Compass, steps 1 to 5', button: 'Open my Compass' })
     await p.waitForURL(/#tools\/compass/); await p.waitForSelector('.cp-body'); await p.waitForTimeout(700); await fits(); await shot('4-compass'); for (let n = 0; n < 5 && await p.$('text=Skip'); n++) { await p.click('text=Skip'); await p.waitForTimeout(300) } await has('5 of 10 chosen'); await shot('5-step1')
     if (await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), a = r('.sky-fab'), b = r('.cp-footer'); return a.bottom > b.top && a.left < b.right })) throw new Error('Skaiy’s button covers Next')
     const html = (await kitMail(p, to, 'Balance, Learning, Family, Making a difference and Calm')).html; if (/worth a look|Learning and development/.test(html)) throw new Error('the email suggests a direction')
+    // Steps 1 to 5 in their own words, then the door to step 6.
+    await has('steps 1 to 5 are free'); const next = async heading => { await p.click('#cp-next'); await has(heading) }
+    await next('Put your values in order'); await next('Who are you?'); for (const v of ['a team leader', 'a parent', 'curious']) { await p.fill('#cp-iam', v); await p.press('#cp-iam', 'Enter') } await p.waitForTimeout(200); await shot('6-step2')
+    await next('Put them in order'); await next('Your North Star'); await p.fill('#cp-north', 'To do work that helps families like mine, in a small team I like, and to be home in time for dinner most nights.')
+    await next('What do you need from work?'); await p.fill('#cp-pay', '80000'); await p.fill('#cp-hours', '38'); await p.click('.chip >> text="Some"'); await p.click('.chip >> text="Don’t mind"')
+    await next('Three groups'); for (const [k, vs] of Object.entries({ know: ['Rosters', 'Aged care', 'NDIS'], do: ['Train new staff', 'Write clearly', 'Calm people down'], love: ['Fair work', 'Older people', 'My town'] })) for (const v of vs) { await p.fill('#cp-s-' + k, v); await p.press('#cp-s-' + k, 'Enter') } await p.waitForTimeout(200); await shot('7-step5')
+    await next('You’ve done the first half'); for (const w of ['Balance, Learning, Family', 'helps families like mine', 'Mix ideas', 'Career Direction Report', 'We’ll use the email you gave us', 'After 7 days it’s $25 a month']) await has(w)
+    await fits(); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); await shot('8-door'); await p.screenshot({ path: `${shots}/${from}-direction-8-door-all.png`, fullPage: true })
+    await p.reload(); await has('You’ve done the first half')
+    await p.click('.join-card .btn-primary'); await has('Add your name first'); await p.fill('#join-name', 'Sam Lee'); await p.click('.join-card .btn-primary'); await p.waitForURL(/__stripe\?demo=.+/); if (!p.url().includes(encodeURIComponent(to))) throw new Error('not the email they gave: ' + p.url())
+    // Back from Stripe: signed in, the same Compass, step 6 open.
+    await p.click('#pay'); await has('Carry on with step 6'); await has('Nothing has been charged, and you’re signed in.'); await p.waitForTimeout(200); await shot('9-joined'); await p.click('#done-go'); await p.waitForURL(/#tools\/compass/); await p.waitForSelector('.cp-body'); for (let n = 0; n < 8 && await p.$('text=Skip'); n++) { await p.click('text=Skip'); await p.waitForTimeout(300) } await has('Step 6 of 10'); if (await p.$('.join-card')) throw new Error('a member still sees the door'); await fits(); await shot('10-step6')
   })
   // Someone in danger gets the numbers straight away, and can go on with no email.
   await visit(from + '-crisis', async t => { const { p, shot, fits, has } = t

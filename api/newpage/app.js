@@ -14,7 +14,8 @@ import { openVault, sealText, openText, sealJson, openJson, memoryUsable } from 
 import { cryptoReady } from '../../lib/newpage-crypto.js'
 import { checkDue, checkPrompt, CHECK_SCHEMA, cleanCheck } from '../../lib/newpage-principles.js'
 import { isDemo, demoAllowance, demoSpend, keepDemoAlive } from '../../lib/newpage-demo.js'
-import { demoSetup, CARD_LABELS, cleanCard } from '../../lib/newpage-demo-config.js'
+import { demoSetup, CARD_LABELS, cleanCard, isFreeVisitor } from '../../lib/newpage-demo-config.js'
+import { MEMBERS_ONLY } from '../../content/compass.js'
 import { isTools, usageAllowance, usageSpend, usageFor, TOOLS_CAPS, creditsOf } from '../../lib/newpage-usage.js'
 import { billingPortalUrl } from '../../lib/newpage-stripe.js'
 import { PRIVACY_TEXT, cleanPrivacy, ABOUT, cleanAbout, aboutLines, cleanNote, MEMORY_LIMIT, isDuplicateNote, CHAT_SHARE_LIMIT, UPLOAD_LIMIT, UPLOAD_CHARS, cleanUploads } from '../../lib/newpage-context.js'
@@ -31,7 +32,7 @@ import { createGoogleCalendarEvent } from '../../lib/google-calendar.js'
 import {
   COMPASS_SYSTEM, COMPASS_TASKS, cleanCompass, COMPASS_LAST_STEP, addCompassIdeas, addCompassStrengths,
   clipText,
-  SECTION_SYSTEM, SECTIONS_SCHEMA, SECTION_KINDS, cleanSections, cleanFields, memberContext
+  SECTION_SYSTEM, SECTIONS_SCHEMA, SECTION_KINDS, cleanSections, cleanFields, memberContext, freeCompass, saveFreeCompass
 } from '../../lib/newpage-tools.js'
 import { TASKS_SYSTEM, TASKS_SCHEMA, tasksPrompt, cleanRole, cleanTasks } from '../../lib/newpage-resume-tasks.js'
 import { cleanStoredResume, resumeTitle, resumeText, resumeContact } from '../../lib/newpage-resume.js'
@@ -345,11 +346,13 @@ export default async function handler(req, res) {
     case 'tool_get': {
       if (!['compass', 'profile'].includes(b.tool)) return res.status(400).json({ error: 'Unknown tool.' })
       const d = await getTool(member, b.tool)
-      return res.json({ data: b.tool === 'compass' ? cleanCompass(d) : { text: clipText(d?.text, 12000) } })
+      if (b.tool === 'compass') return res.json({ data: isFreeVisitor(member) ? freeCompass(cleanCompass(d)) : cleanCompass(d) })
+      return res.json({ data: { text: clipText(d?.text, 12000) } })
     }
     case 'tool_save': {
       if (!['compass', 'profile'].includes(b.tool)) return res.status(400).json({ error: 'Unknown tool.' })
-      const data = b.tool === 'compass' ? cleanCompass(b.data) : { text: clipText(b.data?.text, 12000) }
+      let data = b.tool === 'compass' ? cleanCompass(b.data) : { text: clipText(b.data?.text, 12000) }
+      if (b.tool === 'compass' && isFreeVisitor(member)) data = saveFreeCompass(data, cleanCompass(await getTool(member, 'compass')))
       await setTool(member, b.tool, data)
       return res.json({ data })
     }
@@ -396,6 +399,7 @@ export default async function handler(req, res) {
     case 'compass_suggest': {
       const task = COMPASS_TASKS[b.kind]
       if (!task) return res.status(400).json({ error: 'Unknown suggestion.' })
+      if (isFreeVisitor(member)) return res.status(403).json({ error: MEMBERS_ONLY, code: 'members' }) // all of these are in steps 6 to 10
       if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'Suggestions aren’t switched on yet.', code: 'coach_off' })
       if (!rateLimit(req, res, { max: 40, windowMs: 60 * 60 * 1000, key: `np-compass-${member.id}` })) return
       const compass = cleanCompass(b.compass), data = b.data && typeof b.data === 'object' ? b.data : {}
@@ -462,6 +466,7 @@ export default async function handler(req, res) {
     case 'doc_generate': {
       if (SECTION_KINDS[b.kind]) {
         const SK = SECTION_KINDS[b.kind]
+        if (b.kind === 'report' && isFreeVisitor(member)) return res.status(403).json({ error: 'The Career Direction Report comes with membership. It’s free for 7 days, then $25 a month.', code: 'members' })
         if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'The writer isn’t switched on yet.', code: 'coach_off' })
         if (!rateLimit(req, res, { max: 12, windowMs: 60 * 60 * 1000, key: `np-doc-${member.id}` })) return
         const fields = cleanFields(b.kind, b.fields)
@@ -1047,6 +1052,7 @@ export default async function handler(req, res) {
             return `Added to their Compass: ${[['know', 'know'], ['do', 'can do'], ['love', 'care about']].filter(([k]) => added[k].length).map(([k, l]) => `${l}: ${added[k].join(', ')}`).join('; ')}.`
           }
           if (name === 'add_compass_ideas') {
+            if (isFreeVisitor(member)) return 'Their idea list is in step 6, which comes with membership.'
             const c = cleanCompass(cp || {})
             const added = addCompassIdeas(c, input.ideas)
             if (!added.length) return c.ideas.length >= 30 ? 'Their idea list is full (30). Suggest they remove one first.' : 'Those are already on their list.'
@@ -1096,7 +1102,7 @@ export default async function handler(req, res) {
       }
       let reply
       try {
-        reply = await runCoach({ system, messages: toApiMessages(data.messages, text), tools, learn, card: makesCard })
+        reply = await runCoach({ system, messages: toApiMessages(data.messages, text), tools, learn, card: makesCard, free: isFreeVisitor(member) })
       } catch (err) {
         console.error('Coach failed:', err)
         return res.status(502).json({ error: err.status ? aiMessage(err) : 'Skaiy couldn’t answer just now. Please try again in a minute.' })

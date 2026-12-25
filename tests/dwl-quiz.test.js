@@ -262,7 +262,7 @@ test('the question and answers written into the pages match the code', async () 
   const tiles = [...tryPage.matchAll(/data-need="(\w+)"(?: data-part="(\w+)")?>/g)].map(m => [m[1], m[2]])
   assert.deepEqual(tiles.filter(t => t[0] === 'job').map(t => t[1]), ['resume', 'apply', 'cover', 'interview'])
   assert.deepEqual(tiles.filter(t => t[0] !== 'job').map(t => t[0]).sort(), NEEDS.map(n => n.v).filter(v => v !== 'job').sort())
-  for (const line of ['Free · one question · no card', 'Tap one and get a free kit for it: the Compass, an AI coach and a 4-week plan.']) assert.ok(quiz.includes(line) && page('dwl/quiz.js').includes(line), line)
+  for (const line of ['Free · one question · no card', 'Tap one and get a free kit for it: the right tool, an AI coach and a 4-week plan.']) assert.ok(quiz.includes(line) && page('dwl/quiz.js').includes(line), line)
 })
 
 test('quiz events keep the ad tag, and robot visits are left out', async () => {

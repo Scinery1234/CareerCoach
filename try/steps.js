@@ -106,7 +106,7 @@ export function openStep(need, o) {
         h('div', { class: 's-hp', 'aria-hidden': 'true' }, h('input', { id: 's-website', type: 'text', tabindex: '-1', autocomplete: 'off' })),
         S.emailError && h('p', { class: 's-error', role: 'alert' }, S.emailError),
         h('button', { class: 's-btn', type: 'submit', disabled: !!S.busy }, S.busy === 'email' ? 'Opening…' : need === 'direction' ? 'Open my Compass' : 'Open my kit'),
-        h('p', { class: 's-small' }, 'Free for 7 days, no card. It opens now, and we email you a copy. Unsubscribe any time.')),
+        h('p', { class: 's-small' }, need === 'direction' ? 'Free for 7 days, no card. Steps 6 to 10 come with membership. We email you a copy. Unsubscribe any time.' : 'Free for 7 days, no card. It opens now, and we email you a copy. Unsubscribe any time.')),
       need === 'recover' && h('p', { class: 's-small' }, 'Want a person instead? Call Lifeline on ', h('a', { href: 'tel:131114' }, '13 11 14'), ', any time.')
     ]
   }

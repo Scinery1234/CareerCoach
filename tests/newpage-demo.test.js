@@ -203,6 +203,7 @@ test('paying turns the demo member into the paid member: same member, same memor
   assert.equal(me.messages.length, 3, 'Skaiy’s opener and the conversation so far')
   // The page they land on after Stripe signs them in as that member.
   const c = res(); await checkout({ method: 'POST', headers: { 'x-forwarded-for': '10.2.0.1' }, body: { action: 'claim', sid: session.id } }, c)
+  assert.equal(c.body.trial, true, 'the welcome page says a trial has started, not that a payment went through')
   assert.equal(c.code, 200, JSON.stringify(c.body))
   assert.equal(readToken(c.body.session, 'session').sub, id)
 })
