@@ -12,6 +12,7 @@ POST JSON with a member session token:
   {action: 'open', resume, materials, job_description, target_title}
   {action: 'show', session}                 -> where that resume is up to (no model call)
   {action: 'build', resume, target_title}   -> the Word file for a finished resume (no model call)
+  {action: 'check'} with the admin system check's token -> {ok, bytes, pages}: builds a test resume
 start/reply/open/show -> {state, session, messages, resume}. The session string is
 signed here, so the approval gates cannot be skipped from the browser.
 
@@ -31,7 +32,7 @@ from http.server import BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "_py"))
 
-from np_auth import derived_secret, session_claims  # noqa: E402
+from np_auth import derived_secret, session_claims, verify_check  # noqa: E402
 from np_usage import member_access, needs_pass, pass_done, pass_start, resume_allowance, resume_spend, unlock, unlocked  # noqa: E402
 from np_features import feature_on  # noqa: E402
 from resume_agent import agent, claude  # noqa: E402
@@ -154,8 +155,28 @@ def respond(h, code, obj):
     h.wfile.write(raw)
 
 
+TEST_RESUME = {
+    "candidate": {"full_name": "Test Person", "generic_job_title": "Test Role", "location": "Sydney, NSW", "email": "test@example.com"},
+    "professional_summary": "A test summary.", "key_skills": ["Testing"],
+    "professional_experience": [{"job_title": "Tester", "employer": "Example", "start_date": "2024", "end_date": "Present", "achievements": ["Built a test resume."]}],
+}
+
+
+def check():
+    """Builds the test resume and draws its picture: both halves of what a free visitor sees and then pays for."""
+    r = generate_document(TEST_RESUME, visual=False)
+    if not r["ok"]:
+        return 500, {"error": r["message"][:300]}
+    pages = len(pages_of(TEST_RESUME, ""))
+    if not pages:
+        return 500, {"error": "The Word file was built, but its page picture could not be drawn."}
+    return 200, {"ok": True, "bytes": len(r["docx"]), "pages": pages}
+
+
 def handle(b):
     """(status, body) for one request body. Separate from HTTP so it can be tested directly."""
+    if b.get("action") == "check":
+        return check() if verify_check(str(b.get("token") or "")) else (401, {"error": "Please sign in again.", "code": "auth"})
     if not feature_on("resume"):
         return 404, {"error": "This tool isn’t available.", "code": "feature_off"}
     claims = session_claims(str(b.get("token") or ""))

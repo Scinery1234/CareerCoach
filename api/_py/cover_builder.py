@@ -7,6 +7,7 @@ business-letter layout: sender block, date, recipient, subject line, body,
 """
 import html
 import io
+import re
 from typing import Dict
 
 from docx import Document
@@ -15,20 +16,28 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 import doc_builder as rb
 
+# Characters a Word file cannot hold. They come in with pasted text.
+_BAD_CHARS = re.compile("[\x00-\x08\x0c\x0e-\x1f\x7f\ud800-\udfff\ufffe\uffff]")
+
+
+def _text(v) -> str:
+    """Text Word can store. Word's own soft line break (\\x0b) becomes a normal one."""
+    return _BAD_CHARS.sub("", str(v or "").replace("\x0b", "\n"))
+
 
 def _clean(c: Dict) -> Dict:
     c = c or {}
     contact = c.get("contact") or {}
     return {
-        "name": str(c.get("name") or ""),
-        "contact": {k: str(contact.get(k) or "") for k in ("phone", "email", "location", "linkedin")},
-        "date": str(c.get("date") or ""),
-        "recipient": [str(x) for x in (c.get("recipient") or []) if str(x).strip()],
-        "subject": str(c.get("subject") or ""),
-        "greeting": str(c.get("greeting") or "Dear Hiring Manager,"),
-        "paragraphs": [str(p) for p in (c.get("paragraphs") or []) if str(p).strip()],
-        "closing": str(c.get("closing") or "Yours sincerely,"),
-        "signoff": str(c.get("signoff") or c.get("name") or ""),
+        "name": _text(c.get("name")),
+        "contact": {k: _text(contact.get(k)) for k in ("phone", "email", "location", "linkedin")},
+        "date": _text(c.get("date")),
+        "recipient": [x for x in map(_text, c.get("recipient") or []) if x.strip()],
+        "subject": _text(c.get("subject")),
+        "greeting": _text(c.get("greeting") or "Dear Hiring Manager,"),
+        "paragraphs": [p for p in map(_text, c.get("paragraphs") or []) if p.strip()],
+        "closing": _text(c.get("closing") or "Yours sincerely,"),
+        "signoff": _text(c.get("signoff") or c.get("name")),
     }
 
 

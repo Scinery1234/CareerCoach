@@ -3,8 +3,9 @@
 `normalise` takes anything shaped roughly like the schema (model output,
 a request body, an older saved resume) and returns exactly the agreed shape:
 every key present, strings trimmed, empty entries dropped, optional sections as
-empty arrays. Wording is never changed apart from trimming whitespace and
-removing characters Word cannot store.
+empty arrays. Wording is never changed apart from trimming whitespace,
+removing characters Word cannot store, and dropping a bullet mark typed or
+pasted at the start of a line (Word adds its own bullets).
 """
 import copy
 import json
@@ -70,14 +71,17 @@ RESUME_JSON_SCHEMA = _obj({
 # Characters Word (XML 1.0) cannot hold, plus zero-width junk from PDFs.
 _BAD_CHARS = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f￾￿​‌‍⁠﻿]")
 
+# "- Led a team" or "• Led a team", and a mark with nothing after it.
+_TYPED_BULLET = re.compile(r"^(?:[-–—•●▪◦‣·*](?:\s+|$))+")
+
 
 def clean_text(v, limit=LIMITS["string"]):
     if v is None:
         return ""
     s = _BAD_CHARS.sub("", str(v))
-    s = re.sub(r"[ \t\r\f\v]+", " ", s)
+    s = re.sub(r"[ \t\r\f\v\x85\u2028\u2029]+", " ", s)
     s = re.sub(r"\s*\n\s*", " ", s)
-    return s.strip()[:limit]
+    return _TYPED_BULLET.sub("", s.strip())[:limit]
 
 
 def _list(v, n=LIMITS["list"], limit=LIMITS["string"]):

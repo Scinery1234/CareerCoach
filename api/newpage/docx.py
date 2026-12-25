@@ -6,6 +6,7 @@ POST JSON with a member session token:
   {action: 'cover',  data, template}  -> {docx (base64), html}
   {action: 'extract', filename, file (base64)} -> {text}
   {action: 'templates'} -> {templates: [...]}
+  {action: 'check'} with the admin system check's token -> {ok, bytes}: builds a test letter
 Stateless: nothing is stored here.
 """
 import base64
@@ -18,13 +19,14 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 import doc_builder as rb  # noqa: E402  (copied unchanged from Resume-Generator)
 import cover_builder as cb  # noqa: E402
-from np_auth import session_claims, verify_session  # noqa: E402,F401  (verify_session re-exported for tests)
+from np_auth import session_claims, verify_check, verify_session  # noqa: E402,F401  (verify_session re-exported for tests)
 from np_features import feature_on  # noqa: E402
 from np_usage import early_features, member_access  # noqa: E402
 from resume_agent.extract import extract_text  # noqa: E402,F401
 
 MAX_BODY = 4_000_000
 TEMPLATE_IDS = [t["id"] for t in rb.TEMPLATE_LIST]
+TEST_LETTER = {"name": "Test Person", "date": "1 January 2027", "recipient": ["Hiring Manager"], "paragraphs": ["A test paragraph."]}
 
 
 def respond(h, code, obj):
@@ -45,6 +47,15 @@ class handler(BaseHTTPRequestHandler):
             b = json.loads(self.rfile.read(n) or b"{}")
         except Exception:
             return respond(self, 400, {"error": "Bad request."})
+
+        if b.get("action") == "check":
+            if not verify_check(str(b.get("token") or "")):
+                return respond(self, 401, {"error": "Please sign in again.", "code": "auth"})
+            try:
+                return respond(self, 200, {"ok": True, "bytes": len(cb.build_cover_docx_bytes(TEST_LETTER, "modern"))})
+            except Exception as e:
+                print("docx check failed:", repr(e), file=sys.stderr)
+                return respond(self, 500, {"error": f"The test letter failed: {e!r}"[:300]})
 
         claims = session_claims(str(b.get("token") or ""))
         if not claims:

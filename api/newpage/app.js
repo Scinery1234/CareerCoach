@@ -41,7 +41,7 @@ import { fitWords } from '../../lib/newpage-fit.js'
 import { writeVault, APP_COLS, sealApplication, openApplication, listApplications, addApplication, patchApplySettings as storePatchApplySettings } from '../../lib/newpage-apply-store.js'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { TAILOR_SYSTEM, TAILOR_SCHEMA, tailorPrompt, cleanTailor, tailoredTitle, tailorNote } from '../../lib/newpage-tailor.js'
-import { COVER_SYSTEM, COVER_SCHEMA, analyseJob, buildCoverPrompt, analysePrompt, ANALYSE_SYSTEM, ANALYSE_SCHEMA, cleanAnalysis, GAPS_SCHEMA, gapsPrompt, cleanGaps, REVIEW_SYSTEM, REVIEW_SCHEMA, reviewPrompt, cleanReview, coverText, revisePrompt, cleanAnswers, cleanCover, cleanEvidence, coverTitle, sydneyDate } from '../../lib/newpage-cover.js'
+import { COVER_SYSTEM, COVER_SCHEMA, analyseJob, buildCoverPrompt, analysePrompt, ANALYSE_SYSTEM, ANALYSE_SCHEMA, cleanAnalysis, GAPS_SCHEMA, gapsPrompt, cleanGaps, letterEmail, REVIEW_SYSTEM, REVIEW_SCHEMA, reviewPrompt, cleanReview, coverText, revisePrompt, cleanAnswers, cleanCover, cleanEvidence, coverTitle, sydneyDate } from '../../lib/newpage-cover.js'
 
 const COVER_TEMPLATES = ['modern', 'classic', 'creative', 'minimal', 'executive']
 const cleanTemplate = v => (COVER_TEMPLATES.includes(v) ? v : 'modern')
@@ -528,7 +528,7 @@ export default async function handler(req, res) {
         const k = (b.contact && typeof b.contact === 'object') ? b.contact : {}
         content = cleanCover(out, {
           name, template,
-          contact: { phone: clip(k.phone, 40) || prev.phone, email: clip(k.email, 120) || prev.email || member.email, location: clip(k.location, 100) || prev.location, linkedin: clip(k.linkedin, 200) || prev.linkedin },
+          contact: { phone: clip(k.phone, 40) || prev.phone, email: clip(k.email, 120) || prev.email || letterEmail(member, resume), location: clip(k.location, 100) || prev.location, linkedin: clip(k.linkedin, 200) || prev.linkedin },
           date: sydneyDate(), recipient: ['Hiring Manager', company].filter(Boolean)
         })
         if (content.paragraphs.length < 2) return res.status(502).json({ error: 'That didn’t work. Please try again in a minute.' })

@@ -138,3 +138,16 @@ test('Stripe charges Australian dollars and sends people back to the site they p
   // The setting that caused it: AI Career Coach's address set to the other site.
   try { process.env.NEXT_PUBLIC_URL = 'https://dowithlife.com'; assert.equal(aiccUrl(), 'https://aicareercoach.net'); assert.match(docSessionParams({ member, doc: 'resume' }).success_url, /^https:\/\/aicareercoach\.net/) } finally { process.env.NEXT_PUBLIC_URL = was }
 })
+
+test('the letterhead has their name and their own email, never the made-up address', async () => {
+  const letter = async resume => { const v = await visitor(); await applyCheckout(paid(v)); return (await v.act({ ...write, resume })).body.doc.content }
+  const fromResume = await letter('Sam Lee\nsam.lee@example.org | 0400 000 000\n' + RESUME)
+  assert.deepEqual([fromResume.name, fromResume.contact.email], ['Sam Lee', 'sam.lee@example.org'])
+  // Nothing at the top of the resume: the email they paid with, and the name the letter is signed with.
+  const plain = await letter(RESUME.padEnd(900, ' .') + '\nReferee: boss@example.net')
+  assert.deepEqual([plain.name, plain.contact.email], ['Sam', 'visitor@example.com'])
+  const { cleanCover, letterEmail } = await import('../lib/newpage-cover.js')
+  assert.equal(cleanCover({ signoff: '[Your name]' }).name, '')
+  assert.equal(letterEmail({ source: 'demo', email: 'demo-x@demo.newpage.invalid' }), '')
+  assert.equal(letterEmail({ source: 'tools', email: 'member@example.com' }, 'other@example.com'), 'member@example.com')
+})

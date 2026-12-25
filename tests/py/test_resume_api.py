@@ -49,6 +49,36 @@ class ResumeApi(unittest.TestCase):
     def call(self, **b):
         return api.handle({"token": token(), **b})
 
+    def test_system_check_builds_a_resume_without_a_member(self):
+        # The admin check belongs to no member, so it must work when the member lookup finds nobody.
+        real, api.member_access = api.member_access, lambda mid: (False, "Please sign in again.")
+        try:
+            status, out = api.handle({"action": "check", "token": token(typ="check")})
+            self.assertEqual((status, out.get("ok"), out.get("pages")), (200, True, 1), out)
+            self.assertGreater(out["bytes"], 5000)
+            for t in (token(), token(typ="ext"), "", None):
+                self.assertEqual(api.handle({"action": "check", "token": t})[0], 401)
+        finally:
+            api.member_access = real
+
+    def test_the_check_token_opens_nothing_else(self):
+        for action in ("start", "reply", "open", "show", "build", "extract"):
+            self.assertEqual(api.handle({"action": action, "token": token(typ="check"), "resume": APPROVED})[0], 401)
+
+    def test_typed_bullets_and_pasted_characters_still_make_a_word_file(self):
+        r = copy.deepcopy(APPROVED)
+        r["professional_summary"] = "- Carer with ten\u2028years"
+        r["key_skills"] = ["• Teamwork", "* Care", "-"]
+        r["professional_experience"][0].update(scope_statement="* Ran the floor", achievements=["- Led a team of 12", "•  Cut costs", "– Kept a -20 freezer", "-20 degree storage"])
+        r["awards"] = [{"award_name": "- Employee of the month"}]
+        status, out = self.call(action="build", resume=r, target_title="Carer")
+        self.assertEqual((status, out["ok"]), (200, True), out["message"])
+        text = [p.text for p in Document(io.BytesIO(base64.b64decode(out["docx"]))).paragraphs]
+        for line in ("Carer with ten years", "Teamwork", "Care", "Ran the floor", "Led a team of 12", "Cut costs", "Kept a -20 freezer", "-20 degree storage", "Employee of the month"):
+            self.assertIn(line, text)
+        self.assertNotIn("-", text)
+        self.assertTrue(api.pages_of(r, "Carer"))
+
     def test_needs_a_member_session(self):
         self.assertEqual(api.handle({"action": "start", "token": "nope"})[0], 401)
         self.assertEqual(api.handle({"action": "start", "token": token(typ="magic")})[0], 401)

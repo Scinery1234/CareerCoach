@@ -1,9 +1,8 @@
 import { supabase } from '../../lib/supabase.js'
 import { requireAdmin } from '../../lib/auth.js'
-import { signSession } from '../../lib/newpage-auth.js'
+import { signCheck } from '../../lib/newpage-auth.js'
 import { cryptoReady } from '../../lib/newpage-crypto.js'
 import { COACH_MODEL } from '../../lib/newpage-coach.js'
-import { featureOn } from '../../features.js'
 
 // Admin only. "Check the system": runs each thing AI Career Coach depends on and says,
 // in plain words, what is working and what isn't. Nothing is sent or changed.
@@ -22,6 +21,15 @@ const where = () => { const id = supabaseProject(); return id ? ` (Supabase proj
 const check = async (name, fn) => {
   const t = Date.now()
   try { const r = await fn(); return { name, ok: r.ok !== false, detail: r.detail || '', ms: Date.now() - t } } catch (e) { return { name, ok: false, detail: String(e.message || e).slice(0, 300), ms: Date.now() - t } }
+}
+
+// Asks a Python builder (api/newpage/<name>.py) for a test document. Says what it answered when it can't.
+async function buildTest(origin, name) {
+  const r = await fetch(`${origin}/api/newpage/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'check', token: signCheck() }) })
+  const text = await r.text()
+  let j = null; try { j = JSON.parse(text) } catch { /* not from the builder */ }
+  if (r.ok && j?.ok) return j
+  throw new Error(`The builder answered HTTP ${r.status}: ${j?.error || text.slice(0, 160).replace(/\s+/g, ' ')}. Check the deploy log for api/newpage/${name}.py.`)
 }
 
 export default async function handler(req, res) {
@@ -63,19 +71,8 @@ export default async function handler(req, res) {
       if (!r.ok) { const j = await r.json().catch(() => ({})); return { ok: false, detail: `The AI service refused the test (HTTP ${r.status}): ${j?.error?.message || 'no reason given'}. Model: ${COACH_MODEL()}.` } }
       return { detail: `Answered using ${COACH_MODEL()}.` }
     }),
-    check('Word-file builder (resume and cover letter)', async () => {
-      // With the cover letter writer switched off, ask for the template list instead: it still proves the Python builder runs.
-      if (!featureOn('cover')) {
-        const r = await fetch(`${origin}/api/newpage/docx`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'templates', token: signSession('00000000-0000-0000-0000-000000000000') }) })
-        const j = await r.json().catch(() => null)
-        return r.ok && j?.templates ? { detail: 'The builder is running (the cover letter writer is switched off in features.js).' } : { ok: false, detail: `The builder answered HTTP ${r.status}. Check the deploy log for api/newpage/docx.py.` }
-      }
-      const r = await fetch(`${origin}/api/newpage/docx`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'cover', token: signSession('00000000-0000-0000-0000-000000000000'), data: { name: 'Test Person', contact: {}, paragraphs: ['A test paragraph.'], recipient: ['Hiring Manager'], date: '1 January 2027' } }) })
-      const text = await r.text()
-      if (!r.ok) return { ok: false, detail: `The builder answered HTTP ${r.status}: ${text.slice(0, 160).replace(/\s+/g, ' ')}. If this is a 404 or 500, check the deploy log for api/newpage/docx.py.` }
-      let j; try { j = JSON.parse(text) } catch { return { ok: false, detail: `The builder answered, but not in the expected form: ${text.slice(0, 120)}` } }
-      return j.docx ? { detail: `Built a test document (${Math.round(j.docx.length * 0.75 / 1024)} KB).` } : { ok: false, detail: 'It answered but returned no document.' }
-    }),
+    check('Resume Word file', async () => { const j = await buildTest(origin, 'resume'); return { detail: `Built a test resume (${Math.round(j.bytes / 1024)} KB) and drew its picture.` } }),
+    check('Cover letter Word file', async () => ({ detail: `Built a test letter (${Math.round((await buildTest(origin, 'docx')).bytes / 1024)} KB).` })),
     check('Email (Resend)', async () => {
       const miss = ['RESEND_API_KEY', 'FROM_EMAIL', 'ADMIN_EMAIL'].filter(k => !process.env[k])
       return miss.length ? { ok: false, detail: `Not set in Vercel: ${miss.join(', ')}.` } : { detail: `Settings are present, sending from ${process.env.FROM_EMAIL}, and Do With Life from ${process.env.DWL_FROM_EMAIL || `${process.env.FROM_EMAIL} (set DWL_FROM_EMAIL to send from a dowithlife.com address)`}. (A test email isn’t sent here. Use “Send a test to me” below.)` }

@@ -12,6 +12,7 @@ import np_features  # noqa: E402  (on sys.path via the endpoint)
 np_features._cache = {"resume": True, "cover": True}
 import doc_builder as rb  # noqa: E402
 import cover_builder as cb  # noqa: E402
+from docx import Document  # noqa: E402
 
 
 def b64(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
@@ -32,6 +33,14 @@ class Docx(unittest.TestCase):
         self.assertFalse(api.verify_session(token(exp=time.time() - 5)))
         self.assertFalse(api.verify_session(token()[:-3] + "abc"))
         self.assertFalse(api.verify_session(""))
+
+    def test_cover_letter_with_pasted_text(self):
+        # Word's soft line break, a null byte and half an emoji all come in with pasted text.
+        data = {"name": "Sam\x0bLee", "paragraphs": ["One\x0btwo\x00 three \ud83c", "Fine."], "recipient": ["HR"]}
+        for t in [x["id"] for x in rb.TEMPLATE_LIST]:
+            text = "\n".join(p.text for p in Document(io.BytesIO(cb.build_cover_docx_bytes(data, t))).paragraphs)
+            self.assertIn("One\ntwo three", text)
+            self.assertIn("Fine.", cb.build_cover_html(data, t))
 
     def test_resume_all_templates(self):
         for t in [x["id"] for x in rb.TEMPLATE_LIST]:

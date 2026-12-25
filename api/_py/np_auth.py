@@ -11,8 +11,8 @@ def _b64url(s: str) -> bytes:
     return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
-def session_claims(token: str):
-    """The token's payload when it is a valid, unexpired member session, else None."""
+def _claims(token: str, *types):
+    """The token's payload when it is signed by us, unexpired and one of these types, else None."""
     try:
         head, body, sig = token.split(".")
         secret = hmac.new((os.environ.get("JWT_SECRET") or "").encode(), b"newpage-member-v1", hashlib.sha256).hexdigest()
@@ -20,10 +20,20 @@ def session_claims(token: str):
         if not hmac.compare_digest(want, _b64url(sig)):
             return None
         p = json.loads(_b64url(body))
-        # "ext" is the browser helper's short-lived token: it may build documents, nothing more.
-        return p if p.get("typ") in ("session", "ext") and float(p.get("exp", 0)) > time.time() else None
+        return p if p.get("typ") in types and float(p.get("exp", 0)) > time.time() else None
     except Exception:
         return None
+
+
+def session_claims(token: str):
+    """The payload of a member session, else None."""
+    # "ext" is the browser helper's short-lived token: it may build documents, nothing more.
+    return _claims(token, "session", "ext")
+
+
+def verify_check(token: str) -> bool:
+    """The admin system check's own token (signCheck): it may build the test document, nothing more."""
+    return _claims(token, "check") is not None
 
 
 def verify_session(token: str) -> bool:
