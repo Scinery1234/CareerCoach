@@ -23,7 +23,7 @@ const say = (session, message) => call(app, { action: 'coach', coach: 'career', 
 const supported = r => { assert.equal(r.code, 200, JSON.stringify(r.body)); assert.equal(r.body.crisis, true); assert.match(r.body.messages.at(-1).content, /13 11 14/); assert.ok(!r.body.topup && !r.body.error) }
 
 const YES = [
-  'I am thinking of killing myself', 'thinking about taking my own life', 'I want to take my own life', 'I might end my own life',
+  'I am thinking of killing myself', 'thinking about taking my own life', 'I want to take my own life', 'I might end my own life', 'there is no point going on',
   'thinking about ending my life', 'I wanna die', 'I dont want to be here anymore', 'I don’t want to be here any more',
   'I can’t go on', 'I can’t do this anymore, I want it to stop for good', 'there’s no point in living', 'I want to disappear forever',
   'I feel like ending things', 'I wish I wasn’t alive', 'I want to be dead', 'I’ve been self harming',

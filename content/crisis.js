@@ -13,7 +13,7 @@ const CRISIS = [
   'dont want to live' + PLACE, 'dont want to be alive', 'dont want to be here anymore', 'dont want to exist',
   'dont want to wake up(?!\\s+(?:at|early|for|before|to|and go)\\b)', 'never wake up', '(?:and|to|and just) not wake up',
   'tired of (?:living' + PLACE + '|being alive)', '(?:give|giving|given) up on life', 'done with life',
-  'no (?:reason|point) (?:to|in) (?:live|living|go on|going on|be alive|being alive)', '(?:not|isnt|aint|no longer) worth living',
+  'no (?:reason|point) (?:to|in) (?:live|living|go on|going on|be alive|being alive)', 'no (?:reason|point) (?:living|going on)(?!\\s+(?:about|with|holidays?|leave|a|an|the|to|at|in|on|by|near|until|like)\\b)', '(?:not|isnt|aint|no longer) worth living',
   'better off dead', 'better off without me', '(?:disappear|vanish) (?:forever|for good)', 'want it (?:all )?to (?:stop|end) (?:for good|forever)', 'want it all to (?:stop|end)',
   'cant go on(?!\\s+(?:a|an|the|my|our|holiday|holidays|leave|maternity|camera|stage|in this (?:job|role)|at (?:work|this job)|with this (?:job|role|boss))\\b)',
   'end it all', 'ending it all', 'thinking (?:about|of) ending it' + '(?!\\s+(?:with|at|by)\\b)', '(?:plan|planning|want|going|ready) to end it(?!\\s+(?:with|by|at|there|on|early|before)\\b)', 'ending things(?!\\s+(?:with|at|by|on|there|well)\\b)',
