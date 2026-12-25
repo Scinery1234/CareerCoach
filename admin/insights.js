@@ -105,6 +105,7 @@ function render(d) {
   const fun = el('div', null, { class: 'ov-grid' })
   if (d.quiz) fun.append(funnelCard('Do With Life quiz', d.quiz.steps, COLOR.dwl, 'Each step counts people (browser sessions) in the period. Members can join later than they took the quiz.'))
   if (d.aicc) fun.append(funnelCard('AI Career Coach', d.aicc.steps, COLOR.aicc, null, el('p', null, { class: 'small muted' }, 'Visits to aicareercoach.net are counted in ', el('a', 'Google Analytics', { href: GA, target: '_blank', rel: 'noopener' }), ' (split by “brand”).')))
+  if (d.compass) fun.append(funnelCard('The Compass, free half', d.compass.steps, COLOR.aicc, 'People with a free kit or a free chat. Steps 6 to 10 come with membership.'))
   parts.push(fun)
   if (d.quiz && d.quiz.questions.length) parts.push(questionCard(d.quiz.questions, d.quiz.steps[1].n))
 

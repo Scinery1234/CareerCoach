@@ -2,6 +2,7 @@ import { claimPass } from './pass.js'
 import { STATEMENTS, SCALE, FEELINGS, QUADRANTS, BURNOUT_SUPPORT } from '/quiz-logic.js'
 import { h, todayStr } from './ui.js'
 import { plannerScreen } from './planner.js'
+import { FREE_STEPS } from '../content/compass.js'
 import { compassScreen, compassStatus, COMPASS_STEPS, compassFlush, compassWhere, compassMerge } from './compass.js'
 import { docsScreen } from './docs.js'
 import { applyScreen, pipelineCard, offerCard, alertsCard } from './apply.js'
@@ -15,6 +16,7 @@ import { contextScreen, markContextStale } from './context.js'
 import { fileToB64, resumeFileProblem } from './docfiles.js'
 import { copyText } from './ui.js'
 import { featureOn, featureFor } from '/features.js'
+import { KIT_DAYS } from '/content/kits.js'
 import { FEELINGS as DAY_FEELINGS, TIMES as DAY_TIMES, suggestStart } from './triage.js'
 
 const KEY = 'np_app_session'
@@ -108,7 +110,7 @@ function sentScreen() {
 }
 
 function noAccessScreen() {
-  // Their free 24 hours are up, but the chat is still held: the trial picks it up where it was.
+  // Their free time is up, but the chat is still held: the trial picks it up where it was.
   if (S.demoOver && S.demoKept) return h('form', { class: 'screen', novalidate: true, onsubmit: keepDemo },
     h('h2', {}, 'Carry on with Skaiy'),
     h('p', {}, S.error),
@@ -654,7 +656,7 @@ function skyDock() {
       msgs.length ? msgs.map(m => h('div', { class: `msg ${m.role}` }, m.role === 'assistant' ? inline(m.content) : m.content))
         : h('div', { class: 'msg assistant' }, `Hi${me.member.name ? ' ' + me.member.name.split(' ')[0] : ''}. ${info.open}`),
       S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Skaiy is typing' }, '···')),
-    inCompass && !S.coachSending && h('div', { class: 'starters' }, (compassWhere()?.compassStep === 4 ? ['Ask me about things I know', 'Ask me about what I can do', 'Ask me about what I care about'] : ['Help me with this step', 'Suggest some ideas from my answers']).map(t => h('button', { class: 'chip small', type: 'button', onclick: () => sendCoach(t) }, t))),
+    inCompass && !S.coachSending && h('div', { class: 'starters' }, (compassWhere()?.compassStep === 4 ? ['Ask me about things I know', 'Ask me about what I can do', 'Ask me about what I care about'] : ['Help me with this step', S.me.member.demo?.free ? 'What stands out in my answers?' : 'Suggest some ideas from my answers']).map(t => h('button', { class: 'chip small', type: 'button', onclick: () => sendCoach(t) }, t))),
     S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
     S.coachTopup && topupButton(me),
     !me.coachOn && h('p', { class: 'soft small' }, 'Skaiy isn’t switched on yet.'),
@@ -693,6 +695,8 @@ const toolOn = id => featureFor(id, S.me?.member?.features)
 const shownGroups = () => TOOL_GROUPS.map(([group, items]) => [group, items.filter(([id]) => toolOn(id) && !(id === 'context' && S.me?.member?.demo))]).filter(([, items]) => items.length)
 const shownTools = () => shownGroups().flatMap(([, items]) => items)
 let compassNote = ''
+// What a free visitor can open, said before they open it.
+const FREE_BLURBS = { compass: 'Ten short steps to your own direction. The first five are free.', report: 'One personal document that brings it all together. Comes with membership.' }
 function toolsScreen() {
   if (S.tool && !toolOn(S.tool)) S.tool = null
   if (S.tool === 'session') return sessionScreen(ctx)
@@ -706,7 +710,7 @@ function toolsScreen() {
   const me = S.me
   const open = me.tasks.filter(t => !t.done).length
   const due = me.tasks.filter(t => !t.done && t.due && t.due <= todayStr()).length
-  compassStatus(ctx).then(c => { const n = c ? (c.done ? 'Finished' : c.step > 0 || c.values.length ? `Step ${c.step + 1} of ${COMPASS_STEPS.length}: ${COMPASS_STEPS[c.step]}` : '') : ''; if (n !== compassNote) { compassNote = n; if (S.tab === 'tools' && !S.tool) render() } })
+  compassStatus(ctx).then(c => { const n = c ? (me.member.demo?.free && c.step >= FREE_STEPS ? `Steps 1 to ${FREE_STEPS} done` : c.done ? 'Finished' : c.step > 0 || c.values.length ? `Step ${c.step + 1} of ${COMPASS_STEPS.length}: ${COMPASS_STEPS[c.step]}` : '') : ''; if (n !== compassNote) { compassNote = n; if (S.tab === 'tools' && !S.tool) render() } })
   const status = { session: me.sessions.upcoming.length ? 'Booked' : me.sessions.remaining ? `${me.sessions.remaining} paid for` : `$${me.prices.hourCents / 100} an hour`, planner: due ? `${due} due today` : open ? `${open} open` : '', compass: compassNote, resume: '', cover: '', apply: me.pipeline?.total ? `${me.pipeline.thisWeek} this week` : '', report: '', linkedin: '', outreach: '', brief: '', progress: '' }
   return h('section', { class: 'screen' },
     h('div', {}, h('span', { class: 'note' }, 'your toolkit'), h('h2', {}, 'Tools'), h('p', { class: 'muted' }, 'These save to your account, and Skaiy knows about your tasks.')),
@@ -714,7 +718,7 @@ function toolsScreen() {
       // The report is written from the Compass and check-ins: until there is something there, it points at the Compass.
       const held = id === 'report' && !me.checkins.length && !compassNote
       return h('button', { class: 'toolcard' + (held ? ' held' : ''), type: 'button', onclick: () => go('tools', held ? 'compass' : id) },
-        h('b', {}, name), h('span', {}, blurb), held ? h('small', {}, 'Start the Compass first') : status[id] && h('small', {}, status[id]))
+        h('b', {}, name), h('span', {}, me.member.demo?.free && FREE_BLURBS[id] || blurb), held ? h('small', {}, 'Start the Compass first') : status[id] && h('small', {}, status[id]))
     }))]),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'Need to talk something through?'),
       h('p', { class: 'small' }, `Skaiy, your AI Coach, is in the Coach tab, with ${me.coaches.length} focus areas: ${me.coaches.map(c => c.name.toLowerCase()).join(', ')}.`),
@@ -894,12 +898,14 @@ function demoPanel(me) {
 
 // What the chat leads into: the tool that fits what they said was in the way. Shown under the
 // conversation once they have replied, so it never gets between them and Skaiy's question.
-function demoToolCard(me) {
+function demoToolCard(me, said) {
   const d = me.member.demo
   const card = (small, title, text, button, onclick) => h('div', { class: 'next-card' }, h('small', {}, small), h('h3', {}, title), h('p', {}, text), h('button', { class: 'btn btn-primary', type: 'button', onclick }, button))
-  if (d.need === 'direction') return card('The Compass · 10 short steps', 'Find your direction', 'From what matters to you to three first steps. Skaiy helps beside you, and knows what you’ve said here.', 'Start my Compass', () => go('tools', 'compass'))
+  if (d.need === 'direction') return card('The Compass · steps 1 to 5 are free', 'Find your direction', 'It starts with what matters to you and what you’re good at. Skaiy helps beside you, and knows what you’ve said here.', 'Start my Compass', () => go('tools', 'compass'))
   if (d.focus === 'cover' && toolOn('cover')) return card('Cover letter writer', 'A letter for this job', 'From the job ad, your resume and your own examples. You read and change every word before you use it. $1 for one, or start 7 days free.', 'Write my cover letter', () => go('tools', 'cover'))
   if (d.need === 'job' && !['apply', 'interview'].includes(d.focus) && toolOn('resume')) return card('Resume writer', 'A resume for a job you want', 'No resume yet? We’ll build one with you, step by step. See it finished for free, then $1 if you want the Word file.', 'Write my resume', () => go('tools', 'resume'))
+  // Part of the kit they gave their email for. Never pushed at someone recovering from a setback.
+  if (d.emailed && d.need && d.need !== 'recover' && (said >= 3 || d.card)) return card('In your kit · steps 1 to 5', 'The Compass', 'What matters to you, what you need from work and what you’re good at. Skaiy helps beside you, and knows what you’ve said here.', 'Open my Compass', () => go('tools', 'compass'))
   return null
 }
 
@@ -926,7 +932,7 @@ const asksRating = me => { const m = me.messages.at(-1); return m?.role === 'ass
 // After a few replies: their email, for a link back to the chat.
 function demoEmailCard(d) {
   if (d.test || S.emailLater) return null
-  if (S.emailSent) return h('div', { class: 'next-card', role: 'status' }, h('h3', {}, 'Check your email'), h('p', {}, `We’ve sent your link to ${S.saveEmail}. Look in junk if it isn’t there in a few minutes.`))
+  if (S.emailSent) return h('div', { class: 'next-card', role: 'status' }, h('h3', {}, 'Check your email'), h('p', {}, `We’ve sent your link to ${S.saveEmail}. Look in junk if it isn’t there in a few minutes. Your chat now closes ${clearsIn(d)}.`))
   if (d.emailed) return null
   // From the quiz, the plan it promises comes too: its own email, then the daily ones.
   const plan = d.quiz && d.need && d.need !== 'other'
@@ -936,12 +942,12 @@ function demoEmailCard(d) {
     const email = (S.saveEmail || '').trim()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { S.emailErr = 'Enter your email.'; render(); document.getElementById('save-email')?.focus(); return }
     S.emailBusy = true; S.emailErr = ''; render()
-    try { await call('/api/newpage/demo', { action: 'save_email', token: session, email }, null); S.emailSent = true; try { window.track?.('Lead', { place: 'chat' }) } catch {}
+    try { const r = await call('/api/newpage/demo', { action: 'save_email', token: session, email, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }, null); S.emailSent = true; if (r.until) Object.assign(d, { until: r.until, caps: r.caps }); try { window.track?.('Lead', { place: 'chat' }) } catch {}
       if (plan) call('/api/newpage/lead', { brand: document.documentElement.dataset.brand || 'dwl', answers: { need: d.need }, email, optIn: true, intent: 'plan', website: '', tz: Intl.DateTimeFormat().resolvedOptions().timeZone }, null).catch(() => {}) } catch (err) { S.emailErr = err.message }
     S.emailBusy = false; render()
   } },
     h('h3', {}, d.card ? 'Keep your card' : 'Keep what you’ve started'),
-    h('p', {}, `Your free chat closes ${clearsIn(d)}. We’ll email you ${d.card ? 'your card and a link' : 'a link'} so you can get back to it.${plan ? ' You’ll also get your free 4-week plan, then one short email a day. Unsubscribe any time.' : ''}`),
+    h('p', {}, `Your free chat closes ${clearsIn(d)}. Add your email and it stays open for ${KIT_DAYS} days. We’ll send ${d.card ? 'your card and a link' : 'a link'} so you can get back to it.${plan ? ' You’ll also get your free 4-week plan, then one short email a day. Unsubscribe any time.' : ''}`),
     h('div', { class: 'field' }, h('label', { for: 'save-email' }, 'Your email'), h('input', { id: 'save-email', type: 'email', autocomplete: 'email', inputmode: 'email', maxlength: '200', value: S.saveEmail || '', oninput: e => { S.saveEmail = e.target.value } })),
     S.emailErr && h('p', { class: 'error', role: 'alert' }, S.emailErr),
     h('button', { class: 'btn btn-primary', type: 'submit', disabled: S.emailBusy }, S.emailBusy ? 'Sending…' : d.card ? 'Email me my card' : 'Email me my link'),
@@ -974,7 +980,7 @@ function demoCoach(me, send) {
           rate && !S.coachSending && h('div', { class: 'rate', role: 'group', 'aria-label': 'From 1 to 10' }, Array.from({ length: 10 }, (_, i) => h('button', { type: 'button', onclick: () => send(String(i + 1)) }, String(i + 1)))),
           !S.coachSending && !S.crisis && demoCardView(d),
           !S.coachSending && !S.crisis && !strong && (said >= 3 || (d.card && d.card.coach === S.coach)) && demoEmailCard(d),
-          !S.coachSending && !S.crisis && S.coach === 'career' && said >= 1 && demoToolCard(me)),
+          !S.coachSending && !S.crisis && !strong && (S.coach === 'career' || (d.emailed && theirs)) && said >= 1 && demoToolCard(me, said)),
         S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
     S.coachTopup && topupButton(me),
         h('div', { class: 'demo-dock' },
@@ -1050,5 +1056,12 @@ async function start() {
     S.screen = 'login'; S.info = e.message
   }
   render()
+  answerFirst()
+}
+// What they told Skaiy on the page before this one (try/steps.js): Skaiy answers it as the chat opens.
+function answerFirst() {
+  let said = ''
+  try { said = sessionStorage.getItem('np-say') || ''; sessionStorage.removeItem('np-say') } catch { /* private browsing */ }
+  if (said && S.screen === 'app' && S.tab === 'coach' && S.me?.member?.demo && S.me.messages.filter(m => m.role === 'user').length < 2) sendCoach(said)
 }
 start()

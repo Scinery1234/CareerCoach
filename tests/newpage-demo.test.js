@@ -203,6 +203,7 @@ test('paying turns the demo member into the paid member: same member, same memor
   assert.equal(me.messages.length, 3, 'Skaiy’s opener and the conversation so far')
   // The page they land on after Stripe signs them in as that member.
   const c = res(); await checkout({ method: 'POST', headers: { 'x-forwarded-for': '10.2.0.1' }, body: { action: 'claim', sid: session.id } }, c)
+  assert.equal(c.body.trial, true, 'the welcome page says a trial has started, not that a payment went through')
   assert.equal(c.code, 200, JSON.stringify(c.body))
   assert.equal(readToken(c.body.session, 'session').sub, id)
 })
@@ -297,7 +298,6 @@ test('the emailed link opens a free chat, and never a member’s account', async
   assert.equal((await demoCall({ action: 'save_email', token: 'forged', email: 'a@b.co' })).code, 400)
 })
 
-const { directionsFor, PICKS, cleanPicks } = await import('../content/directions.js')
 const { cleanJobAd } = await import('../lib/newpage-jobad.js')
 const { signJobAd } = await import('../lib/newpage-auth.js')
 
@@ -309,42 +309,6 @@ test('after a setback, CBT opens when they choose it, and the focus leads the ch
   assert.ok(prompt.includes('save_card')); assert.ok(!prompt.includes('what to call them'), 'no background interview')
   const charge = coachSystem({ member: { ...memberOf(s), demo_source: {} }, tasks: [], memory: [], compass: null, coach: 'charge', demo: true })
   assert.ok(charge.includes('9 or 10')); assert.ok(!charge.includes('save_card'))
-})
-
-test('five values give three directions, and come along into the free Compass', async () => {
-  const { VALUES, VALUE_TAGS, cleanValues, directionsForValues } = await import('../content/values.js')
-  const { PICKS } = await import('../content/directions.js')
-  assert.equal(VALUES.length, 45)
-  for (const t of Object.values(VALUE_TAGS).flat()) assert.ok(PICKS.some(p => p.v === t), t)
-  for (const top of VALUES) {
-    const five = [top, ...VALUES.filter(v => v !== top).slice(0, 4)]
-    const d = directionsForValues(five)
-    assert.equal(d.length, 3)
-    assert.ok(d.some(x => x.fits.includes(top)) && d.every(x => x.fits.length), top)
-  }
-  for (const bad of [null, ['Calm'], ['Calm', 'Calm', 'Care', 'Fun', 'Home'], ['Calm', 'Care', 'Fun', 'Home', 'toString'], ['Calm', 'Care', 'Fun', 'Home', 7]]) assert.equal(cleanValues(bad), null)
-
-  const five = ['Nature', 'Peace', 'Learning', 'Family', 'Fun']
-  const s = (await demoCall({ action: 'start', need: 'direction', source: { values: five } })).body.session
-  assert.ok(s)
-  const c = (await act(s, { action: 'tool_get', tool: 'compass' })).body.data
-  assert.deepEqual(c.values, five)
-  assert.deepEqual(c.ideas, directionsForValues(five).map(d => d.title))
-})
-
-test('any three picks give three directions that keep something they picked', async () => {
-  const v = PICKS.map(p => p.v)
-  for (let a = 0; a < v.length; a++) for (let b = a + 1; b < v.length; b++) for (let c = b + 1; c < v.length; c++) {
-    const d = directionsFor([v[a], v[b], v[c]])
-    assert.equal(new Set(d.map(x => x.title)).size, 3)
-    assert.ok(d.every(x => x.fits.length >= 1) && d[0].fits.length >= 2, [v[a], v[b], v[c]].join())
-  }
-  assert.equal(cleanPicks(['people', 'people', 'calm']), null); assert.equal(cleanPicks(['people', 'calm', 'x']), null)
-  const s = (await demoCall({ action: 'start', need: 'direction', source: { picks: ['people', 'calm', 'making'] } })).body.session
-  const cp = (await act(s, { action: 'tool_get', tool: 'compass' })).body
-  assert.deepEqual((cp.data || cp).values, ['Teamwork', 'Calm', 'Creativity']); assert.equal((cp.data || cp).ideas.length, 3)
-  const me = (await act(s, { action: 'me', home: true })).body
-  assert.deepEqual(me.member.demo.starters, ['People', 'Calm and quiet', 'Making things'])
 })
 
 test('a pasted job ad is read once per message allowance, and only our own reading can be emailed', async () => {

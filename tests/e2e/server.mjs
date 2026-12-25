@@ -43,8 +43,11 @@ const { setStripe } = await import('../../lib/newpage-stripe.js')
 const paySessions = new Map() // $1 documents: /__stripe shows a Pay button that comes back the way Stripe does
 setStripe({ checkout: { sessions: {
   create: async p => {
-    if (p.metadata.kind !== 'newpage_doc') return { url: 'http://localhost:4173/__stripe?demo=' + (p.metadata.demo_member || '') + '&email=' + encodeURIComponent(p.customer_email) }
     const id = 'cs_test_e2e' + String(paySessions.size + 1).padStart(10, '0')
+    if (p.metadata.kind !== 'newpage_doc') {
+      paySessions.set(id, { id, metadata: p.metadata, payment_status: 'unpaid', customer: 'cus_' + id, subscription: 'sub_' + id, customer_email: p.customer_email, back: p.success_url.replace(/^https?:\/\/[^/]+/, '').replace('{CHECKOUT_SESSION_ID}', id) })
+      return { url: 'http://localhost:4173/__stripe?demo=' + (p.metadata.demo_member || '') + '&email=' + encodeURIComponent(p.customer_email) + '&doc=' + id }
+    }
     paySessions.set(id, { id, metadata: p.metadata, amount_total: p.line_items[0].price_data.unit_amount, payment_status: 'unpaid', customer_details: { email: `buyer${paySessions.size}@example.com` }, back: p.success_url.replace(/^https?:\/\/[^/]+/, '').replace('{CHECKOUT_SESSION_ID}', id) })
     return { url: 'http://localhost:4173/__stripe?doc=' + id }
   },
@@ -97,8 +100,8 @@ http.createServer(async (req, res) => {
     return
   }
   const doc = paySessions.get(new URL(req.url, 'http://x').searchParams.get('doc'))
-  if (doc && req.url.startsWith('/__stripe')) { res.writeHead(200, { 'content-type': 'text/html' }); res.end(`<h1>Stripe (stub): $${doc.amount_total / 100}</h1><a id="pay" href="/__paid?doc=${doc.id}">Pay</a>`); return }
-  if (doc) { if (!req.url.includes('late')) doc.payment_status = 'paid'; res.writeHead(302, { location: doc.back }); res.end(); return }
+  if (doc && req.url.startsWith('/__stripe')) { res.writeHead(200, { 'content-type': 'text/html' }); res.end(`<h1>${doc.amount_total ? `Stripe (stub): $${doc.amount_total / 100}` : 'Stripe checkout (stub)'}</h1><a id="pay" href="/__paid?doc=${doc.id}">Pay</a>`); return }
+  if (doc) { if (!req.url.includes('late')) doc.payment_status = doc.subscription ? 'no_payment_required' : 'paid'; res.writeHead(302, { location: doc.back }); res.end(); return }
   if (req.url === '/__materials') { res.end(globalThis.__materials || ''); return }
   if (req.url === '/__settle') { for (const s of paySessions.values()) s.payment_status = 'paid'; res.end('ok'); return }
   if (req.url.startsWith('/__stripe')) { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<h1>Stripe checkout (stub)</h1>'); return }
@@ -109,7 +112,7 @@ http.createServer(async (req, res) => {
   if (p === '/app' || p === '/app/') p = '/app/index.html'
   if (req.url === '/__mails') { res.end(JSON.stringify(globalThis.__mails || [])); return }
   if (req.url === '/__mail') { res.end(JSON.stringify(globalThis.__mail || null)); return }
-  if (req.url === '/__expire') { for (const m of db.rows('newpage_members')) if (m.source === 'demo') m.access_until = new Date(Date.now() - 1000).toISOString(); res.end('ok'); return }
+  if (req.url.startsWith('/__expire?')) { const who = new URL(req.url, 'http://x').searchParams.get('email'); for (const m of db.rows('newpage_members')) if (m.source === 'demo' && m.demo_email === who) m.access_until = new Date(Date.now() - 1000).toISOString(); res.end('ok'); return }
   if (p !== '/' && existsSync(join(ROOT, p, 'index.html'))) p = join(p, 'index.html')
   const f = join(ROOT, p)
   if (existsSync(f) && !f.endsWith('/')) { res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }); res.end(readFileSync(f)); return }

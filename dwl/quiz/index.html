@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Free career quiz: what’s in the way right now? · Do With Life</title>
 <link rel="canonical" href="https://dowithlife.com/quiz">
-<meta name="description" content="One question about your career, and help that fits your answer, straight away. Free.">
+<meta name="description" content="One question about your career, and a free kit that fits your answer: the right tool, an AI coach and a 4-week plan.">
 <meta property="og:title" content="What’s in the way of your next career move?">
-<meta property="og:description" content="One question, and help that fits your answer. Free, no account.">
+<meta property="og:description" content="One question, and a free kit that fits your answer.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dowithlife.com/quiz">
 <meta property="og:image" content="https://dowithlife.com/dwl/og.png">
@@ -29,7 +29,9 @@
 <link rel="modulepreload" href="/content/plans.js">
 <link rel="modulepreload" href="/try/start.js">
 <link rel="modulepreload" href="/try/steps.js">
-<link rel="modulepreload" href="/content/directions.js">
+<link rel="modulepreload" href="/content/values.js">
+<link rel="modulepreload" href="/content/kits.js">
+<link rel="modulepreload" href="/content/crisis.js">
 <script src="/track.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -47,9 +49,9 @@
   <!-- The start screen is written here so it shows before the quiz code has loaded; quiz.js
        replaces it with the same screen. Keep it in step with startScreen() in dwl/quiz.js. -->
   <section class="screen start" id="static-start">
-    <span class="kicker">Free · one question · no account</span>
+    <span class="kicker">Free · one question · no card</span>
     <h1>What’s <em>in the way</em> right now?</h1>
-    <p class="lead">Tap one and get help with it straight away.</p>
+    <p class="lead">Tap one and get a free kit for it: the right tool, an AI coach and a 4-week plan.</p>
     <div class="answers" role="group" aria-label="What’s in the way right now?">
       <button class="answer" type="button">I know what I want, but I can’t get myself started</button>
       <button class="answer" type="button">I know what I want, but need help with the job hunt</button>

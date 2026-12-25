@@ -18,10 +18,6 @@
 .try-it .chip[disabled] { opacity: .45; cursor: not-allowed; }
 .try-it .btn { width: 100%; }
 .try-it .btn + .link-btn { margin-top: 8px; }
-.dirs { display: grid; gap: 10px; margin: 18px 0; }
-.dir { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
-.dir b { font-family: var(--disp); font-size: 19px; display: block; }
-.dir small { display: block; color: var(--mut); font-size: 14px; margin-top: 6px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .guide .faq { display: flex; flex-direction: column; gap: 10px; }
 .guide .faq details { border: 1px solid var(--line); border-radius: 16px; padding: 0 20px; }

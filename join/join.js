@@ -79,21 +79,25 @@ $('join-form').addEventListener('submit', async e => {
   S.busy = false; render()
 })
 
+// Where they were when they joined (app/join-card.js), so the button takes them back to it.
+const BACK = { compass: { href: '/app#tools/compass', label: 'Carry on with step 6', line: 'Tap the button below. Your Compass is just as you left it, and step 6 is open.' }, report: { href: '/app#tools/report', label: 'Open my Career Direction Report', line: 'Tap the button below to make your Career Direction Report.' } }
+let back = null
+
 function signIn(session) { try { localStorage.setItem('np_app_session', session); return true } catch { return false } }
 
 // The thank-you screen. If we can sign them in, the button takes them straight into the app.
-function showDone({ scholarship = false, email = '', session = null, checking = false, problem = '', plan = S.plan } = {}) {
+function showDone({ scholarship = false, email = '', session = null, checking = false, problem = '', plan = S.plan, trial = !!TRIAL } = {}) {
   $('form-screen').hidden = true; $('cancel-screen').hidden = true; $('done-screen').hidden = false
   const signedIn = session ? signIn(session) : false
   text($('done-title'), checking ? 'Thanks. One moment…' : plan === 'tools' ? 'You’re in. Welcome to AI Career Coach.' : 'You’re in. Welcome to AI Career Coach.')
   text($('done-text'), problem || (checking ? 'We’re confirming your details.'
     : scholarship ? 'Your scholarship is confirmed, and you’re signed in.'
-      : (TRIAL ? 'Your free trial has started' : 'Your payment went through') + (signedIn ? ', and you’re signed in.' : '.')))
+      : (trial ? 'Your free trial has started. Nothing has been charged' : 'Your payment went through') + (signedIn ? ', and you’re signed in.' : '.')))
   const next = $('done-next'); next.replaceChildren()
   // The steps show while the payment is still being confirmed, so there's something to read.
   if (!problem) {
     const steps = plan === 'tools' ? [
-      checking ? 'We’ll sign you in here in a moment, and a welcome email is on its way.' : signedIn ? 'Tap the button below to open AI Career Coach.' : `Open the welcome email we’ve sent${email ? ' to ' + email : ''}. Its button signs you straight in.`,
+      checking ? 'We’ll sign you in here in a moment, and a welcome email is on its way.' : signedIn ? back?.line || 'Tap the button below to open AI Career Coach.' : `Open the welcome email we’ve sent${email ? ' to ' + email : ''}. Its button signs you straight in.`,
       'Do the 2-minute check-in under Me, so Skaiy knows where you’re starting from.',
       'Say hello to Skaiy in the Coach tab, then look in Tools for the Compass and the writers.'
     ] : [
@@ -104,8 +108,8 @@ function showDone({ scholarship = false, email = '', session = null, checking = 
     steps.forEach(t => { const li = document.createElement('li'); li.textContent = t; next.append(li) })
   }
   const go = $('done-go'); go.hidden = !!checking
-  go.textContent = signedIn ? 'Open AI Career Coach' : 'Sign in to AI Career Coach'
-  go.setAttribute('href', signedIn ? '/app#today' : '/app')
+  go.textContent = signedIn ? back?.label || 'Open AI Career Coach' : 'Sign in to AI Career Coach'
+  go.setAttribute('href', signedIn ? back?.href || '/app#today' : '/app')
   window.scrollTo({ top: 0 })
 }
 
@@ -116,7 +120,7 @@ async function claim(sid) {
     try {
       const d = await post({ action: 'claim', sid })
       window.trackSale?.(sid, 'start_trial', { value: 0, currency: 'AUD' }) // nothing is charged until the trial ends
-      showDone({ email: d.email, session: d.session }); return
+      showDone({ email: d.email, session: d.session, trial: d.trial }); return
     } catch (e) {
       if (e.code !== 'not_paid') { showDone({ problem: e.message }); return }
       await new Promise(r => setTimeout(r, i < 3 ? 1000 : 2000))
@@ -126,7 +130,7 @@ async function claim(sid) {
 }
 
 const q = new URLSearchParams(location.search)
-if (q.get('done')) { const sid = q.get('sid'); history.replaceState(null, '', location.pathname); sid ? claim(sid) : showDone() }
+if (q.get('done')) { const sid = q.get('sid'); back = Object.hasOwn(BACK, q.get('to') || '') ? BACK[q.get('to')] : null; history.replaceState(null, '', location.pathname); sid ? claim(sid) : showDone() }
 else if (q.get('cancelled')) { $('form-screen').hidden = true; $('cancel-screen').hidden = false }
 $('cancel-back').addEventListener('click', () => { $('cancel-screen').hidden = true; $('form-screen').hidden = false })
 const pre = q.get('code'); if (pre) { $('j-code').value = pre; $('code-apply').click() }

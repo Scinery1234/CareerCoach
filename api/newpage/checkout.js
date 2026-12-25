@@ -39,7 +39,7 @@ export default async function handler(req, res) {
       const kept = !!member && !!session.metadata?.demo_member && member.id === session.metadata.demo_member
       const fresh = member && member.status === 'active' && (kept || (!member.last_login_at && Date.now() - new Date(member.created_at).getTime() < 3 * 60 * 60 * 1000))
       if (fresh) await supabase.from('newpage_members').update({ last_login_at: new Date().toISOString() }).eq('id', member.id)
-      return res.json({ ok: true, email, plan: 'tools', ...(fresh ? { session: signSession(member.id) } : {}) })
+      return res.json({ ok: true, email, plan: 'tools', trial: session.payment_status === 'no_payment_required', ...(fresh ? { session: signSession(member.id) } : {}) })
     } catch (err) {
       console.error('Claim failed:', err)
       return res.status(502).json({ error: 'We couldn’t check your payment just now. Your welcome email will arrive shortly with a link.' })
@@ -50,9 +50,10 @@ export default async function handler(req, res) {
   if (b.action === 'quote') return res.json({ plan: 'tools', totalCents: PRICE.toolsCents, monthly: true, trialDays: TRIAL_DAYS() })
   if (b.action !== 'start') return res.status(400).json({ error: 'Unknown action' })
 
-  const email = clip(b.email, 200).toLowerCase()
+  let email = clip(b.email, 200).toLowerCase()
   const name = clip(b.name, 80)
-  if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Add the email you want to use for AI Career Coach.' })
+  // A free visitor who gave their email for the kit can leave it out here (`demo` says who they are).
+  if (!EMAIL_RE.test(email) && (email || !b.demo)) return res.status(400).json({ error: 'Add the email you want to use for AI Career Coach.' })
   if (!name) return res.status(400).json({ error: 'Add your name.' })
   // Keeping a demo: the visitor's own session says which member, and the email must not already be an account.
   let demoMember = ''
@@ -60,12 +61,14 @@ export default async function handler(req, res) {
     const claims = readToken(b.demo, 'session')
     const live = claims?.sub ? await keepDemoAlive(claims.sub) : null
     if (!live) return res.status(400).json({ error: 'That demo has ended, so there’s nothing left to keep. You can still join and start fresh.', code: 'demo_over' })
+    email ||= (live.demo_email || '').toLowerCase()
+    if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Add the email you want to use for AI Career Coach.', code: 'need_email' })
     const { data: taken } = await supabase.from('newpage_members').select('id, source').eq('email', email).maybeSingle()
     if (taken && taken.source !== 'demo') return res.status(409).json({ error: 'That email already has an AI Career Coach account. Sign in with it at /app, or use a different email to keep this demo.', code: 'email_taken' })
     demoMember = live.id
   }
   try {
-    const session = await stripe().checkout.sessions.create(toolsSessionParams({ email, name, demoMember, brand: brandOfReq(req), origin: originOf(req) }))
+    const session = await stripe().checkout.sessions.create(toolsSessionParams({ email, name, demoMember, to: b.to, brand: brandOfReq(req), origin: originOf(req) }))
     return res.json({ url: session.url })
   } catch (err) {
     console.error('Checkout failed:', err)

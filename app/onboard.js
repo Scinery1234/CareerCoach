@@ -7,6 +7,7 @@
 import { h } from './ui.js'
 import { openSky, skySeen } from './sky.js'
 import { compassStatus, COMPASS_STEPS } from './compass.js'
+import { isFree } from './join-card.js'
 
 const KEYS = { tour: 'np_ob_tour', pip: 'np_ob_pip', compass: 'np_ob_compass' }
 export const onboardSeen = k => { try { return !!localStorage.getItem(KEYS[k]) } catch { return true } }
@@ -83,11 +84,12 @@ function pipSteps(ctx) {
 }
 
 function compassSteps(ctx, C) {
+  const free = isFree(ctx)
   const at = C ? (C.done ? 'done' : C.step > 0 || (C.values || []).length ? C.step : null) : null
   return [
-    { art: 'compass', title: 'The Compass', body: [p('For when you’re not sure where you’re heading. Ten short steps take you from what matters to you to three first steps you can actually take.'), p('Go at your own pace: one step a day, or a few at once.')] },
+    { art: 'compass', title: 'The Compass', body: [p('For when you’re not sure where you’re heading. Ten short steps take you from what matters to you to three first steps you can actually take.'), p('Go at your own pace: one step a day, or a few at once.'), free && p('Steps 1 to 5 are free. Steps 6 to 10 come with membership.')] },
     { art: 'steps', title: 'The ten steps', body: [h('ol', { class: 'ob-steps' }, COMPASS_STEPS.map((n, i) => h('li', { class: at === i ? 'on' : (at === 'done' || (typeof at === 'number' && i < at)) ? 'done' : null }, h('span', {}, String(i + 1)), n)))] },
-    { art: 'how', title: 'How it works', body: [ul(['Everything saves as you go, so you can stop and pick up any time.', 'There are no wrong answers. Skip anything that doesn’t fit you.', 'Ask Skaiy sits beside every step. It can see what you’ve written and suggest ideas when you’re stuck.'])] },
+    { art: 'how', title: 'How it works', body: [ul(['Everything saves as you go, so you can stop and pick up any time.', 'There are no wrong answers. Skip anything that doesn’t fit you.', 'Ask Skaiy sits beside every step. It can see what you’ve written and help when you’re stuck.'])] },
     { art: 'finish', title: 'What you end with', body: [ul(['Your values, in order', 'A North Star: your direction in one sentence', 'Your best ideas, weighed up and chosen', 'A plan, with first steps in your calendar']), p('It also feeds your Career Direction Report.')],
       actions: [{ label: at === 'done' ? 'See my Compass' : typeof at === 'number' ? `Pick up at step ${at + 1}` : 'Start step 1', primary: true }] }
   ]
