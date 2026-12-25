@@ -107,9 +107,6 @@
 .match { display: flex; flex-direction: column; }
 .match div { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px dashed var(--rule); padding: 6px 0; }
 .match div:last-child { border-bottom: 0; }
-.bubble { background: var(--paper-2); border-radius: 14px; padding: 10px 12px; line-height: 1.45; }
-.bubble b { font-size: 13px; color: var(--muted); display: block; margin-bottom: 2px; }
-.bubble.me { background: #fff; border: 1.5px solid var(--rule); align-self: flex-end; max-width: 88%; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag { border: 1.5px solid var(--rule); border-radius: 99px; padding: 3px 11px; font-size: 13px; font-weight: 500; }
 .tag.on { background: var(--hl); border: 1.5px solid var(--ink); font-weight: 700; }
@@ -117,11 +114,6 @@
 .fit b { font: 700 30px/1 var(--display); }
 .fit span { color: var(--muted); line-height: 1.3; }
 .fake-btn { border: 2px solid var(--ink); border-radius: 12px; padding: 8px 12px; font-weight: 700; text-align: center; }
-.know { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
-.know li { padding: 7px 0; border-bottom: 1px dashed var(--rule); display: flex; gap: 10px; }
-.know li:last-child { border-bottom: 0; }
-.know small { flex: 0 0 74px; font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
-.human { background: var(--paper-2); border-radius: 14px; padding: 14px; font-size: 15px; display: flex; flex-direction: column; gap: 4px; }
 
 .loop { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .loop li { background: #fff; border: 1.5px solid var(--rule); border-radius: 14px; padding: 14px 16px; font-size: 15px; color: var(--muted); }
@@ -165,22 +157,13 @@
   .sticky { display: none; }
 }
 
-/* Conversion pieces: two ways in, reassurance beside the button, the coach in the hero. */
+/* Conversion pieces: two ways in, and pictures of Skaiy at work. */
 .home .cta-row { align-items: stretch; }
 .home .cta-row .btn { font-size: 18px; min-height: 56px; }
-.trust { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; font-size: 14px; font-weight: 600; }
-.trust li { position: relative; padding-left: 24px; line-height: 1.35; }
-.trust li::before { content: ''; position: absolute; left: 0; top: .3em; width: 12px; height: 7px; border-left: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); transform: rotate(-45deg); transform-origin: left top; translate: 2px 6px; }
-.hero-shot { border: 2px solid var(--ink); box-shadow: 0 6px 0 var(--hl); }
-.hero-shot .hand { font: 600 24px/1 var(--hand); color: var(--note); transform: rotate(-2deg); transform-origin: left center; }
-.helps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.helps a { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1.5px solid var(--rule); border-radius: 14px; padding: 12px; color: var(--ink); text-decoration: none; min-height: 44px; }
-.helps a:hover { border-color: var(--ink); }
-.helps b { font: 700 16px/1.2 var(--display); }
-.helps a:last-child { grid-column: 1 / -1; }
-.helps a > span:last-child { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.pic { display: block; width: 100%; height: auto; border: 2px solid var(--ink); border-radius: 16px; box-shadow: 0 6px 0 var(--hl); }
 .band { background: #fff; border: 2px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--hl); padding: 20px; display: flex; flex-direction: column; gap: 14px; margin: 8px 0 0; }
 .band h2 { font-size: clamp(24px, 5.6vw, 30px); }
+@media (max-width: 479px) { .band .btn { padding-left: 8px; padding-right: 8px; } }
 .steps-row { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .steps-row li { counter-increment: s; position: relative; padding-left: 46px; font-size: 16px; color: var(--muted); }
 .steps-row li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--hl); border: 2px solid var(--ink); font: 700 16px var(--display); color: var(--ink); display: flex; align-items: center; justify-content: center; }
@@ -189,11 +172,8 @@
 .tools-intro h2 { font-size: clamp(27px, 6.4vw, 38px); line-height: 1.08; }
 .tools-intro + .tools { border-top: 0; margin-top: 0; }
 @media (min-width: 900px) {
-  .hero > .hero-shot { grid-column: 2; grid-row: 1 / span 5; }
+  .hero > .pic { grid-column: 2; grid-row: 1 / span 5; }
   .home .cta-row .btn { flex: 0 1 auto; }
-  .helps { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-  .helps a { padding: 14px; }
-  .helps a:last-child { grid-column: auto; }
   .band { flex-direction: row; align-items: center; justify-content: space-between; padding: 26px 28px; gap: 28px; }
   .band .cta-row { flex: 0 0 auto; }
   .steps-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
@@ -228,38 +208,12 @@
     <section class="hero" id="hero">
       <p class="eyebrow"><b class="t7">Free for 7 days</b><b class="t0">$25 a month</b><span class="t7">then $25 a month · cancel in two taps</span><span class="t0">cancel in two taps</span></p>
       <h1 id="h1">An AI career coach that <span class="hl">knows you</span>.</h1>
-      <p class="lead" id="lead">Skaiy gets to know your goals, your strengths and what’s in the way, and picks up where you left off. Then it helps you work out your direction and make the next decision, one small step at a time.</p>
+      <p class="lead" id="lead">Skaiy remembers your goals, your strengths and what’s in the way, then helps you take the next small step.</p>
       <div class="cta-row">
           <a class="btn btn-primary" href="/join" data-track="cta" data-place="hero"><span class="t7">Try for free</span><span class="t0">Start for $25 a month</span></a>
-          <a class="btn btn-secondary" href="/demo" data-track="demo" data-place="hero">Talk to Skaiy now, no sign-up</a>
+          <a class="btn btn-secondary" href="/demo" data-track="demo" data-place="hero">Talk to Skaiy now, no sign‑up</a>
         </div>
-      <ul class="trust" aria-label="What you can count on">
-        <li><span class="t7">Nothing charged for 7 days</span><span class="t0">No lock-in, no annual plan</span></li>
-        <li>Cancel in two taps</li>
-        <li>Your notes, yours to edit or delete</li>
-        <li>Skaiy never tells you what to choose</li>
-      </ul>
-      <div class="shot hero-shot" aria-label="A conversation with Skaiy, and what Skaiy knows">
-        <span class="hand" aria-hidden="true">it knows you</span>
-        <div class="bubble"><b>Skaiy, your AI Coach</b>Welcome back. Last week you said program work was the idea you most wanted to test. You were going to ask someone who does it for a coffee. How did that go?</div>
-        <div class="bubble me">I didn’t send the message. I decided I’m not senior enough to switch.</div>
-        <div class="bubble"><b>Skaiy</b>You told me you ran the roster for three years and stayed calm with the hardest stakeholders. What made that stop counting?</div>
-        <span class="cap">What Skaiy knows about you</span>
-        <ul class="know">
-          <li><small>Goal</small><span>Out of rostering and into program work by March</span></li>
-          <li><small>Strength</small><span>Calm with difficult stakeholders</span></li>
-          <li><small>In the way</small><span>Goes quiet after a rejection</span></li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="sec" id="helps" style="padding-top:28px">
-      <span class="label">And Skaiy doesn’t just talk. It comes with the tools.</span>
-      <nav class="helps" aria-label="The tools">
-        <a href="#planner"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><b>Planner and notes</b><span>First steps that actually happen</span></a>
-        <a href="#compass"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><b>The Compass</b><span>Work out your direction</span></a>
-        <a href="#support"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.5A4 4 0 0112 8a4 4 0 017 2.5C19 15.6 12 20 12 20z"/></svg></span><b>Psychological coaching</b><span>For stuck, flat and overloaded days</span></a>
-      </nav>
+      <img class="pic" src="/img/skaiy-sunday-night.svg" width="640" height="480" alt="Someone on the sofa at 11 on a Sunday night, talking to Skaiy on their phone" fetchpriority="high">
     </section>
 
     <div class="tools" id="coach">
@@ -267,97 +221,57 @@
         <div class="tool-copy">
           <div class="tool-head"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></span><span class="label">AI coaching</span></div>
           <h3>Not another chatbot that forgets you by tomorrow.</h3>
-          <p>Skaiy keeps short notes on your goals, your strengths, your limits and your decisions, and knows your Compass, tasks and notes. Every conversation starts where the last one ended.</p>
+          <p>Every conversation starts where the last one ended.</p>
           <ul class="ticks">
-            <li>Asks good questions before it gives answers, like a coach would</li>
-            <li>Seven focus areas, from planning your week to making a big decision</li>
-            <li>Turns a good conversation into a next step in your planner</li>
+            <li>Asks good questions before it gives answers</li>
+            <li>See, edit or delete anything it remembers</li>
           </ul>
-          <p class="more">See everything Skaiy learns, edit it, download it or delete it. Skaiy is an AI, and says so.</p>
         </div>
-        <div class="shot" aria-label="Skaiy’s focus areas, shown in the app">
-          <span class="cap">Skaiy · seven focus areas</span>
-          <div class="tags"><span class="tag on">Career</span><span class="tag">Clarity compass</span><span class="tag">Action</span><span class="tag">Executive function</span><span class="tag">Recovery</span><span class="tag">Reducing the charge</span><span class="tag">CBT</span></div>
-          <div class="match">
-            <div><span><b>A general chatbot</b><br><span class="muted">Starts from zero every time</span></span><span class="pill gap">Forgets</span></div>
-            <div><span><b>A human coach</b><br><span class="muted">$150 a session, by appointment</span></span><span class="pill part">An hour</span></div>
-            <div><span><b>Skaiy</b><br><span class="muted">$25 a month, there at 11pm on a Sunday</span></span><span class="pill">Knows you</span></div>
-          </div>
-          <p class="muted">And you can still book the human, from inside the app, when it would genuinely help.</p>
-        </div>
+        <img class="pic" src="/img/skaiy-remembers.svg" width="640" height="480" alt="Skaiy looking over a notebook of your goal, your strengths, what’s in the way and your next steps" loading="lazy">
       </section>
 
       <section class="tool" id="support">
         <div class="tool-copy">
           <div class="tool-head"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.5A4 4 0 0112 8a4 4 0 017 2.5C19 15.6 12 20 12 20z"/></svg></span><span class="label">Psychological coaching</span></div>
-          <h3>Psychological coaching, because the hard part usually isn’t knowing what to do.</h3>
-          <p>Knowing what to do and not doing it isn’t laziness. It’s usually a few things stacked up. Skaiy has focus areas built on well-tested coaching approaches for exactly those days.</p>
-          <ul class="ticks">
-            <li>Worn out or flat: Recovery goes slowly, and rest comes first</li>
-            <li>Putting it off: Action finds the smallest step you’ll actually take</li>
-            <li>Head full, or thinking the worst: Executive function, Reducing the charge and a structured ten-step CBT conversation</li>
-          </ul>
-          <div class="human"><b>And a person, when you want one.</b>Members can book a 60-minute online session with a qualified career counsellor and psychotherapist, $150, from inside the app. They see your Compass and what you choose to share, so you don’t start from scratch.</div>
-          <p class="more">Coaching, not therapy. It doesn’t replace a counsellor, doctor or other health professional.</p>
+          <h3>The hard part usually isn’t knowing what to do.</h3>
+          <p>Worn out, putting it off or thinking the worst? Skaiy helps you find the smallest step you’ll actually take.</p>
+          <p class="more">Want a person? Members can book a qualified career counsellor and psychotherapist, $150 a session. Skaiy is an AI. It’s coaching, not therapy.</p>
         </div>
-        <div class="shot" aria-label="What a supportive conversation with Skaiy looks like">
-          <span class="cap">Skaiy · choose a focus</span>
-          <div class="tags"><span class="tag">Recovery</span><span class="tag on">Action</span><span class="tag">Executive function</span><span class="tag">Reducing the charge</span><span class="tag">CBT</span><span class="tag">Clarity compass</span></div>
-          <div class="bubble"><b>Skaiy</b>What’s the thing you keep not starting?</div>
-          <div class="bubble me">The message to someone who does program work. Every time I go to send it I think they’ll see straight through me.</div>
-          <div class="bubble"><b>Skaiy</b>That sounds heavy to carry into one message. What would the first ten minutes look like if it didn’t have to be good yet?</div>
-        </div>
+        <img class="pic" src="/img/one-small-step.svg" width="640" height="480" alt="Someone taking a small first step at the bottom of a big staircase, with Skaiy beside them" loading="lazy">
       </section>
     </div>
 
     <div class="band">
-      <div><h2>Try the conversation before you decide.</h2><p class="muted">Skaiy asks about where you’re at and takes notes you can watch. No sign-up, and it’s free for 24 hours.</p></div>
+      <div><h2>Try the conversation before you decide.</h2><p class="muted">Talk to Skaiy free for 24 hours.</p></div>
       <div class="cta-row">
           <a class="btn btn-primary" href="/join" data-track="cta" data-place="band"><span class="t7">Try for free</span><span class="t0">Start for $25 a month</span></a>
-          <a class="btn btn-secondary" href="/demo" data-track="demo" data-place="band">Talk to Skaiy now, no sign-up</a>
+          <a class="btn btn-secondary" href="/demo" data-track="demo" data-place="band">Talk to Skaiy now, no sign‑up</a>
         </div>
     </div>
 
     <div class="tools-intro" id="tools">
       <span class="label">The tools Skaiy works with</span>
       <h2>From “what do I even want” to a direction you chose.</h2>
-      <p>Most career tools hand you a personality type and a list of jobs. Here the Compass, your planner and Skaiy share one memory, so you work it out from your own answers and nothing starts from a blank page.</p>
     </div>
     <div class="tools">
 
       <section class="tool" id="compass">
         <div class="tool-copy">
           <div class="tool-head"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><span class="label">Career exploration</span></div>
-          <h3>The Compass: from “no idea” to a direction and three first steps.</h3>
-          <p>Direction comes from knowing what matters to you and what you’re good at, more than from scrolling job ads. The Compass takes you there in ten short goes, at your own pace.</p>
-          <ul class="ticks">
-            <li>Your values, who you are, your North Star and what you need from work</li>
-            <li>Ideas built from what you know, what you do well and what you care about</li>
-            <li>A choice, a plan and first steps that land in your planner</li>
-          </ul>
-          <p class="more">Then a Career Direction Report pulls it onto one page. Skaiy knows what you find, so you never explain it twice.</p>
+          <h3>The Compass: a direction and three first steps.</h3>
+          <p>Ten short goes, from what matters to you to a plan you chose. At your own pace.</p>
         </div>
         <div class="shot" aria-label="What the Compass looks like in the app">
           <span class="cap">The Compass · step 1 of 10</span>
           <span class="ttl">Your top five values</span>
           <div class="tags"><span class="tag on">Autonomy</span><span class="tag">Balance</span><span class="tag on">Helping others</span><span class="tag">Income</span><span class="tag on">Learning</span><span class="tag">Security</span><span class="tag on">Meaning</span><span class="tag">Variety</span><span class="tag on">Flexibility</span></div>
-          <span class="cap">Ideas worth testing</span>
-          <div class="match">
-            <div><span><b>Learning designer</b><br><span class="muted">Teaching + writing + health</span></span><span class="pill">Added</span></div>
-            <div><span><b>Patient educator</b><br><span class="muted">Nursing + explaining + people</span></span><span class="pill gap">Add to my ideas</span></div>
-          </div>
         </div>
       </section>
       <section class="tool" id="planner">
         <div class="tool-copy">
           <div class="tool-head"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span class="label">Planner and notes</span></div>
           <h3>A direction is only useful if you take the first step.</h3>
-          <p>Your first steps land in a planner with dates, small enough to start this week. Notes give you a private place to think things through, and Skaiy knows what’s on your list.</p>
-          <ul class="ticks">
-            <li>Tasks, time blocks and goals, with a gentle morning reminder</li>
-            <li>A good conversation with Skaiy becomes a next step in one tap</li>
-            <li>A Progress Report shows what you did and what changed</li>
-          </ul>
+          <p>Yours land in a planner, small enough to start this week.</p>
         </div>
         <div class="shot" aria-label="What the planner looks like in the app">
           <span class="cap">Planner · this week</span>
@@ -366,7 +280,6 @@
             <div><span>Read two program officer role outlines</span><span class="pill part">Thursday</span></div>
             <div><span>Write down what I liked and didn’t</span><span class="pill gap">Saturday</span></div>
           </div>
-          <div class="bubble"><b>Skaiy</b>You did the coffee. What surprised you most about what Priya said?</div>
         </div>
       </section>
     </div>
@@ -375,9 +288,9 @@
       <span class="label">How to start</span>
       <h2>Three steps to your first conversation.</h2>
       <ol class="steps-row">
-        <li><b>Start your <span class="t7">free week</span><span class="t0">membership</span>.</b>An email and a card. <span class="t7">Nothing is charged for 7 days, and we email you three days before it ends.</span><span class="t0">$25 a month, cancel any time.</span></li>
-        <li><b>Tell Skaiy where you’re at.</b>Skaiy asks a few questions about where you’re at and starts taking notes.</li>
-        <li><b>Do the next small thing.</b>Take one Compass step, talk through a decision, or plan the week. Tomorrow, Skaiy picks up from there.</li>
+        <li><b>Start your <span class="t7">free week</span><span class="t0">membership</span>.</b>An email and a card. <span class="t7">$0 for 7 days.</span><span class="t0">$25 a month, cancel any time.</span></li>
+        <li><b>Tell Skaiy where you’re at.</b>It asks a few questions and takes notes.</li>
+        <li><b>Do the next small thing.</b>Tomorrow, Skaiy picks up from there.</li>
       </ol>
     </section>
 
@@ -387,13 +300,13 @@
       <div class="pricebox">
         <div class="big"><b>$25</b><span>a month<span class="t7">, after 7 days free</span></span></div>
         <ul class="ticks">
-          <li class="t7">Nothing charged today. We email you three days before the trial ends.</li>
-          <li>Cancel in two taps from the app. You keep access to the end of what you’ve paid for.</li>
-          <li>Each month: 300 messages to Skaiy, and 100 more for $10 any time you want them. The Compass, the Career Direction Report, planner and notes are unlimited.</li>
-          <li>A tenth of what one session with a human coach costs, and there every day.</li>
+          <li class="t7">$0 today. We email you three days before the trial ends.</li>
+          <li>Cancel in two taps</li>
+          <li>300 messages to Skaiy a month, and 100 more for $10 if you want them</li>
+          <li>The Compass, your planner and notes, unlimited</li>
         </ul>
         <a class="btn btn-primary" href="/join" data-track="cta" data-place="price"><span class="t7">Try for free</span><span class="t0">Start for $25 a month</span></a>
-        <p class="small muted">Australian dollars. Sessions with a human coach are $150 each, only if you want one. Skaiy is an AI. For people 18 and over.</p>
+        <p class="small muted">Australian dollars. For people 18 and over.</p>
       </div>
     </section>
 
@@ -415,7 +328,7 @@
       <p class="t7">7 days free, then $25/month. Cancel anytime.</p><p class="t0">$25 a month, cancel in two taps.</p>
       <div class="cta-row">
           <a class="btn btn-primary" href="/join" data-track="cta" data-place="final"><span class="t7">Try for free</span><span class="t0">Start for $25 a month</span></a>
-          <a class="btn btn-secondary" href="/demo" data-track="demo" data-place="final">Talk to Skaiy now, no sign-up</a>
+          <a class="btn btn-secondary" href="/demo" data-track="demo" data-place="final">Talk to Skaiy now, no sign‑up</a>
         </div>
     </section>
   </main>
@@ -431,8 +344,8 @@
 // One page, several ad angles. The default leads with Skaiy, the coach that knows you; ?v=direction
 // and ?v=decide swap in a headline that matches the ad's promise.
 const V = {
-  direction: ['Not sure what’s next? Work it out with a coach that knows you.', 'The Compass takes you from your values and strengths to a direction and three first steps, in ten short goes. Skaiy remembers all of it, so every conversation picks up where the last one ended.'],
-  decide: ['Facing a big career decision? Make one that feels like yours.', 'Skaiy asks one good question at a time, helps you weigh what matters to you and never tells you what to choose. Then your first steps land in your planner.']
+  direction: ['Not sure what’s next? Work it out with a coach that knows you.', 'The Compass takes you from what matters to you to a direction and three first steps. Skaiy remembers all of it.'],
+  decide: ['Facing a big career decision? Make one that feels like yours.', 'Skaiy asks one good question at a time, and never tells you what to choose.']
 }
 const v = new URLSearchParams(location.search).get('v')
 if (V[v]) { document.getElementById('h1').textContent = V[v][0]; document.getElementById('lead').textContent = V[v][1] }
