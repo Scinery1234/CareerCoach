@@ -1,5 +1,5 @@
-/* The page the Skaiy ads open. Short on purpose: the question and all five answers fit on a phone
-   screen inside the Facebook and Instagram apps. Do With Life colours come from data-brand. */
+/* The page the AI Career Coach ads open. The question and all eight answers fit on a phone screen
+   inside the Facebook and Instagram apps; what the tools look like comes below. Do With Life colours come from data-brand. */
 :root { --ink: #15203B; --muted: #56607A; --bar: #D4F36B; --hl: #D4F36B; --need: #E9F8B0; --need-on: #D4F36B; --display: 'Familjen Grotesk', system-ui, sans-serif; --text: Figtree, system-ui, sans-serif; }
 :root[data-brand="dwl"] { --ink: #141210; --muted: #5c544c; --bar: #FF6B12; --hl: #FFE1CB; --need: #FFE1CB; --need-on: #FFC9A3; --display: Archivo, system-ui, sans-serif; --text: Inter, system-ui, sans-serif; }
 * { box-sizing: border-box; margin: 0; }
@@ -12,14 +12,34 @@ a { color: inherit; }
 h1 { font: 700 clamp(30px, 8.4vw, 46px)/1.1 var(--display); letter-spacing: -.025em; }
 .t-hl { display: inline-block; background: var(--hl); border-radius: 8px; padding: 0 .14em .04em; }
 .t-lead { color: var(--muted); }
-.needs { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
-.need { min-height: 48px; width: 100%; text-align: left; border: 2px solid transparent; border-radius: 14px; background: var(--need); color: var(--ink); padding: 10px 15px; font: 700 17px/1.2 var(--display); cursor: pointer; touch-action: manipulation; }
-.need:hover, .need[aria-busy] { background: var(--need-on); border-color: var(--ink); }
+.needs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.need { min-height: 70px; width: 100%; text-align: left; border: 2px solid transparent; border-radius: 14px; background: var(--need); color: var(--ink); padding: 9px 12px; font: 400 14px/1.25 var(--text); display: flex; flex-direction: column; justify-content: center; gap: 3px; cursor: pointer; touch-action: manipulation; }
+.need b { font: 700 16.5px/1.15 var(--display); }
+@media (hover: hover) { .need:hover { background: var(--need-on); border-color: var(--ink); } }
 .need:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-.need:disabled { cursor: default; } .need:disabled:not([aria-busy]) { opacity: .5; }
-.need[aria-busy]::after { content: ' Opening…'; font-weight: 600; }
-.t-error { color: #A8201A; font-weight: 600; }
 .t-back { font-size: 16px; }
 .t-foot { text-align: center; color: var(--muted); font-size: 14px; padding: 10px 20px calc(16px + env(safe-area-inset-bottom, 0px)); }
 .t-foot a { display: inline-block; padding: 6px 4px; }
+/* What the tools look like, below the question. */
+#t-ask { flex: 1; }
+.t-more { background: #F5F7FB; margin-top: 14px; }
+:root[data-brand="dwl"] .t-more { background: #FBF6F1; }
+.t-more .t-col { padding-top: 34px; padding-bottom: 40px; gap: 34px; }
+.t-more h2 { font: 700 clamp(27px, 7.4vw, 36px)/1.1 var(--display); letter-spacing: -.02em; }
+.t-tool { display: flex; flex-direction: column; gap: 8px; }
+.t-tool h3 { font: 700 21px/1.2 var(--display); }
+.t-tool > p, .t-end p { color: var(--muted); }
+.t-shot, .t-resume { background: #fff; border: 2px solid var(--ink); border-radius: 16px; margin-top: 4px; }
+.t-shot { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.t-shot small { color: var(--muted); font-size: 14px; }
+.t-shot ol { padding-left: 24px; display: flex; flex-direction: column; gap: 6px; }
+.t-shot ol b { font: 700 17px/1.25 var(--display); }
+.t-resume { display: block; width: 100%; height: auto; }
+.t-chat p { background: var(--need); border-radius: 14px 14px 14px 4px; padding: 10px 13px; font-size: 16px; max-width: 88%; }
+.t-chat p.me { align-self: flex-end; background: var(--ink); color: #fff; border-radius: 14px 14px 4px 14px; }
+.t-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.t-chips span { border: 1.5px solid #C9D0DE; border-radius: 99px; padding: 5px 13px; font-size: 15px; font-weight: 600; }
+.t-chips .on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.t-end { display: flex; flex-direction: column; gap: 10px; }
+.t-go { display: block; background: var(--ink); color: #fff; border-radius: 99px; padding: 16px 20px; text-align: center; text-decoration: none; font: 700 18px/1.2 var(--display); }
 [hidden] { display: none !important; }

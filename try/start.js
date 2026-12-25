@@ -1,5 +1,5 @@
-// Starts a free chat with Skaiy from one tapped answer, then opens the app on it. Used by /try and
-// the Do With Life quiz.
+// Starts a free chat with Skaiy from one tapped answer, then opens the app on it. Used by /try, the
+// Do With Life quiz (both through steps.js) and the first Compass step on dowithlife.com.
 // "This is me" (track.js, ?me=on): the server marks what this browser makes as not counted.
 export const isMe = () => { try { return localStorage.getItem('acc_me') === '1' || new URLSearchParams(location.search).get('me') === 'on' } catch { return false } }
 
@@ -31,5 +31,3 @@ export function openChat(session, where = 'coach') {
   try { localStorage.setItem('np_app_session', session) } catch { throw new Error('Your browser is blocking storage, so the chat can’t open. Try again outside private browsing.') }
   location.href = '/app#' + where
 }
-
-export async function startChat(need, source = adSource()) { openChat(await createChat(need, source)) }

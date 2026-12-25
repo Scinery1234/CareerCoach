@@ -109,7 +109,7 @@ http.createServer(async (req, res) => {
   if (p === '/app' || p === '/app/') p = '/app/index.html'
   if (req.url === '/__mails') { res.end(JSON.stringify(globalThis.__mails || [])); return }
   if (req.url === '/__mail') { res.end(JSON.stringify(globalThis.__mail || null)); return }
-  if (req.url === '/__expire') { for (const m of db.rows('newpage_members')) if (m.source === 'demo') m.access_until = new Date(Date.now() - 1000).toISOString(); res.end('ok'); return }
+  if (req.url.startsWith('/__expire?')) { const who = new URL(req.url, 'http://x').searchParams.get('email'); for (const m of db.rows('newpage_members')) if (m.source === 'demo' && m.demo_email === who) m.access_until = new Date(Date.now() - 1000).toISOString(); res.end('ok'); return }
   if (p !== '/' && existsSync(join(ROOT, p, 'index.html'))) p = join(p, 'index.html')
   const f = join(ROOT, p)
   if (existsSync(f) && !f.endsWith('/')) { res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }); res.end(readFileSync(f)); return }

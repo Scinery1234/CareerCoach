@@ -1,9 +1,9 @@
-// The Do With Life quiz: one question (what's in the way right now?), then help that fits the
-// answer: a chat with Skaiy, or one of the steps in /try/steps.js. The steps email what they made
-// with a free 4-week plan; the plans live in /quiz-logic.js, shared with the server.
-import { buildQuestions, score } from '/quiz-logic.js'
-import { startChat, isMe } from '/try/start.js'
-import { h, openStep, HAS_STEP } from '/try/steps.js'
+// The Do With Life quiz: one question (what's in the way right now?), then one small step, their
+// email, and the free kit that fits their answer. The steps are in /try/steps.js, shared with the
+// AI Career Coach page; what's in each kit is in /content/kits.js, shared with the email.
+import { buildQuestions } from '/quiz-logic.js'
+import { isMe } from '/try/start.js'
+import { h, openStep } from '/try/steps.js'
 
 const BRAND = 'dwl'
 
@@ -28,7 +28,7 @@ function sessionId() {
 }
 const SID = sessionId()
 
-// Ad conversions (track.js): QuizStart, ChatStart, and Lead for an emailed copy.
+// Ad conversions (track.js): QuizStart, Lead for an email, and ChatStart.
 function adTrack(name, params = {}) {
   try { if (typeof window.track === 'function') window.track(name, params) } catch {}
 }
@@ -43,24 +43,17 @@ function track(event, extra = {}) {
   fetch('/api/newpage/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {})
 }
 
-const fresh = () => ({ step: 'start', answers: {}, chatBusy: false, error: '' })
+const fresh = () => ({ step: 'start', answers: {} })
 let S = fresh()
 
 function go(step, patch = {}) {
-  Object.assign(S, patch, { step, error: '' })
+  Object.assign(S, patch, { step })
   render()
   window.scrollTo({ top: 0 })
   const heading = app.querySelector('h1, h2')
   if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }) }
 }
 
-// Straight into a chat with Skaiy, on what they tapped.
-async function chat(need) {
-  if (S.chatBusy) return
-  S.chatBusy = true; S.error = ''; render()
-  adTrack('ChatStart', { place: 'quiz' })
-  try { await startChat(need, { ...source, brand: BRAND, via: 'quiz' }) } catch (e) { S.chatBusy = false; S.error = e.message; render() }
-}
 // Coming back with the browser's Back button: the answers work again.
 addEventListener('pageshow', e => { if (e.persisted) go('start', fresh()) })
 
@@ -70,35 +63,22 @@ function startScreen() {
   const q = buildQuestions()[0]
   // QuizStart is a Meta Pixel event, so the ads can be set to find people who start the quiz.
   const pick = v => {
-    if (S.chatBusy) return
+    if (S.answers.need) return
     S.answers = { need: v }
     track('start'); adTrack('QuizStart', { place: 'quiz' }); track('answer', { question: 'need', index: 1, where: v })
-    if (v === 'start') return chat(v)
     render()
-    setTimeout(() => go(HAS_STEP(v) ? 'step' : 'other'), 180)
+    setTimeout(() => go('step'), 180)
   }
   // Kept short so all the answers fit on a phone screen inside the Facebook or Instagram app.
   return h('section', { class: 'screen start' },
-    h('span', { class: 'kicker' }, 'Free · one question · no account'),
+    h('span', { class: 'kicker' }, 'Free · one question · no card'),
     h('h1', {}, 'What’s ', h('em', {}, 'in the way'), ' right now?'),
-    h('p', { class: 'lead' }, 'Tap one and get help with it straight away.'),
+    h('p', { class: 'lead' }, 'Tap one and get a free kit for it: the Compass, an AI coach and a 4-week plan.'),
     h('div', { class: 'answers', role: 'group', 'aria-label': q.text },
-      q.opts.map(o => h('button', { class: 'answer', type: 'button', 'aria-pressed': String(S.answers.need === o.v), disabled: S.chatBusy, onclick: () => pick(o.v) }, S.chatBusy && S.answers.need === o.v ? 'Opening Skaiy…' : o.l))),
-    S.error && h('p', { class: 'error', role: 'alert' }, S.error),
+      q.opts.map(o => h('button', { class: 'answer', type: 'button', 'aria-pressed': String(S.answers.need === o.v), onclick: () => pick(o.v) }, o.l))),
     h('p', { class: 'small muted' }, 'Going through a hard time? ',
       h('button', { class: 'inline-link', type: 'button', onclick: () => go('safety') }, 'Support is available any time'), '.')
   )
-}
-
-// "Something else": they tell Skaiy in their own words, or go back and pick the closest one.
-function otherScreen() {
-  return h('section', { class: 'screen' },
-    h('span', { class: 'kicker' }, 'Something else'),
-    h('h2', {}, 'Tell Skaiy in your own words'),
-    h('p', { class: 'lead' }, 'Skaiy is an AI career coach. Say what’s going on, and it will help you find a next step. Free, no sign-up.'),
-    S.error && h('p', { class: 'error', role: 'alert' }, S.error),
-    h('button', { class: 'btn btn-main', type: 'button', disabled: S.chatBusy, onclick: () => chat('other') }, S.chatBusy ? 'Opening…' : 'Talk to Skaiy'),
-    h('button', { class: 'link-btn', type: 'button', onclick: () => go('start') }, '← Pick the closest answer instead'))
 }
 
 function safetyScreen() {
@@ -118,14 +98,15 @@ function safetyScreen() {
   )
 }
 
-// What fits their answer: support, a job ad read for them, or directions. Shared with /try.
+// The small step that fits their answer, then the email screen, then their kit. Shared with /try.
 function stepScreen() {
   const root = h('div', {})
   openStep(S.answers.need, {
     root, source: { ...source, brand: BRAND, via: 'quiz' }, brand: BRAND, sessionId: SID,
     onBack: () => go('start', fresh()),
-    onResult: () => track('result', { quadrant: score(S.answers).quadrant }),
-    onChat: () => adTrack('ChatStart', { place: 'quiz' }), onLead: () => adTrack('Lead', { place: 'quiz' })
+    onEmail: need => track('email_view', { where: need }),
+    onLead: need => { track('email_done', { where: need }); adTrack('Lead', { place: 'quiz' }) },
+    onChat: () => adTrack('ChatStart', { place: 'quiz' })
   })
   return root
 }
@@ -133,7 +114,7 @@ function stepScreen() {
 // Render
 let lastScreen = null
 function render() {
-  const screens = { start: startScreen, other: otherScreen, safety: safetyScreen, step: stepScreen }
+  const screens = { start: startScreen, safety: safetyScreen, step: stepScreen }
   const active = document.activeElement?.id
   const screen = (screens[S.step] || startScreen)()
   const key = S.step

@@ -62,7 +62,7 @@ export const NEEDS = [
   { v: 'job', l: 'I know what I want, but need help with the job hunt', plan: 'launch' },
   { v: 'direction', l: 'I really don’t know what I want', plan: 'explore' },
   { v: 'recover', l: 'I’ve had a big setback and need to recover first', plan: 'recharge' },
-  { v: 'other', l: 'Something else', plan: null }
+  { v: 'other', l: 'Something else', plan: 'explore' }
 ]
 export const needOf = v => NEEDS.find(n => n.v === v) || null
 

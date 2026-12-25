@@ -132,7 +132,7 @@ test('Do With Life sends from DWL_FROM_EMAIL when it is set, and from FROM_EMAIL
 
 test('the one question leads to the right plan, and older ten-question answers still work', async () => {
   const { validateAnswers, score, planTweaks, NEEDS } = await import('../quiz-logic.js')
-  const plan = { start: 'unstick', job: 'launch', direction: 'explore', recover: 'recharge' }
+  const plan = { start: 'unstick', job: 'launch', direction: 'explore', recover: 'recharge', other: 'explore' }
   for (const [need, quadrant] of Object.entries(plan)) {
     assert.deepEqual(validateAnswers({ need, junk: 1 }), { need })
     const r = score({ need })
@@ -140,7 +140,6 @@ test('the one question leads to the right plan, and older ten-question answers s
     const m = planEmail({ name: '', quadrant, answers: { need }, personal: {}, token: 't', brand: 'dwl' })
     assert.ok(!/undefined|NaN/.test(m.html), need)
   }
-  assert.equal(validateAnswers({ need: 'other' }), null, 'Something else goes to Skaiy, not to a plan')
   assert.equal(validateAnswers({ need: 'toString' }), null)
   assert.ok(planTweaks({ need: 'recover' }, {}, score({ need: 'recover' })).some(t => t.includes('13 11 14')))
   assert.ok(validateAnswers(ANSWERS))
@@ -252,15 +251,18 @@ test('the quiz is one question', async () => {
   assert.deepEqual(buildQuestions().map(q => q.key), ['need'])
 })
 
-test('the question and answers written into both pages match the quiz code', async () => {
+test('the question and answers written into the pages match the code', async () => {
   const { NEEDS, NEED_QUESTION } = await import('../quiz-logic.js')
   const page = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
   const plain = t => t.replace(/<[^>]+>/g, '')
   const quiz = page('dwl/quiz/index.html'), tryPage = page('try/index.html')
-  for (const html of [quiz, tryPage]) assert.equal(plain(html.match(/<h1>.*<\/h1>/)[0]), NEED_QUESTION)
+  assert.equal(plain(quiz.match(/<h1>.*<\/h1>/)[0]), NEED_QUESTION)
   assert.deepEqual([...quiz.matchAll(/<button class="answer" type="button">([^<]+)<\/button>/g)].map(m => m[1]), NEEDS.map(n => n.l))
-  assert.deepEqual([...tryPage.matchAll(/data-need="(\w+)">([^<]+)</g)].map(m => [m[1], m[2]]), NEEDS.map(n => [n.v, n.l]))
-  for (const line of ['Free · one question · no account', 'Tap one and get help with it straight away.']) assert.ok(quiz.includes(line) && page('dwl/quiz.js').includes(line), line)
+  // The AI Career Coach page asks its own way: the four job tools by name, and the other four answers.
+  const tiles = [...tryPage.matchAll(/data-need="(\w+)"(?: data-part="(\w+)")?>/g)].map(m => [m[1], m[2]])
+  assert.deepEqual(tiles.filter(t => t[0] === 'job').map(t => t[1]), ['resume', 'apply', 'cover', 'interview'])
+  assert.deepEqual(tiles.filter(t => t[0] !== 'job').map(t => t[0]).sort(), NEEDS.map(n => n.v).filter(v => v !== 'job').sort())
+  for (const line of ['Free · one question · no card', 'Tap one and get a free kit for it: the Compass, an AI coach and a 4-week plan.']) assert.ok(quiz.includes(line) && page('dwl/quiz.js').includes(line), line)
 })
 
 test('quiz events keep the ad tag, and robot visits are left out', async () => {

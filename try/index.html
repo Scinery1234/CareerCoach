@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>What’s in the way right now? · AI Career Coach</title>
-<meta name="description" content="An AI career coach with tools. Tap what’s in the way, and Skaiy starts there. Free, no sign-up.">
+<title>What do you need help with first? · AI Career Coach</title>
+<meta name="description" content="Pick what you need help with and get a free kit for it: the right tool, an AI coach, a guide and a 4-week plan.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#D4F36B">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -19,26 +19,64 @@
 <link rel="modulepreload" href="/try/start.js">
 <link rel="modulepreload" href="/try/steps.js">
 <link rel="modulepreload" href="/content/directions.js">
+<link rel="modulepreload" href="/content/kits.js">
+<link rel="modulepreload" href="/content/crisis.js">
 <script src="/track.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <header class="t-bar"><a href="/">AI Career Coach</a></header>
 <main class="t-col" id="t-step" hidden></main>
-<main class="t-col" id="t-ask">
-  <span class="t-tag">AI career coach + tools</span>
-  <h1>What’s <span class="t-hl">in the way</span> right now?</h1>
-  <p class="t-lead">Tap one and Skaiy, your AI coach, starts there. Free, no sign-up.</p>
-  <div class="needs" role="group" aria-label="What’s in the way right now?">
-      <button class="need" type="button" data-need="start">I know what I want, but I can’t get myself started</button>
-      <button class="need" type="button" data-need="job">I know what I want, but need help with the job hunt</button>
-      <button class="need" type="button" data-need="direction">I really don’t know what I want</button>
-      <button class="need" type="button" data-need="recover">I’ve had a big setback and need to recover first</button>
-      <button class="need" type="button" data-need="other">Something else</button>
+<main id="t-ask">
+  <div class="t-col">
+    <span class="t-tag">AI career coach + job tools</span>
+    <h1>What do you need <span class="t-hl">help with</span> first?</h1>
+    <p class="t-lead">Pick one and get a free kit: the right tool, an AI coach and a 4-week plan.</p>
+    <div class="needs" role="group" aria-label="What do you need help with first?">
+      <button class="need" type="button" data-need="job" data-part="resume"><b>My resume isn’t working</b><span>See what jobs ask for</span></button>
+      <button class="need" type="button" data-need="job" data-part="apply"><b>I’m not hearing back</b><span>Find where it stalls</span></button>
+      <button class="need" type="button" data-need="job" data-part="cover"><b>Cover letters are hard</b><span>Start from a draft</span></button>
+      <button class="need" type="button" data-need="job" data-part="interview"><b>Interviews scare me</b><span>Practise with Skaiy</span></button>
+      <button class="need" type="button" data-need="direction"><b>I don’t know what I want</b><span>Get three directions</span></button>
+      <button class="need" type="button" data-need="start"><b>I can’t get started</b><span>Find a first step</span></button>
+      <button class="need" type="button" data-need="recover"><b>I’ve had a big setback</b><span>Steady yourself first</span></button>
+      <button class="need" type="button" data-need="other"><b>Something else</b><span>Say it your way</span></button>
+    </div>
+    <p class="t-back" id="t-back" hidden><a href="/app#coach">Go back to the chat you started</a></p>
+    <noscript><p>This page needs JavaScript. <a href="/">About AI Career Coach</a>.</p></noscript>
   </div>
-  <p class="t-error" id="t-error" role="alert" hidden></p>
-  <p class="t-back" id="t-back" hidden><a href="/app#coach">Go back to the chat you started</a></p>
-  <noscript><p>This page needs JavaScript. <a href="/">About AI Career Coach</a>.</p></noscript>
+
+  <section class="t-more" aria-labelledby="t-more-h">
+    <div class="t-col">
+      <h2 id="t-more-h">Real tools, ready to use</h2>
+      <article class="t-tool">
+        <h3>See what an employer wants most</h3>
+        <p>Paste a job ad and get the three things to show on page one of your resume.</p>
+        <div class="t-shot"><small>Example · Operations Manager</small>
+          <ol><li><b>Running several projects at once</b></li><li><b>Keeping stakeholders informed</b></li><li><b>Budget reporting</b></li></ol></div>
+      </article>
+      <article class="t-tool">
+        <h3>Build a resume, even from nothing</h3>
+        <p>One question at a time. See it finished for free, and pay $1 only if you want the Word file.</p>
+        <img class="t-resume" src="/try/resume-example.webp" width="900" height="672" loading="lazy" alt="The top half of an example resume made with the resume writer">
+      </article>
+      <article class="t-tool">
+        <h3>Talk to Skaiy, an AI coach that remembers you</h3>
+        <p>It asks before it advises, and picks up where you left off.</p>
+        <div class="t-shot t-chat"><p>You said you’d message someone who does this work. What happened just before you closed the tab?</p><p class="me">I decided I’m not senior enough</p><p>You’ve run the roster for three years. What made that stop counting?</p></div>
+      </article>
+      <article class="t-tool">
+        <h3>Find your direction with the Compass</h3>
+        <p>Ten short steps, from what matters to you to a direction you can say in one sentence.</p>
+        <div class="t-shot"><small>Step 1 · Your top five values</small><div class="t-chips"><span class="on">Learning</span><span>Security</span><span class="on">Care</span><span class="on">Balance</span><span>Fun</span><span class="on">Independence</span><span>Adventure</span><span class="on">Family</span></div></div>
+      </article>
+      <div class="t-end">
+        <h2>Free for 7 days. No card.</h2>
+        <p>Your kit opens straight away and comes to your inbox too. After 7 days it’s $25 a month, and only if you want to keep going.</p>
+        <a class="t-go" href="#t-ask">Pick what you need help with</a>
+      </div>
+    </div>
+  </section>
 </main>
 <footer class="t-foot">
   <p><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
