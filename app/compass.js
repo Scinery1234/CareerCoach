@@ -422,7 +422,7 @@ function chooseStep(ctx, C, rr, quiet) {
       h('ol', { class: 'axis-board', 'aria-label': 'Your ideas, most alive first' }, B.map(card)),
       h('div', { class: 'row' }, ['Change groups', 'Change order', 'Change times'].map((l, i) => h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => to(i) }, l))),
       addRow(ctx, 'cp-idea2', 'Add another idea', v => { if (!C.ideas.includes(v) && C.ideas.length < 30) C.ideas.push(v); save(ctx) }),
-      h('button', { class: 'link-btn blue', type: 'button', onclick: () => ctx.askCoach('clarity', 'I’m choosing between some career ideas and I’d like help thinking it through. ') }, 'Stuck? Talk it through with the Clarity Compass coach'))
+      h('button', { class: 'link-btn blue', type: 'button', onclick: () => ctx.askCoach('clarity', 'I’m choosing between some career ideas and I’d like help thinking it through. ') }, 'Stuck? Talk it through with the Decisions coach'))
   }
   return out
 }

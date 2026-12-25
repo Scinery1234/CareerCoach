@@ -49,7 +49,7 @@ const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const ID_RE = /^[0-9a-f-]{36}$/i
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
-const COACH_NAME = id => ({ career: 'Career', recovery: 'Recovery', action: 'Action', exec: 'Executive function', charge: 'Reducing the charge', cbt: 'CBT', interview: 'Interview', offer: 'Offer and negotiation', clarity: 'Clarity compass' }[id] || id)
+const COACH_NAME = id => ({ career: 'Career', recovery: 'Recovery', action: 'Action', exec: 'Executive function', charge: 'Reducing the charge', cbt: 'CBT', interview: 'Interview', offer: 'Offer and negotiation', clarity: 'Decisions' }[id] || id)
 const coachOf = v => (typeof v === 'string' && isCoach(v) ? v : 'career')
 const cleanDate = v => (typeof v === 'string' && DATE_RE.test(v) ? v : null)
 const cleanTime = v => (typeof v === 'string' && TIME_RE.test(v) ? v : null)

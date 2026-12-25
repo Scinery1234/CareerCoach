@@ -30,7 +30,7 @@ Things New Page is not:
 | **New Page** | The program. Title case in sentences ("Join New Page"). The logo wordmark is always lowercase: **new page**. |
 | **Vik** | The coach (Vikashan). Use "Vik" in friendly copy and emails, which are signed "Vik". |
 | **Vikashan** | Vik's coaching practice and the home of the website address. Don't use it as New Page's publisher name. |
-| **Skaiy** | The AI Coach inside New Page. Always "Skaiy" or "Skaiy, your AI Coach", never "Vik" and never "the Career Coach". Skaiy has nine focus areas (Career, Recovery, Action, Executive function, Reducing the charge, CBT, Interview, Offer and negotiation, Clarity compass). Say plainly that Skaiy is an AI. |
+| **Skaiy** | The AI Coach inside New Page. Always "Skaiy" or "Skaiy, your AI Coach", never "Vik" and never "the Career Coach". Skaiy has nine focus areas (Career, Recovery, Action, Executive function, Reducing the charge, CBT, Interview, Offer and negotiation, Decisions). Say plainly that Skaiy is an AI. |
 | Tools | Keep their own names: The Compass, Planner, Notes, Resume writer, Cover letter writer. |
 | Quadrants | **Recharge, Explore, Unstick, Launch.** Only reveal these after someone finishes the quiz. Don't name them, or say there are four, on the quiz start screen or in ads. |
 
