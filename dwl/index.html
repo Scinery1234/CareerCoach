@@ -120,6 +120,9 @@
   .price .big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .price .big b { font-family: var(--disp); font-weight: 800; font-size: 56px; line-height: 1; }
   .price .big span { color: var(--mut); }
+  .price .big .was { font-size: 42px; }
+  .offer .was { font-size: 18px; margin: 0 6px 0 2px; }
+  .offer .was s { text-decoration-thickness: 2px; }
   .price .ticks { margin-top: 0; font-size: 16px; }
   .price .btn { align-self: flex-start; }
 
@@ -140,7 +143,7 @@
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-<a class="offer" href="https://program.dowithlife.com/" data-place="offer"><span><b>The four-week program is now $250</b>, was $500. <span data-next-start>A new group starts every second Saturday.</span></span> <u>See the program</u></a>
+<a class="offer" href="https://program.dowithlife.com/" data-place="offer"><span><b>The four-week program is now $250</b> <span class="was"><i>was </i><s>$500</s></span> <span data-next-start>A new group starts every second Saturday.</span></span> <u>See the program</u></a>
 <header class="nav">
   <div class="in">
     <a class="logo" href="/" aria-label="Do With Life, home">
@@ -272,7 +275,7 @@
       <div class="prices">
         <div class="price">
           <h3>The four-week program</h3>
-          <div class="big"><b>$250</b><span>was $500</span></div>
+          <div class="big"><b>$250</b><span class="was"><i>was </i><s>$500</s></span></div>
           <ul class="ticks">
             <li>A plan for each week, made for where you are now</li>
             <li>A 60-minute session with a human coach</li>

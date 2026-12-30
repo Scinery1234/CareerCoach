@@ -258,7 +258,7 @@ test('the page names no coach, no New Page, nothing that is switched off, and th
   for (const f of ['dwl/program/index.html', 'dwl/program/program.js', 'join/index.html', 'join/join.js', 'api/newpage/scholarship.js']) assert.ok(!/\bvik|new page|\bnithy/i.test(read(f)), f)
   const page = read('dwl/program/index.html')
   assert.ok(!/linkedin|outreach|interview|job alert|extension/i.test(page.replace(/<style>[\s\S]*?<\/style>/, '')))
-  assert.equal(page.split(`<b>${$(PRICE.programCents)}</b>`).length, 3); assert.equal(page.split(`was ${$(WAS.programCents)}`).length, 3)
+  assert.equal(page.split(`<b>${$(PRICE.programCents)}</b>`).length, 3); assert.equal(page.split(`<i>was </i><s>${$(WAS.programCents)}</s>`).length, 3)
   assert.ok(page.includes(`Extra sessions are ${$(PRICE.hourCents)} each, was ${$(WAS.hourCents)}`) && page.includes(`with another session, is ${$(PRICE.renewCents)}`))
   // The join page and the terms say what is charged too.
   assert.ok(read('join/join.js').includes(`PRICE = { program: ${PRICE.programCents / 100}, hour: ${PRICE.hourCents / 100}, max: ${PRICE.maxHours} }`))

@@ -72,8 +72,8 @@ test('the program has its own address, and everything it links to is on dowithli
 test('the home page leads with the program, at the price people pay and the real old price', async () => {
   const { PRICE, WAS } = await import('../lib/newpage-pricing.js'), home = read('dwl/index.html')
   assert.equal(home.split(`href="${PROGRAM}/"`).length - 1, 5, 'top strip, menu, price, end and footer')
-  const now = `$${PRICE.programCents / 100}`, was = `was $${WAS.programCents / 100}`
-  assert.ok(home.includes(`<b>${now}</b><span>${was}</span>`) && home.includes(`The four-week program is now ${now}</b>, ${was}.`))
+  const now = `$${PRICE.programCents / 100}`, was = `<span class="was"><i>was </i><s>$${WAS.programCents / 100}</s></span>`
+  assert.ok(home.includes(`<b>${now}</b>${was}`) && home.includes(`The four-week program is now ${now}</b> ${was}`))
   const program = home.indexOf('href="/join?plan=program"'), membership = home.indexOf('href="/join"')
   assert.ok(program > 0 && program < membership, 'the program comes before the $25 membership')
 })
