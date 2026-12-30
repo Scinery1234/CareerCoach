@@ -69,10 +69,13 @@ test('the program has its own address, and everything it links to is on dowithli
   assert.deepEqual(route(new URL('https://x.vercel.app/program')), { rewrite: '/dwl/program' }, 'previews still show it')
 })
 
-test('the home page links to the program, at the price people pay', async () => {
-  const { PRICE } = await import('../lib/newpage-pricing.js'), home = read('dwl/index.html')
-  assert.equal(home.split(`href="${PROGRAM}/"`).length - 1, 3, 'menu, price and footer')
-  assert.ok(home.includes(`<b>$${PRICE.programCents / 100}</b><span>for four weeks</span>`))
+test('the home page leads with the program, at the price people pay and the real old price', async () => {
+  const { PRICE, WAS } = await import('../lib/newpage-pricing.js'), home = read('dwl/index.html')
+  assert.equal(home.split(`href="${PROGRAM}/"`).length - 1, 5, 'top strip, menu, price, end and footer')
+  const now = `$${PRICE.programCents / 100}`, was = `was $${WAS.programCents / 100}`
+  assert.ok(home.includes(`<b>${now}</b><span>${was}</span>`) && home.includes(`The four-week program is now ${now}</b>, ${was}.`))
+  const program = home.indexOf('href="/join?plan=program"'), membership = home.indexOf('href="/join"')
+  assert.ok(program > 0 && program < membership, 'the program comes before the $25 membership')
 })
 
 test('sign-in, sign-up and previews are left where they are', () => {

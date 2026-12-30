@@ -106,8 +106,16 @@
   .prices { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 32px; }
   .prices .price { margin-top: 0; max-width: none; }
   .price.quiet { border: 1px solid var(--line); }
-  .price.quiet h3 { font-size: 24px; }
-  .price.quiet .big b { font-size: 40px; }
+  .price h3 { font-size: 26px; }
+  .price.quiet h3 { font-size: 20px; }
+  .price.quiet .big b { font-size: 32px; }
+  .price.quiet .ticks { font-size: 15px; color: var(--mut); }
+  .price-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .offer { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; padding: 12px max(5vw, 16px); background: var(--peach); color: var(--ink); text-decoration: none; font-size: 15px; line-height: 1.45; }
+  .offer u { font-weight: 700; text-underline-offset: 3px; }
+  @media (max-width: 860px) { .offer { justify-content: flex-start; } }
+  .price .price-actions .btn { align-self: stretch; }
+  .btn.on-deep { background: transparent; color: #fff; border: 1.5px solid #6b6259; }
   @media (max-width: 860px) { .prices { grid-template-columns: minmax(0, 1fr); } }
   .price .big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .price .big b { font-family: var(--disp); font-weight: 800; font-size: 56px; line-height: 1; }
@@ -123,10 +131,16 @@
   .final { text-align: left; }
   .final .hero-actions { margin-top: 24px; }
 </style>
+<script type="module">
+  // The next start date, from the same file the program page and checkout use. The page reads fine without it.
+  import { nextStart, startDate } from '/content/start-dates.js'
+  for (const el of document.querySelectorAll('[data-next-start]')) el.textContent = `Next start: ${startDate(nextStart())}.`
+</script>
 <script src="/track.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
+<a class="offer" href="https://program.dowithlife.com/" data-place="offer"><span><b>The four-week program is now $250</b>, was $500. <span data-next-start>A new group starts every second Saturday.</span></span> <u>See the program</u></a>
 <header class="nav">
   <div class="in">
     <a class="logo" href="/" aria-label="Do With Life, home">
@@ -134,10 +148,10 @@
       <span>Do With Life</span>
     </a>
     <nav class="nav-links" aria-label="Sections">
+      <a href="https://program.dowithlife.com/">The program</a>
       <a href="#how">How it works</a>
       <a href="#pip">Skaiy</a>
       <a href="/compass">The Compass</a>
-      <a href="https://program.dowithlife.com/">The program</a>
       <a href="#price">Price</a>
       <a href="#faq">Questions</a>
     </nav>
@@ -254,26 +268,37 @@
   <section class="band soft-band" id="price">
     <div class="wrap">
       <h2>Simple prices.</h2>
-      <p class="lede">The quiz and your 4-week plan are free. Skaiy, the Compass and the planner are one membership.</p>
+      <p class="lede">The quiz and your 4-week plan are free. When you want more help, join the program.</p>
       <div class="prices">
-      <div class="price">
-        <div class="big"><b>$25</b><span>a month, after 7 days free</span></div>
-        <ul class="ticks">
-          <li>300 messages to Skaiy each month, and 100 more for $10 if you want them</li>
-          <li>The Compass, the Career Direction Report, planner and notes, unlimited</li>
-          <li>Nothing charged for 7 days, and we email you three days before</li>
-          <li>Cancel in two taps</li>
-        </ul>
-        <a class="btn btn-main" href="/join" data-place="price">Try for free</a>
-        <p class="small muted">Australian dollars. Members can also book a session with a human career coach, $150, only if they want one. Skaiy is an AI. For people 18 and over.</p>
+        <div class="price">
+          <h3>The four-week program</h3>
+          <div class="big"><b>$250</b><span>was $500</span></div>
+          <ul class="ticks">
+            <li>A plan for each week, made for where you are now</li>
+            <li>A 60-minute session with a human coach</li>
+            <li>Skaiy, the Compass and the planner, all included</li>
+            <li>Full refund in the first 7 days</li>
+          </ul>
+          <p data-next-start>A new group starts every second Saturday.</p>
+          <div class="price-actions">
+            <a class="btn btn-main" href="/join?plan=program" data-track="cta" data-place="home-program">Enrol now</a>
+            <a class="btn btn-quiet" href="https://program.dowithlife.com/" data-place="home-program">See the program</a>
+          </div>
+        </div>
+        <div class="price quiet">
+          <h3>Just Skaiy and the tools</h3>
+          <div class="big"><b>$25</b><span>a month, after 7 days free</span></div>
+          <ul class="ticks">
+            <li>300 messages to Skaiy each month, and 100 more for $10 if you want them</li>
+            <li>The Compass, the Career Direction Report, planner and notes, unlimited</li>
+            <li>Nothing charged for 7 days, and we email you three days before</li>
+            <li>Cancel in two taps</li>
+          </ul>
+          <a class="btn btn-quiet" href="/join" data-place="price">Try for free</a>
+          <p class="small muted">Members can also book a session with a human career coach, $150, only if they want one.</p>
+        </div>
       </div>
-      <div class="price quiet">
-        <h3>Want a human coach too?</h3>
-        <p>The four-week program gives you a plan for each week, Skaiy, and a session with a human coach. A new group starts every second Saturday.</p>
-        <div class="big"><b>$250</b><span>for four weeks</span></div>
-        <a class="btn btn-quiet" href="https://program.dowithlife.com/" data-place="price-program">See the program</a>
-      </div>
-      </div>
+      <p class="small muted" style="margin-top:20px">Australian dollars. Skaiy is an AI. For people 18 and over.</p>
     </div>
   </section>
 
@@ -283,7 +308,7 @@
       <div class="faq">
         <details><summary>Will Skaiy tell me which career to choose?</summary><p>No. Skaiy asks questions, reflects back what you say and helps you test ideas in the real world. It never tells you an idea is unrealistic, and the choice is always yours.</p></details>
         <details><summary>Is the quiz really free?</summary><p>Yes. The quiz, your result and your 4-week plan are free, with no account. The plan comes with one short email a day for four weeks to help you stick with it. Unsubscribe any time.</p></details>
-        <details><summary>Is Skaiy a real person?</summary><p>No. Skaiy is an AI, and says so. When you want a person, members can book a 60-minute online session with a human career coach, $150, from inside the app.</p></details>
+        <details><summary>Is Skaiy a real person?</summary><p>No. Skaiy is an AI, and says so. When you want a person, the four-week program includes a 60-minute online session with a human career coach. Members can book one for $150.</p></details>
         <details><summary>Is this therapy?</summary><p>No. It’s coaching, built on approaches like CBT and solution-focused coaching, and it doesn’t replace a counsellor, doctor or other health professional. If you’re in a hard place, call Lifeline on 13 11 14 in Australia, or find a helpline near you at findahelpline.com.</p></details>
         <details><summary>What does Skaiy remember?</summary><p>Short notes on your goals, strengths, limits and decisions. Delete it all any time.</p></details>
         <details><summary>Who is behind Do With Life?</summary><p>Purposefields, a vocational wellbeing organisation. We think good career help should be affordable for everybody. Your membership runs on AI Career Coach, our app, so that’s where you’ll sign in.</p></details>
@@ -297,6 +322,7 @@
       <p class="lede">Start with one question.</p>
       <div class="hero-actions">
         <a class="btn btn-main" href="/quiz" data-place="final">Take the free quiz</a>
+        <a class="btn on-deep" href="https://program.dowithlife.com/" data-place="final">See the program</a>
       </div>
     </div>
   </section>
