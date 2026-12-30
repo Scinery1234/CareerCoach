@@ -8,11 +8,11 @@ import { pathToFileURL } from 'node:url'
 export const KEY = 'a5a84e844c93d0c7e8b1208732a7f2d2'
 
 export function payloads() {
-  return ['sitemap.xml', 'dwl/sitemap.xml'].map(f => {
-    const urlList = [...readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1])
-    const { host, origin } = new URL(urlList[0])
-    return { host, key: KEY, keyLocation: `${origin}/${KEY}.txt`, urlList }
-  })
+  const urls = ['sitemap.xml', 'dwl/sitemap.xml'].flatMap(f => [...readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]))
+  // One list per address: a site can only send its own pages, and the program has its own.
+  return [...new Set(urls.map(u => new URL(u).origin))].map(origin => ({
+    host: new URL(origin).host, key: KEY, keyLocation: `${origin}/${KEY}.txt`, urlList: urls.filter(u => new URL(u).origin === origin)
+  }))
 }
 
 async function main() {

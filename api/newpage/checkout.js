@@ -133,7 +133,7 @@ async function program(req, res, b) {
   const email = clip(b.email, 200).toLowerCase(), name = clip(b.name, 80)
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Add the email you want to use for Do With Life.' })
   if (!name) return res.status(400).json({ error: 'Add your name.' })
-  if (isPreview(req)) return res.status(403).json({ error: 'This is a preview, so nobody can join from here and nothing is charged. Joining opens when the page is on dowithlife.com.', code: 'preview' })
+  if (isPreview(req)) return res.status(403).json({ error: 'This is a preview, so nobody can join from here and nothing is charged. Joining is open at program.dowithlife.com.', code: 'preview' })
 
   const { data: has } = await supabase.from('newpage_members').select('id, source, status, access_until, plan_started_at').eq('email', email).maybeSingle()
   if (onProgram(has)) return res.status(409).json({ error: 'That email already has a place in the program. To add another month or more time with a human coach, sign in.', code: 'email_taken' })

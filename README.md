@@ -24,7 +24,7 @@ This branch is a standalone product. It carries the Skaiy and tools stack from t
 
 ## The four-week program (Do With Life)
 
-`dowithlife.com/program` (`dwl/program/`) sells the four-week program, which used to be New Page in the `vikashan` repo: $250 for four weeks and one session with a human coach (it was $500), extra sessions $150, and $250 for another month with another session. The page is always light, even on a device set to dark. It is always branded Do With Life, and its emails come from Do With Life. The coach is never named: write "a human coach".
+`program.dowithlife.com` (`dwl/program/`; `dowithlife.com/program` sends people there) sells the four-week program, which used to be New Page in the `vikashan` repo: $250 for four weeks and one session with a human coach (it was $500), extra sessions $150, and $250 for another month with another session. The page is always light, even on a device set to dark. It is always branded Do With Life, and its emails come from Do With Life. The coach is never named: write "a human coach".
 
 - **Start dates.** Every second Saturday at 10am, Sydney time, from Saturday 9 January 2027. Change `START` in `content/start-dates.js`; the page, the checkout, the emails and the app all follow it.
 - **Joining.** `/join?plan=program`, by card or with a scholarship code. Buyers join the next start, can use Skaiy and the tools straight away, and have access until four weeks after the start. Paying uses its own Stripe kind, `newpage_program`, so it can't be mixed up with the older New Page site's payments. A $25 member who joins the program stops being charged the $25.

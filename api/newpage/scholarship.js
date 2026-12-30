@@ -4,7 +4,7 @@ import { rateLimit, isBot } from '../../lib/security.js'
 import { esc, brandFrom, layout, P } from '../../lib/newpage-emails.js'
 
 // Public. Applying for a scholarship place in the four-week Do With Life program (the form on
-// dowithlife.com/program). It's saved in newpage_scholarships and emailed to ADMIN_EMAIL; an
+// program.dowithlife.com). It's saved in newpage_scholarships and emailed to ADMIN_EMAIL; an
 // approved applicant is sent a code from Admin, Scholarship codes, which they use at /join?plan=program.
 const MONTHLY_PLACES = 5
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

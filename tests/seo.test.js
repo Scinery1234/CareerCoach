@@ -6,12 +6,12 @@ import middleware, { route, config } from '../middleware.js'
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
 const go = u => middleware(new Request(u))
-const AICC = 'https://www.aicareercoach.net', DWL = 'https://dowithlife.com'
+const AICC = 'https://www.aicareercoach.net', DWL = 'https://dowithlife.com', PROGRAM = 'https://program.dowithlife.com'
 // The file behind each public address.
 const PUBLIC = {
   [`${AICC}/`]: 'index.html', [`${AICC}/book`]: 'book/index.html', [`${AICC}/privacy`]: 'privacy/index.html', [`${AICC}/terms`]: 'terms/index.html',
   [`${DWL}/`]: 'dwl/index.html', [`${DWL}/quiz`]: 'dwl/quiz/index.html',
-  [`${DWL}/compass`]: 'dwl/compass/index.html', [`${DWL}/program`]: 'dwl/program/index.html', [`${DWL}/what-should-i-do-with-my-life`]: 'dwl/what-should-i-do-with-my-life/index.html',
+  [`${DWL}/compass`]: 'dwl/compass/index.html', [`${PROGRAM}/`]: 'dwl/program/index.html', [`${DWL}/what-should-i-do-with-my-life`]: 'dwl/what-should-i-do-with-my-life/index.html',
   [`${DWL}/guides`]: 'dwl/guides/index.html',
   [`${DWL}/guides/what-are-my-values`]: 'dwl/guides/what-are-my-values/index.html',
   [`${DWL}/guides/career-decision-not-sure`]: 'dwl/guides/career-decision-not-sure/index.html',
@@ -40,11 +40,33 @@ test('duplicate addresses move to the real one, keeping the ad tags', () => {
 })
 
 test('what a Do With Life page is served from never redirects, so it cannot loop', () => {
-  for (const p of ['/', '/quiz', '/compass', '/program', '/what-should-i-do-with-my-life', '/guides', '/guides/what-are-my-values', '/robots.txt', '/sitemap.xml']) {
+  for (const p of ['/', '/quiz', '/compass', '/what-should-i-do-with-my-life', '/guides', '/guides/what-are-my-values', '/robots.txt', '/sitemap.xml']) {
     assert.ok(config.matcher.includes(p) || config.matcher.some(m => m.endsWith('/:path*') && `${p}/`.startsWith(m.slice(0, -6))), p)
     const { rewrite } = route(new URL(DWL + p))
     assert.equal(route(new URL(DWL + rewrite)), null, p)
   }
+})
+
+test('the program has its own address, and everything it links to is on dowithlife.com', () => {
+  assert.deepEqual(route(new URL(`${PROGRAM}/?utm_source=fb`)), { rewrite: '/dwl/program' })
+  assert.equal(route(new URL(`${PROGRAM}/dwl/program`)), null, 'what it is served from never redirects')
+  assert.deepEqual(route(new URL(`${PROGRAM}/robots.txt`)), { rewrite: '/dwl/robots.txt' })
+  assert.equal(go(`${PROGRAM}/lib/security.js`).status, 404)
+  const links = [...read('dwl/program/index.html').matchAll(/href="(\/[^"]*)"/g)].map(m => m[1]).filter(l => !/\.(css|svg)$/.test(l))
+  assert.ok(!links.includes('/'), 'the logo names the main site, because / here is the program')
+  assert.ok(links.includes('/join?plan=program') && links.includes('/app'))
+  for (const l of [...links, '/sitemap.xml', '/admin']) {
+    const p = l.split('?')[0]
+    assert.ok(config.matcher.includes(p) || config.matcher.some(m => m.endsWith('/:path*') && `${p}/`.startsWith(m.slice(0, -6))), `${p} is on the matcher`)
+    const r = go(PROGRAM + l)
+    assert.deepEqual([r.status, r.headers.get('location')], [307, DWL + l], l)
+    assert.ok(!route(new URL(DWL + l))?.moved, l)
+  }
+  for (const from of [`${DWL}/program`, 'https://www.dowithlife.com/program', `${AICC}/dwl/program`]) {
+    const r = go(`${from}?utm_source=fb`)
+    assert.deepEqual([r.status, r.headers.get('location')], [308, `${PROGRAM}/?utm_source=fb`], from)
+  }
+  assert.deepEqual(route(new URL('https://x.vercel.app/program')), { rewrite: '/dwl/program' }, 'previews still show it')
 })
 
 test('sign-in, sign-up and previews are left where they are', () => {
@@ -98,7 +120,7 @@ test('IndexNow: the key file is public and each site only sends its own pages', 
   assert.equal(read(`${KEY}.txt`), KEY)
   assert.ok(read('.vercelignore').split('\n').includes('/scripts'))
   const sent = payloads()
-  assert.deepEqual(sent.map(p => p.host).sort(), ['dowithlife.com', 'www.aicareercoach.net'])
+  assert.deepEqual(sent.map(p => p.host).sort(), ['dowithlife.com', 'program.dowithlife.com', 'www.aicareercoach.net'])
   for (const p of sent) {
     assert.equal(route(new URL(p.keyLocation)), null, 'the key file is served as it is')
     for (const u of p.urlList) assert.equal(new URL(u).host, p.host)
