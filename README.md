@@ -28,7 +28,7 @@ This branch is a standalone product. It carries the Skaiy and tools stack from t
 
 - **Start dates.** Every second Saturday at 10am, Sydney time, from Saturday 9 January 2027. Change `START` in `content/start-dates.js`; the page, the checkout, the emails and the app all follow it.
 - **Joining.** `/join?plan=program`, by card or with a scholarship code. Buyers join the next start, can use Skaiy and the tools straight away, and have access until four weeks after the start. Paying uses its own Stripe kind, `newpage_program`, so it can't be mixed up with the older New Page site's payments. A $25 member who joins the program stops being charged the $25.
-- **Preview deployments** show everything but refuse to take a payment or use a code, because they share the live database and Stripe account (they do work with a Stripe test key).
+- **Preview deployments** show the pages only. The database, Stripe and email settings exist for Production alone, so sign-in, joining and the scholarship form fail on a preview. If those settings are ever added to Preview, the checkout still refuses to take a payment or use a code there, unless Stripe has its test key.
 - **Emails.** The welcome email gives the start date. People with a quiz or check-in result get the daily emails from the start date; the others get "starts today" that morning. After that: "book your session", a check-in if someone without a result goes quiet, and "one more month" near the end.
 - **Scholarships.** Five free places a month. The form on the page saves to `newpage_scholarships` and emails `ADMIN_EMAIL`. Approve by setting `status` and `decided_at` there, then send a code from Admin, Scholarship codes.
 
