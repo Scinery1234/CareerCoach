@@ -11,7 +11,7 @@ const AICC = 'https://www.aicareercoach.net', DWL = 'https://dowithlife.com'
 const PUBLIC = {
   [`${AICC}/`]: 'index.html', [`${AICC}/book`]: 'book/index.html', [`${AICC}/privacy`]: 'privacy/index.html', [`${AICC}/terms`]: 'terms/index.html',
   [`${DWL}/`]: 'dwl/index.html', [`${DWL}/quiz`]: 'dwl/quiz/index.html',
-  [`${DWL}/compass`]: 'dwl/compass/index.html', [`${DWL}/what-should-i-do-with-my-life`]: 'dwl/what-should-i-do-with-my-life/index.html',
+  [`${DWL}/compass`]: 'dwl/compass/index.html', [`${DWL}/program`]: 'dwl/program/index.html', [`${DWL}/what-should-i-do-with-my-life`]: 'dwl/what-should-i-do-with-my-life/index.html',
   [`${DWL}/guides`]: 'dwl/guides/index.html',
   [`${DWL}/guides/what-are-my-values`]: 'dwl/guides/what-are-my-values/index.html',
   [`${DWL}/guides/career-decision-not-sure`]: 'dwl/guides/career-decision-not-sure/index.html',
@@ -40,7 +40,7 @@ test('duplicate addresses move to the real one, keeping the ad tags', () => {
 })
 
 test('what a Do With Life page is served from never redirects, so it cannot loop', () => {
-  for (const p of ['/', '/quiz', '/compass', '/what-should-i-do-with-my-life', '/guides', '/guides/what-are-my-values', '/robots.txt', '/sitemap.xml']) {
+  for (const p of ['/', '/quiz', '/compass', '/program', '/what-should-i-do-with-my-life', '/guides', '/guides/what-are-my-values', '/robots.txt', '/sitemap.xml']) {
     assert.ok(config.matcher.includes(p) || config.matcher.some(m => m.endsWith('/:path*') && `${p}/`.startsWith(m.slice(0, -6))), p)
     const { rewrite } = route(new URL(DWL + p))
     assert.equal(route(new URL(DWL + rewrite)), null, p)

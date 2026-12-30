@@ -75,7 +75,7 @@ export function sessionScreen(ctx) {
 
   const min = addDays(todayStr(), 1)
   const picker = h('div', { class: 'card' },
-    h('span', { class: 'label' }, `Choose a time · ${s.remaining} session${s.remaining === 1 ? '' : 's'} paid for`),
+    h('span', { class: 'label' }, `Choose a time · ${s.remaining} session${s.remaining === 1 ? '' : 's'} to book`),
     h('div', { class: 'field' }, h('label', { for: 'sess-date' }, 'Day'),
       h('input', { id: 'sess-date', type: 'date', min, max: addDays(todayStr(), 60), value: L.date, onchange: e => { if (e.target.value) loadSlots(ctx, e.target.value) } })),
     L.loading && h('p', { class: 'muted small' }, 'Checking your coach’s diary…'),

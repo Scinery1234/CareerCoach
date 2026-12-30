@@ -10,8 +10,8 @@ import { brandOf, brandFrom } from '../../lib/newpage-emails.js'
 
 const BASE = aiccUrl
 
-// Daily cron (vercel.json). Sends the emails your coach sends during the four weeks:
-// the start-of-week nudges, "book your session", the renewal email and the
+// Daily cron (vercel.json). Sends the emails that go out during the four weeks:
+// "starts today", the start-of-week nudges, "book your session", the renewal email and the
 // "gone quiet" note. At most one per member per run, and each is sent once.
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end()
@@ -33,7 +33,7 @@ export default async function handler(req, res) {
     try {
       const mail = buildProgramEmail(due, { member: m, sessionsRemaining: sessions.remaining, optOutUrl: `${m.brand === 'dwl' ? brandOf('dwl').base() : BASE()}/api/newpage/optout?t=${encodeURIComponent(signOptOut(m.id))}` })
       await sendMail({ from: m.brand === 'dwl' ? brandFrom('dwl') : fromAddress(), to: m.email, reply_to: process.env.ADMIN_EMAIL, subject: mail.subject, html: mail.html })
-      await supabase.from('newpage_member_emails').upsert({ member_id: m.id, kind: due.key, sent_at: new Date().toISOString() }, { onConflict: 'member_id,kind', ignoreDuplicates: true })
+      await supabase.from('newpage_member_emails').upsert({ member_id: m.id, kind: due.key, sent_at: new Date().toISOString() }, { onConflict: 'member_id,kind' })
       out.sent++
     } catch (err) {
       console.error('Program email failed for', m.id, due.key, err.message)

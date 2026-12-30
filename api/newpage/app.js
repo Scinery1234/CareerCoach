@@ -5,6 +5,7 @@ import { rateLimit } from '../../lib/security.js'
 import { requireMember } from '../../lib/newpage-auth.js'
 import { QUADRANTS, score } from '../../quiz-logic.js'
 import { PROGRAM } from '../../content/program-content.js'
+import { isSetStart } from '../../content/start-dates.js'
 import { buildMe, cleanCheckin, detectCrisis, CRISIS_REPLY, PROGRAM_WEEKS, programPosition } from '../../lib/newpage-app.js'
 import { coachSystem, toApiMessages, runCoach, askJson, aiMessage, WRITER_MODEL, IDEAS_MODEL } from '../../lib/newpage-coach.js'
 import { isCoach } from '../../lib/newpage-coaches.js'
@@ -899,10 +900,10 @@ export default async function handler(req, res) {
       const r = score(answers)
       await supabase.from('newpage_checkins').insert({ member_id: member.id, clarity: r.clarity, capacity: r.capacity, quadrant: r.quadrant, answers })
       // A member who joined without taking the quiz gets their plan from their first check-in,
-      // and their four weeks (and the daily emails) start that day.
+      // and their four weeks (and the daily emails) start that day, unless they joined for a start date.
       let updated = member
       if (!member.quadrant) {
-        const started = new Date().toISOString()
+        const started = isSetStart(member.plan_started_at) ? member.plan_started_at : new Date().toISOString()
         updated = { ...member, quadrant: r.quadrant, answers, plan_started_at: started }
         await supabase.from('newpage_members').update({ quadrant: r.quadrant, answers, plan_started_at: started }).eq('id', member.id)
       }

@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Do With Life program · four weeks with a human coach</title>
+<link rel="canonical" href="https://dowithlife.com/program">
+<meta name="description" content="A four-week career program with a plan built around where you are, Skaiy the AI coach, career tools and a 60-minute session with a human coach. Starts every second Saturday.">
+<meta property="og:title" content="The Do With Life program · four weeks with a human coach">
+<meta property="og:description" content="Four weeks of focused support: a plan built around where you are, Skaiy the AI coach, career tools and a session with a human coach.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dowithlife.com/program">
+<meta property="og:image" content="https://dowithlife.com/dwl/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/dwl/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/dwl/dwl.css">
+<style>
+  /* The bands match the home page (dwl/index.html). */
+  .band { padding-block: clamp(56px, 8vw, 104px); padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px)); padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px)); }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  .lede { font-size: 19px; color: var(--mut); max-width: 56ch; margin-top: 16px; }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--link); margin-bottom: 12px; }
+  .soft-band { background: var(--soft); }
+  .hero, .split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+  .split.top { align-items: start; }
+  @media (max-width: 900px) { .hero, .split { grid-template-columns: minmax(0, 1fr); } }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .hero h1 { font-size: clamp(38px, 5.4vw, 62px); }
+
+  .start-card { background: var(--deep); color: var(--deep-ink); border-radius: 22px; padding: clamp(22px, 3vw, 32px); }
+  .start-card .cap { font-size: 13px; font-weight: 700; color: var(--deep-mut); }
+  .start-card .date { font: 800 clamp(30px, 4vw, 42px)/1.08 var(--disp); letter-spacing: -.02em; margin-top: 8px; text-wrap: balance; }
+  .start-card .time { color: var(--deep-mut); margin-top: 8px; }
+  .start-card .ticks { border-top: 1px solid var(--deep-tint); margin-top: 22px; padding-top: 20px; }
+
+  .ticks { margin: 20px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .ticks li { position: relative; padding-left: 30px; }
+  .ticks li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 14px; height: 8px; border-left: 3px solid var(--spark); border-bottom: 3px solid var(--spark); transform: rotate(-45deg); }
+
+  .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-top: 36px; }
+  .step { border-top: 4px solid var(--spark); padding-top: 18px; }
+  .step .n { font-family: var(--disp); font-weight: 800; font-size: 15px; color: var(--link); }
+  .step h3 { margin: 6px 0 8px; font-size: 22px; }
+  .step p { color: var(--mut); font-size: 16px; }
+  @media (max-width: 960px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .steps { grid-template-columns: minmax(0, 1fr); } }
+
+  .deep { background: var(--deep); color: var(--deep-ink); }
+  .deep .lede { color: var(--deep-mut); }
+  .deep h2 em { color: var(--spark); }
+  .inc { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 36px; }
+  .inc div { background: var(--deep-tint); border-radius: 20px; padding: 22px; }
+  .inc p { color: var(--deep-mut); font-size: 16px; margin-top: 8px; }
+
+  .quotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; margin-top: 36px; align-items: start; }
+  .quotes blockquote { margin: 0; border: 1px solid var(--line); border-radius: 18px; padding: 22px; background: var(--bg); font-size: 16px; }
+  .quotes cite { display: block; margin-top: 14px; font-style: normal; font-size: 14px; font-weight: 600; color: var(--mut); }
+
+  .price { background: var(--bg); border: 2px solid var(--ink); border-radius: 22px; padding: clamp(22px, 3vw, 32px); display: flex; flex-direction: column; gap: 14px; }
+  .price .big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .price .big b { font: 800 56px/1 var(--disp); }
+  .price .big span { color: var(--mut); }
+  .price .ticks { margin-top: 0; font-size: 16px; }
+  .price .btn { align-self: flex-start; }
+  .dates { list-style: none; margin: 22px 0 0; padding: 0; }
+  .dates li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding: 16px 0; border-top: 1px solid var(--line); color: var(--mut); }
+  .dates b { font: 800 21px/1.25 var(--disp); color: var(--ink); }
+
+  .field textarea { min-height: 116px; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--bg); color: inherit; font: inherit; width: 100%; resize: vertical; }
+  .field textarea:focus { border-color: var(--spark); }
+  .apply { display: flex; flex-direction: column; gap: 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 22px; padding: clamp(20px, 3vw, 30px); }
+  .apply .btn { align-self: flex-start; }
+
+  .faq { display: flex; flex-direction: column; gap: 10px; margin-top: 32px; max-width: 820px; }
+  .faq details { border: 1px solid var(--line); border-radius: 16px; padding: 0 20px; background: var(--bg); }
+  .faq summary { cursor: pointer; font-weight: 700; min-height: 60px; display: flex; align-items: center; }
+  .faq details p { padding: 0 0 18px; color: var(--mut); }
+</style>
+<script type="module" src="/dwl/program/program.js"></script>
+<script src="/track.js"></script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<header class="nav">
+  <div class="in">
+    <a class="logo" href="/" aria-label="Do With Life, home">
+      <span class="logo-mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="#141210"/><circle cx="12" cy="12" r="9" fill="none" stroke="#141210" stroke-width="2.6"/></svg></span>
+      <span>Do With Life</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#included">What’s included</a>
+      <a href="#enrol">Price and dates</a>
+      <a href="#scholarship">Scholarships</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <div class="nav-end">
+      <a class="signin" href="/app">Sign in</a>
+      <a class="btn btn-main" href="/join?plan=program" data-track="cta" data-place="program-nav">Enrol now</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="band">
+    <div class="wrap hero">
+      <div>
+        <p class="eyebrow">The Do With Life program</p>
+        <h1>Work out where you’re at. <em>Start where you’re going.</em></h1>
+        <p class="lede">Four weeks of focused support for your next career move: a plan built around where you are now, Skaiy the AI coach for the hard parts, and a one-to-one session with a human coach.</p>
+        <div class="hero-actions">
+          <a class="btn btn-main" href="/join?plan=program" data-track="cta" data-place="program-hero">Enrol now</a>
+          <a class="btn btn-quiet" href="/quiz" data-place="program-hero">Take the free quiz first</a>
+        </div>
+      </div>
+      <div class="start-card">
+        <p class="cap">Enrolments are open</p>
+        <p class="date" data-next-date>Every second Saturday</p>
+        <p class="time" data-next-time>A new group starts at 10am, Sydney time.</p>
+        <ul class="ticks">
+          <li>Four weeks, about two hours a week</li>
+          <li>A 60-minute session with a human coach</li>
+          <li>$500, with a full refund in the first 7 days</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band soft-band">
+    <div class="wrap split top">
+      <h2>For anyone at a turning point in their career.</h2>
+      <ul class="ticks" style="margin-top:0">
+        <li>You’re in a job that doesn’t fit any more, and you’re not sure what would.</li>
+        <li>You know what you want to do next, but you can’t seem to get started.</li>
+        <li>You’re between jobs, coming back after a break, or changing careers.</li>
+        <li>You’re tired or burnt out, and need to steady yourself before deciding anything.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band" id="how">
+    <div class="wrap">
+      <h2>Four weeks, one step at a time.</h2>
+      <div class="steps">
+        <div class="step"><span class="n">Before you start</span><h3>Find your starting point</h3><p>A two-minute check-in shows where you’re at and gives you the four-week plan to match.</p></div>
+        <div class="step"><span class="n">Week 1</span><h3>Start your plan</h3><p>Your plan is already in the app. Skaiy helps you take the first small steps.</p></div>
+        <div class="step"><span class="n">Weeks 2 and 3</span><h3>Meet your human coach</h3><p>A 60-minute online session. Your coach sees your plan and progress first, so you don’t start from scratch.</p></div>
+        <div class="step"><span class="n">Week 4</span><h3>Choose what’s next</h3><p>Check in again, see how far you’ve moved, and decide your next steps.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band deep" id="included">
+    <div class="wrap">
+      <h2>Everything you need, <em>in one place.</em></h2>
+      <div class="inc">
+        <div><h3>A course built for where you are</h3><p>About 7 to 10 hours of guided work over four weeks: readings, step-by-step tasks and templates. You get the one that fits your check-in.</p></div>
+        <div><h3>A session with a human coach</h3><p>60 minutes, online, with a career counsellor and psychotherapist. A short brief beforehand means you start on what matters.</p></div>
+        <div><h3>Skaiy, your AI coach</h3><p>There any time of day. Skaiy remembers your goals and what’s in the way, and never makes the choice for you.</p></div>
+        <div><h3>The Compass and your report</h3><p>Ten short steps from what matters to you to three first steps, then a Career Direction Report written from your own answers.</p></div>
+        <div><h3>Resume and cover letter writers</h3><p>Written from your own history and tailored to each job. You can edit everything.</p></div>
+        <div><h3>Planner and Progress Report</h3><p>Tasks and goals with a morning reminder, and a report at the end that shows what changed.</p></div>
+      </div>
+      <p class="lede" style="font-size:16px">You can see and delete what Skaiy remembers at any time, and your coach only sees your chats if you share them.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap split top">
+      <div>
+        <p class="eyebrow">Your one-to-one session</p>
+        <h2>A human coach.</h2>
+      </div>
+      <div>
+        <p>Your session is with a real person: a career counsellor, psychotherapist and integrative practitioner with over a decade of experience across government, nonprofits and the corporate world. Someone who knows what it is to build a career that looks right on paper but feels hollow in practice, and what it takes to change course.</p>
+        <p style="margin-top:14px">The work draws on ACT, career construction theory and somatic practice, shaped by what each person needs.</p>
+        <p class="small muted" style="margin-top:14px">Career counsellor · Psychotherapist · Sydney · B Psych (Hons), UNSW</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band soft-band">
+    <div class="wrap">
+      <h2>What people say about the coaching.</h2>
+      <div class="quotes">
+        <blockquote><p>I came to [the coach] because I needed to get clarity about an important decision related to my career path. [They] easily identified the emotional blocks that were causing me confusion and holding me back, and introduced me to a series of easy and well-structured exercises that gradually helped me overcome those blocks. The sessions helped me make my decision with clarity and move forward with confidence!</p><cite>Career coaching client</cite></blockquote>
+        <blockquote><p>Absolutely loved working with [the coach]! The process was fast and detailed yet packed with so much information that was made easy to understand. This experience gave me a lot of omg wow moments that were right under my nose the entire time. Just one session of this program gave me so much clarity.</p><cite>Coaching client</cite></blockquote>
+        <blockquote><p>[The coach] designed and delivered a virtual wellbeing service, tailored to our needs over a 12 week period. The trust and rapport [they have] built with the team is at the heart of the program’s effectiveness. Consistently, the team have reported feeling calm, confident and refreshed. [They are] an incredibly talented, intelligent, humble and committed person and we look forward to a long standing relationship.</p><cite>Business client, 12-week team wellbeing program</cite></blockquote>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="enrol">
+    <div class="wrap split top">
+      <div>
+        <h2>Join the next start.</h2>
+        <p class="lede">A new group starts every second Saturday at 10am, Sydney time. Your four weeks run from the next start after you enrol, and you can use Skaiy and the tools straight away.</p>
+        <ul class="dates" id="starts" hidden></ul>
+      </div>
+      <div class="price">
+        <div class="big"><b>$500</b><span>for four weeks</span></div>
+        <ul class="ticks">
+          <li><b>Change your mind within 7 days?</b> Full refund.</li>
+          <li><b>Do the four weeks and don’t move forward?</b> Your next month is on us.</li>
+          <li>One payment. Nothing renews by itself.</li>
+        </ul>
+        <a class="btn btn-main" href="/join?plan=program" data-track="cta" data-place="program-price">Enrol now</a>
+        <p class="small muted">Australian dollars. Extra hours with a human coach are $150. Another month, with another session, is $500, only if you want one. For people 18 and over.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band soft-band" id="scholarship">
+    <div class="wrap split top">
+      <div>
+        <h2>Can’t afford it right now?</h2>
+        <p class="lede">Each month there are five free places for people who couldn’t otherwise afford the program, supported by Purposefields. A scholarship covers all four weeks and your session with a human coach.</p>
+        <p style="margin-top:16px">Already have a code? <a href="/join?plan=program">Join with your scholarship code</a>.</p>
+      </div>
+      <div>
+        <form class="apply" id="sc-form" novalidate>
+          <h3>Apply for a scholarship</h3>
+          <div class="field"><label for="sc-name">Your name</label><input id="sc-name" type="text" autocomplete="name" maxlength="120" required></div>
+          <div class="field"><label for="sc-email">Email</label><input id="sc-email" type="email" autocomplete="email" inputmode="email" maxlength="200" required></div>
+          <div class="field"><label for="sc-about">Tell us a little about yourself</label><textarea id="sc-about" maxlength="1500" required></textarea></div>
+          <div class="field"><label for="sc-situation">What’s your situation, and why would the program help right now?</label><textarea id="sc-situation" maxlength="1500" required></textarea></div>
+          <div class="hp" aria-hidden="true"><label for="sc-website">Leave this empty</label><input id="sc-website" type="text" tabindex="-1" autocomplete="off"></div>
+          <p class="error" id="sc-error" role="alert" hidden></p>
+          <button class="btn btn-main" type="submit" id="sc-submit">Send my application</button>
+          <p class="small muted">A person reads every application and replies by email. We only use what you write to decide on your application. See <a href="/privacy">Privacy</a>.</p>
+        </form>
+        <div class="apply" id="sc-done" role="status" tabindex="-1" hidden><h3 id="sc-done-title"></h3><p id="sc-done-text"></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="faq">
+    <div class="wrap">
+      <h2>Fair questions</h2>
+      <div class="faq">
+        <details><summary>How much time does it take?</summary><p>Most steps take 15 to 30 minutes, and your plan is paced to your situation. About two hours a week is plenty.</p></details>
+        <details><summary>When does it start?</summary><p>Every second Saturday at 10am, Sydney time. <span data-next-start>You join the next start after you enrol.</span> You can sign in as soon as you’ve enrolled.</p></details>
+        <details><summary>Is the coach an AI?</summary><p>Skaiy is an AI, and says so. Your 60-minute session is with a human coach, a real person, online.</p></details>
+        <details><summary>Is this therapy?</summary><p>No. It’s coaching, and it doesn’t replace a counsellor, doctor or other health professional. If you’re in a hard place, call Lifeline on 13 11 14 in Australia, or find a helpline near you at findahelpline.com.</p></details>
+        <details><summary>How is this different from the $25 membership?</summary><p>The membership is Skaiy and the tools, month to month. The program adds a four-week course built around your check-in, a start date, and a session with a human coach. If you only want Skaiy and the tools, <a href="/join">join for $25 a month</a>.</p></details>
+        <details><summary>Not sure it’s right for you?</summary><p>Start with the <a href="/quiz">free quiz</a>. You’ll get your result and a 4-week plan by email, and you can reply to it with any question. A real person reads every reply.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band deep final">
+    <div class="wrap">
+      <h2>Give your next move <em>four good weeks.</em></h2>
+      <p class="lede" data-next-start>A new group starts every second Saturday.</p>
+      <div class="hero-actions"><a class="btn btn-main" href="/join?plan=program" data-track="cta" data-place="program-final">Enrol now</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="in">
+    <p>Do With Life is career exploration and coaching by Purposefields. Coaching, not therapy. For people 18 and over.</p>
+    <p>In crisis? In Australia call Lifeline on <a href="tel:131114">13 11 14</a>, any time, or <a href="tel:000">000</a> in an emergency. Elsewhere, <a href="https://findahelpline.com">find a helpline near you</a>.</p>
+    <p><a href="/what-should-i-do-with-my-life">What should I do with my life?</a> · <a href="/guides">Guides</a> · <a href="/compass">The Compass</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/app">Sign in</a></p>
+  </div>
+</footer>
+</body>
+</html>

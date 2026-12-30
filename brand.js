@@ -1,8 +1,9 @@
 // One app, two brands. On dowithlife.com the sign-up, sign-in and app pages are the same
 // files as on aicareercoach.net, shown as Do With Life: its colours, fonts, logo and name.
+// The four-week program is only sold as Do With Life, so its sign-up page always wears those colours.
 // Loaded as a plain script early in <head>, so the page never flashes the other brand.
 (function () {
-  var dwl = /(^|\.)dowithlife\.com$/i.test(location.hostname) || /[?&]brand=dwl\b/.test(location.search)
+  var dwl = /(^|\.)dowithlife\.com$/i.test(location.hostname) || /[?&](brand=dwl|plan=program)\b/.test(location.search)
   window.BRAND = dwl
     ? { id: 'dwl', name: 'Do With Life', by: 'Purposefields' }
     : { id: 'aicc', name: 'AI Career Coach', by: 'Purposefields' }

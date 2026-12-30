@@ -173,7 +173,7 @@ async function renderMember(aside, id, msg = '') {
   const c = d.checkins[0]
   const where = el('div', null, { class: 'card' })
   where.append(el('span', 'Where they are', { class: 'label' }),
-    el('p', m.quadrant ? `Plan: ${m.quadrant}. ${d.position.complete ? 'Finished the four weeks.' : `Week ${d.position.week}, day ${d.position.day}.`} ${d.stepsDone} program steps ticked off.` : 'No plan yet: they haven’t done the check-in.'),
+    el('p', m.quadrant ? `Plan: ${m.quadrant}. ${d.position.complete ? 'Finished the four weeks.' : d.position.startsAt ? `Starts ${new Date(d.position.startsAt).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Australia/Sydney' })}.` : `Week ${d.position.week}, day ${d.position.day}.`} ${d.stepsDone} program steps ticked off.` : 'No plan yet: they haven’t done the check-in.'),
     el('p', c ? `Latest check-in: clarity ${c.clarity}/16, capacity ${c.capacity}/16 (${c.quadrant}) on ${fmtD(c.created_at)}.` : 'No check-ins yet.', { class: 'small' }),
     el('p', `Last signed in: ${m.last_login_at ? fmtD(m.last_login_at) : 'never'}. Access: ${m.access_until ? 'until ' + fmtD(m.access_until) : 'no end date'}. Sessions: ${m.sessions_included ?? 1} included. Bought Skaiy messages left: ${m.message_credits || 0}. Site: ${m.brand === 'dwl' ? 'Do With Life' : 'AI Career Coach'}.`, { class: 'small muted' }))
   if (d.goals.length) { const ul = el('ul', null, { class: 'small' }); for (const g of d.goals) ul.append(el('li', `${g.done ? '✓ ' : ''}${g.title}${g.target ? ' (by ' + g.target + ')' : ''}`)); where.append(el('span', 'Their goals', { class: 'label' }), ul) }

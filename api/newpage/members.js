@@ -126,7 +126,7 @@ export default async function handler(req, res) {
     ])
     const privacy = await memberPrivacyView(row)
     const pos = programPosition(m.plan_started_at, Date.now())
-    return res.json({ member: m, position: { week: pos.week, day: pos.day, complete: !!pos.complete }, stepsDone: (progress.data || []).length, tasks: tasks.data || [], checkins: checkins.data || [], goals: goals.data || [], privacy, emails: emails.data || [], programEmails: row.program_emails !== false,
+    return res.json({ member: m, position: { week: pos.week, day: pos.day, complete: !!pos.complete, startsAt: pos.started ? null : pos.startsAt }, stepsDone: (progress.data || []).length, tasks: tasks.data || [], checkins: checkins.data || [], goals: goals.data || [], privacy, emails: emails.data || [], programEmails: row.program_emails !== false,
       sessions: sessionList(sessions.data), compass: compassSummary(compass.data?.data, compass.data?.updated_at), briefAt: brief.data?.[0]?.created_at || null })
   }
   if (req.method === 'GET') {

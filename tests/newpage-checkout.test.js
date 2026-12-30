@@ -30,10 +30,10 @@ test('the join checkout charges $500 plus $150 an hour, in AUD, with the details
   assert.equal(p.mode, 'payment')
   assert.equal(p.customer_email, 'a@b.co')
   assert.deepEqual(p.line_items.map(l => [l.price_data.unit_amount, l.quantity, l.price_data.currency]), [[50000, 1, 'aud'], [15000, 2, 'aud']])
-  assert.equal(p.metadata.kind, 'newpage_join')
+  assert.equal(p.metadata.kind, 'newpage_program')
   assert.equal(p.metadata.hours, '2')
-  assert.equal(p.payment_intent_data.metadata.kind, 'newpage_join')
-  assert.equal(p.success_url, 'https://example.org/join?done=1&sid={CHECKOUT_SESSION_ID}')
+  assert.equal(p.payment_intent_data.metadata.kind, 'newpage_program')
+  assert.equal(p.success_url, 'https://dowithlife.com/join?plan=program&done=1&sid={CHECKOUT_SESSION_ID}')
   assert.equal(joinSessionParams({ email: 'a@b.co', name: '', hours: 0 }).line_items.length, 1)
 })
 

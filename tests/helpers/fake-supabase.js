@@ -25,6 +25,8 @@ export function fakeSupabase(seed = {}) {
       eq(k, v) { q.filters.push(r => r[k] === v); return api },
       neq(k, v) { q.filters.push(r => r[k] !== v); return api },
       is(k, v) { q.filters.push(r => (v === null ? r[k] == null : r[k] === v)); return api },
+      // Only what the handlers use: not(column, 'is', null).
+      not(k, op, v) { if (op !== 'is' || v !== null) throw new Error('fake not() only covers is null'); q.filters.push(r => r[k] != null); return api },
       in(k, vs) { q.filters.push(r => vs.includes(r[k])); return api },
       lte(k, v) { q.filters.push(r => r[k] != null && r[k] <= v); return api },
       gte(k, v) { q.filters.push(r => r[k] != null && r[k] >= v); return api },

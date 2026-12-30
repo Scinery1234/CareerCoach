@@ -2,7 +2,7 @@
 
 Skaiy, an AI career coach that remembers you, with the tools around it (resume writer and tailoring, cover letter writer, the Compass, LinkedIn and outreach writers, planner, notes, a career direction report), sold as a $25-a-month membership. Members can add paid 60-minute online sessions with a human career coach, booked from inside the app. By Purposefields.
 
-This branch is a standalone product. It carries the Skaiy and tools stack from the New Page program (the `vikashan` repo) with the four-week program, the quiz funnel and the scholarship path removed, and the human coach sold by the hour instead of included. `main` still holds The Compass, the earlier standalone tool.
+This branch is a standalone product. It carries the Skaiy and tools stack from the New Page program (the `vikashan` repo) and sells the human coach by the hour. The four-week program is sold too, as the Do With Life program (see below). `main` still holds The Compass, the earlier standalone tool.
 
 ## What's here
 
@@ -11,16 +11,26 @@ This branch is a standalone product. It carries the Skaiy and tools stack from t
 | `index.html` | The home page, which the ads also point at. `/join` pays, `/demo` is the no-sign-up demo. |
 | `app/` | The member app: Today, Coach (Skaiy), Tools, Me. Plain HTML, CSS and JS, no build step. |
 | `join/`, `demo/`, `memory/`, `admin/` | Paying, the demo, the memory page linked from retention emails, and the admin (members, demo feedback, the content editor, "Is everything working?"). `admin/bookings.html` manages the human coach's availability and bookings. |
-| `api/newpage/*.js` | Serverless endpoints (Vercel). `app.js` is the member endpoint; `checkout.js` sells the membership; `members.js`, `health.js` are admin. Crons: `reminders`, `retention`, `programmail`, `applycheck` (Sunday note about the week's applications, for members who turned it on), `alerts` (hourly: new listings from Adzuna scored for fit, see below). |
+| `api/newpage/*.js` | Serverless endpoints (Vercel). `app.js` is the member endpoint; `checkout.js` sells the membership and the four-week program; `scholarship.js` takes applications for its free places; `members.js`, `health.js` are admin. Crons: `reminders`, `retention`, `programmail`, `applycheck` (Sunday note about the week's applications, for members who turned it on), `alerts` (hourly: new listings from Adzuna scored for fit, see below). |
 | `extension/` | The browser helper (Chrome and Edge extension) for Seek and Indeed forms: fit verdict, documents into the form, standard and drafted answers, logging. Fills; never submits. Paired from Tools, Applications; served by `api/newpage/extension.js`. See `extension/README.md`. |
 | `lib/newpage-apply.js`, `app/apply.js` | The application log: what a member applied for and what came back. Logged from the end of the tailor and cover letter flows or by hand under Tools, Applications; the week's count is on Today. Skaiy knows where the member is with applying (worked out in code, not guessed), offers help once at the right moment, respects a no, and has an Applying focus plus tools to log and update applications when the member says so. Plan for the rest of this work: `docs/APPLY_PLAN.md`. |
 | `api/newpage/resume.py`, `docx.py`, `api/_py/` | Python: the resume agent, the Word builders, usage limits. |
 | `api/bookings`, `api/availability.js`, `api/session-types.js`, `api/admin/*` | The booking engine for sessions with the human coach. |
 | `api/webhooks/stripe.js` | Stripe: membership paid, renewed, cancelled; sessions bought. |
 | `lib/` | Everything shared: Skaiy's prompts and principles, memory encryption, usage caps, emails, Stripe. |
-| `content/` | The program content modules Skaiy and the content editor still reference. The program itself is not sold here. |
+| `content/` | The program content modules Skaiy and the content editor still reference. `start-dates.js` holds the program's start dates. |
 | `sql/` | Supabase schema: `schema.sql` (bookings) then `newpage.sql` (members, docs, memory, usage). `apply-migration.sql` is the Apply work's part of `newpage.sql` on its own, for a database that already has the rest. |
 | `tests/` | `npm test` (Node) and `python3 -m unittest discover -s tests/py`. |
+
+## The four-week program (Do With Life)
+
+`dowithlife.com/program` (`dwl/program/`) sells the four-week program, which used to be New Page in the `vikashan` repo: $500 for four weeks and one session with a human coach. It is always branded Do With Life, and its emails come from Do With Life. The coach is never named: write "a human coach".
+
+- **Start dates.** Every second Saturday at 10am, Sydney time, from Saturday 9 January 2027. Change `START` in `content/start-dates.js`; the page, the checkout, the emails and the app all follow it.
+- **Joining.** `/join?plan=program`, by card or with a scholarship code. Buyers join the next start, can use Skaiy and the tools straight away, and have access until four weeks after the start. Paying uses its own Stripe kind, `newpage_program`, so it can't be mixed up with the older New Page site's payments. A $25 member who joins the program stops being charged the $25.
+- **Preview deployments** show everything but refuse to take a payment or use a code, because they share the live database and Stripe account (they do work with a Stripe test key).
+- **Emails.** The welcome email gives the start date. People with a quiz or check-in result get the daily emails from the start date; the others get "starts today" that morning. After that: "book your session", a check-in if someone without a result goes quiet, and "one more month" near the end.
+- **Scholarships.** Five free places a month. The form on the page saves to `newpage_scholarships` and emails `ADMIN_EMAIL`. Approve by setting `status` and `decided_at` there, then send a code from Admin, Scholarship codes.
 
 ## Deploy
 
@@ -64,7 +74,7 @@ Each page has one real address: `https://www.aicareercoach.net/…` for AI Caree
 
 ## Prices
 
-In `lib/newpage-pricing.js`: `toolsCents` is the membership ($25), `hourCents` the human coach session ($250 an hour, up to `maxHours` at a time). Caps per month are in `lib/newpage-usage.js`. `docCents` is the $1 a free visitor pays for one finished cover letter (paid before any AI runs, `lib/newpage-passes.js`) or for the Word file of one resume, each with up to three rounds of changes. Resumes are written and shown as a picture for free first: `api/_py/np_usage.py` holds how many are free per visitor and per day (`FREE_STEPS`, `FREE_DRAFTS_A_DAY`), and `api/_py/resume_image.py` draws the picture. `app/pass.js` offers the $1 beside the free trial. Paying keeps their access open for 7 days. It needs the last block of `sql/newpage.sql` in the database.
+In `lib/newpage-pricing.js`: `toolsCents` is the membership ($25), `hourCents` the human coach session ($150 an hour, up to `maxHours` at a time). Caps per month are in `lib/newpage-usage.js`. `docCents` is the $1 a free visitor pays for one finished cover letter (paid before any AI runs, `lib/newpage-passes.js`) or for the Word file of one resume, each with up to three rounds of changes. Resumes are written and shown as a picture for free first: `api/_py/np_usage.py` holds how many are free per visitor and per day (`FREE_STEPS`, `FREE_DRAFTS_A_DAY`), and `api/_py/resume_image.py` draws the picture. `app/pass.js` offers the $1 beside the free trial. Paying keeps their access open for 7 days. It needs the last block of `sql/newpage.sql` in the database.
 
 ## Tests
 

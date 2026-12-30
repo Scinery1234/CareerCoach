@@ -18,16 +18,16 @@ const DWL_HOME = 'https://dowithlife.com'
 const AICC_HOST = /^(www\.)?aicareercoach\.net$/i
 const DWL_HOST = /^(www\.)?dowithlife\.com$/i
 const APP = 'https://aicareercoach.net'
-const PAGES = { '/': '/dwl', '/quiz': '/dwl/quiz', '/compass': '/dwl/compass', '/what-should-i-do-with-my-life': '/dwl/what-should-i-do-with-my-life', '/guides': '/dwl/guides',
+const PAGES = { '/': '/dwl', '/quiz': '/dwl/quiz', '/compass': '/dwl/compass', '/program': '/dwl/program', '/what-should-i-do-with-my-life': '/dwl/what-should-i-do-with-my-life', '/guides': '/dwl/guides',
   '/guides/what-are-my-values': '/dwl/guides/what-are-my-values', '/guides/career-decision-not-sure': '/dwl/guides/career-decision-not-sure', '/guides/should-i-change-careers': '/dwl/guides/should-i-change-careers', '/guides/burnout-or-wrong-job': '/dwl/guides/burnout-or-wrong-job',
   '/robots.txt': '/dwl/robots.txt', '/sitemap.xml': '/dwl/sitemap.xml' }
 const RAW = Object.fromEntries(Object.entries(PAGES).filter(([p]) => !p.includes('.')).map(([p, file]) => [file, p]))
 const ONE_ADDRESS = new Set(['/', '/quiz', '/book', '/privacy', '/terms', ...Object.keys(PAGES).filter(p => !p.includes('.'))])
-const PREVIEW = /^\/(guides|compass|what-should-i-do-with-my-life)(\/|$)/
+const PREVIEW = /^\/(guides|compass|program|what-should-i-do-with-my-life)(\/|$)/
 const TO_APP = /^\/admin(\/.*)?$/
 
 export const config = {
-  matcher: ['/', '/guides/:path*', '/dwl/guides/:path*', '/quiz', '/compass', '/what-should-i-do-with-my-life', '/dwl/compass', '/dwl/what-should-i-do-with-my-life', '/admin/:path*', '/book', '/privacy', '/terms', '/robots.txt', '/sitemap.xml', '/dwl', '/dwl/quiz', '/lib/:path*']
+  matcher: ['/', '/guides/:path*', '/dwl/guides/:path*', '/quiz', '/compass', '/program', '/what-should-i-do-with-my-life', '/dwl/compass', '/dwl/program', '/dwl/what-should-i-do-with-my-life', '/admin/:path*', '/book', '/privacy', '/terms', '/robots.txt', '/sitemap.xml', '/dwl', '/dwl/quiz', '/lib/:path*']
 }
 
 // Where a request should go: { rewrite: path } for a DWL page, { redirect: url } for the

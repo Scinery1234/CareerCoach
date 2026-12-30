@@ -1,25 +1,33 @@
-// Joining AI Career Coach: pay by card (Stripe) or use a scholarship code.
+// Joining: the $25-a-month membership, or (/join?plan=program) the four-week Do With Life program,
+// paid by card (Stripe) or with a scholarship code.
 // Prices shown here are only for display. The server works out what you're charged.
+import { nextStart, startLabel } from '/content/start-dates.js'
+
 const $ = id => document.getElementById(id)
 const PRICE = { program: 500, hour: 150, max: 8 }
-const S = { hours: 0, code: null, codeOk: false, busy: false, plan: 'tools' }
+const S = { hours: 0, code: null, codeOk: false, busy: false, plan: new URLSearchParams(location.search).get('plan') === 'program' ? 'program' : 'tools' }
 const money = n => `$${n.toLocaleString('en-AU')}`
 const text = (el, t) => { el.textContent = t }
 
+// The four-week program: one payment, extra hours if they want them, or a scholarship code.
 function render() {
   if (S.plan === 'tools') return renderTools()
+  text($('p-start'), `The next start is ${startLabel(nextStart())}.`)
+  $('hours-field').hidden = S.codeOk; $('j-code').closest('.field').hidden = false
   const total = S.codeOk ? 0 : PRICE.program + S.hours * PRICE.hour
   const box = $('summary'); box.replaceChildren()
   const row = (l, r, cls) => { const d = document.createElement('div'); d.className = 'sum ' + (cls || ''); const a = document.createElement('span'), b = document.createElement('span'); a.textContent = l; b.textContent = r; d.append(a, b); box.append(d) }
-  row('AI Career Coach: 4 weeks, with a 60-minute session with your coach', S.codeOk ? '$0' : money(PRICE.program))
-  if (S.hours > 0 && !S.codeOk) row(`${S.hours} extra hour${S.hours === 1 ? '' : 's'} with your coach`, money(S.hours * PRICE.hour))
+  row('Four-week program, with a 60-minute session with a human coach', S.codeOk ? '$0' : money(PRICE.program))
+  if (S.hours > 0 && !S.codeOk) row(`${S.hours} extra hour${S.hours === 1 ? '' : 's'} with a human coach`, money(S.hours * PRICE.hour))
   if (S.codeOk) row('Scholarship', 'covered')
   row('Total', money(total), 'total')
   text($('h-val'), String(S.hours))
   $('h-minus').disabled = S.hours <= 0 || S.codeOk
   $('h-plus').disabled = S.hours >= PRICE.max || S.codeOk
-  text($('j-submit'), S.busy ? 'One moment…' : S.codeOk ? 'Join with my scholarship' : `Pay ${money(total)} and start`)
+  text($('j-submit'), S.busy ? 'One moment…' : S.codeOk ? 'Join with my scholarship' : `Pay ${money(total)} and join`)
   $('j-submit').disabled = S.busy
+  $('j-fine').replaceChildren(S.codeOk ? 'Nothing to pay. ' : 'Pay by card on the next page. One payment, and nothing renews by itself. Change your mind within 7 days for a full refund. ', 'Coaching, not therapy. For people 18 and over. ',
+    Object.assign(document.createElement('a'), { href: '/program', textContent: 'About the program' }), ' · ', Object.assign(document.createElement('a'), { href: '/terms', textContent: 'Terms' }))
 }
 
 // The membership: a free trial when the server offers one, then $25 a month. Renews monthly.
@@ -27,9 +35,9 @@ let TRIAL = null
 function renderTools() {
   if (TRIAL === null) { TRIAL = 0; post({ action: 'quote' }).then(q => { TRIAL = q.trialDays || 0; render() }).catch(() => {}) }
   const t = TRIAL || 0
-  document.querySelector('#form-screen .note').textContent = t ? 'free trial' : 'join'
-  document.querySelector('#form-screen h1').replaceChildren(t ? 'Start your ' : 'Start ', Object.assign(document.createElement('span'), { className: 'hl', textContent: t ? (t === 7 ? 'free week' : `${t} free days`) : 'AI Career Coach' }))
-  document.querySelector('#form-screen .lead').textContent = t ? `Skaiy the AI Coach, the Compass, the Career Direction Report, your planner and notes. Free for ${t === 7 ? 'a week' : t + ' days'}, then $25 a month. Cancel in two taps, any time.` : 'Skaiy the AI Coach, the Compass, the Career Direction Report, your planner and notes. $25 a month, cancel any time.'
+  document.querySelector('#form-screen .for-tools .note').textContent = t ? 'free trial' : 'join'
+  document.querySelector('#form-screen .for-tools h1').replaceChildren(t ? 'Start your ' : 'Start ', Object.assign(document.createElement('span'), { className: 'hl', textContent: t ? (t === 7 ? 'free week' : `${t} free days`) : 'AI Career Coach' }))
+  document.querySelector('#form-screen .for-tools .lead').textContent = t ? `Skaiy the AI Coach, the Compass, the Career Direction Report, your planner and notes. Free for ${t === 7 ? 'a week' : t + ' days'}, then $25 a month. Cancel in two taps, any time.` : 'Skaiy the AI Coach, the Compass, the Career Direction Report, your planner and notes. $25 a month, cancel any time.'
   $('hours-field').hidden = true; $('j-code').closest('.field').hidden = true
   const box = $('summary'); box.replaceChildren()
   const row = (l, r, cls) => { const d = document.createElement('div'); d.className = 'sum ' + (cls || ''); const a = document.createElement('span'), b = document.createElement('span'); a.textContent = l; b.textContent = r; d.append(a, b); box.append(d) }
@@ -55,9 +63,9 @@ $('code-apply').addEventListener('click', async () => {
   const msg = $('code-msg')
   if (!code) { S.codeOk = false; S.code = null; text(msg, ''); render(); return }
   try {
-    const q = await post({ action: 'quote', hours: 0, code })
+    const q = await post({ action: 'quote', plan: 'program', hours: 0, code })
     S.codeOk = !!q.scholarship; S.code = code; S.hours = 0
-    text(msg, 'Scholarship applied. Your four weeks and your session with your coach are covered.')
+    text(msg, 'Scholarship applied. Your four weeks and your session with a human coach are covered.')
     msg.style.color = '#1d6b3a'
   } catch (e) { S.codeOk = false; S.code = null; text(msg, e.message); msg.style.color = '#B3261E' }
   render()
@@ -72,7 +80,7 @@ $('join-form').addEventListener('submit', async e => {
   S.busy = true; render()
   try {
     const d = await post({ action: 'start', plan: S.plan, name, email, hours: S.plan === 'tools' ? 0 : S.hours, code: S.plan !== 'tools' && S.codeOk ? S.code : undefined, website: $('j-website').value })
-    if (d.joined) { showDone({ scholarship: true, email, session: d.session }); return }
+    if (d.joined) { showDone({ scholarship: true, email, session: d.session, startsAt: d.startsAt }); return }
     if (d.url) { location.href = d.url; return }
     throw new Error('Something went wrong. Please try again.')
   } catch (e2) {
@@ -89,13 +97,14 @@ let back = null
 function signIn(session) { try { localStorage.setItem('np_app_session', session); return true } catch { return false } }
 
 // The thank-you screen. If we can sign them in, the button takes them straight into the app.
-function showDone({ scholarship = false, email = '', session = null, checking = false, problem = '', plan = S.plan, trial = !!TRIAL } = {}) {
+function showDone({ scholarship = false, email = '', session = null, checking = false, problem = '', plan = S.plan, trial = !!TRIAL, startsAt = null } = {}) {
   $('form-screen').hidden = true; $('cancel-screen').hidden = true; $('done-screen').hidden = false
   const signedIn = session ? signIn(session) : false
-  text($('done-title'), checking ? 'Thanks. One moment…' : plan === 'tools' ? 'You’re in. Welcome to AI Career Coach.' : 'You’re in. Welcome to AI Career Coach.')
+  text($('done-title'), checking ? 'Thanks. One moment…' : 'You’re in. Welcome to AI Career Coach.')
+  const starts = startsAt ? new Date(startsAt).getTime() : 0
   text($('done-text'), problem || (checking ? 'We’re confirming your details.'
-    : scholarship ? 'Your scholarship is confirmed, and you’re signed in.'
-      : (trial ? 'Your free trial has started. Nothing has been charged' : 'Your payment went through') + (signedIn ? ', and you’re signed in.' : '.')))
+    : scholarship ? `Your scholarship is confirmed${signedIn ? ', and you’re signed in' : ''}.`
+      : (trial ? 'Your free trial has started. Nothing has been charged' : 'Your payment went through') + (signedIn ? ', and you’re signed in.' : '.')) + (!checking && starts > Date.now() ? ` Your four weeks start on ${startLabel(starts)}.` : ''))
   const next = $('done-next'); next.replaceChildren()
   // The steps show while the payment is still being confirmed, so there's something to read.
   if (!problem) {
@@ -104,9 +113,9 @@ function showDone({ scholarship = false, email = '', session = null, checking = 
       'Do the 2-minute check-in under Me, so Skaiy knows where you’re starting from.',
       'Say hello to Skaiy in the Coach tab, then look in Tools for the Compass and the writers.'
     ] : [
-      signedIn ? 'Tap the button below to open your AI Career Coach.' : `Open the welcome email we’ve sent${email ? ' to ' + email : ''}. Its button signs you straight in. (Check your junk folder if it’s not there in a few minutes.)`,
-      'Do your 2-minute check-in, or open Today if you’ve taken the quiz. That’s your plan for the four weeks.',
-      'Book your 60-minute session with your coach in week 2 or 3, under Tools.'
+      checking ? 'We’ll sign you in here in a moment, and a welcome email is on its way.' : signedIn ? 'Tap the button below to open the app. Skaiy and the tools are ready for you now.' : `Open the welcome email we’ve sent${email ? ' to ' + email : ''}. Its button signs you straight in. (Check your junk folder if it’s not there in a few minutes.)`,
+      'Do your 2-minute check-in under Me, or open Program if you’ve taken the quiz. That’s your plan for the four weeks.',
+      'Book your 60-minute session with a human coach, under Tools. Week 2 or 3 is best.'
     ]
     steps.forEach(t => { const li = document.createElement('li'); li.textContent = t; next.append(li) })
   }
@@ -123,6 +132,7 @@ async function claim(sid) {
     try {
       const d = await post({ action: 'claim', sid })
       if (d.already) { showDone({ problem: 'You already have a membership with this email, so we stopped the second one and kept the first. Sign in below to carry on.' }); return }
+      if (d.plan === 'program') { window.trackSale?.(sid, 'Purchase', { value: d.amount, currency: 'AUD' }); showDone({ email: d.email, session: d.session, startsAt: d.startsAt }); return }
       window.trackSale?.(sid, 'start_trial', { value: 0, currency: 'AUD' }) // nothing is charged until the trial ends
       showDone({ email: d.email, session: d.session, trial: d.trial }); return
     } catch (e) {
@@ -134,7 +144,7 @@ async function claim(sid) {
 }
 
 const q = new URLSearchParams(location.search)
-if (q.get('done')) { const sid = q.get('sid'); back = Object.hasOwn(BACK, q.get('to') || '') ? BACK[q.get('to')] : null; history.replaceState(null, '', location.pathname); sid ? claim(sid) : showDone() }
+if (q.get('done')) { const sid = q.get('sid'); back = Object.hasOwn(BACK, q.get('to') || '') ? BACK[q.get('to')] : null; history.replaceState(null, '', location.pathname + (S.plan === 'program' ? '?plan=program' : '')); sid ? claim(sid) : showDone() }
 else if (q.get('cancelled')) { $('form-screen').hidden = true; $('cancel-screen').hidden = false }
 $('cancel-back').addEventListener('click', () => { $('cancel-screen').hidden = true; $('form-screen').hidden = false })
 const pre = q.get('code'); if (pre) { $('j-code').value = pre; $('code-apply').click() }

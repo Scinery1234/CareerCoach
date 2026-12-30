@@ -17,6 +17,7 @@ import { fileToB64, resumeFileProblem } from './docfiles.js'
 import { copyText } from './ui.js'
 import { featureOn, featureFor } from '/features.js'
 import { KIT_DAYS } from '/content/kits.js'
+import { startDate, startTime } from '/content/start-dates.js'
 import { detectCrisis } from '/content/crisis.js'
 import { FEELINGS as DAY_FEELINGS, TIMES as DAY_TIMES, suggestStart } from './triage.js'
 
@@ -283,11 +284,36 @@ const ctx = {
 
 window.__npCtx = ctx
 
+// They've joined the four-week program, but it starts on a later date.
+const startsLater = me => me.member.plan !== 'tools' && me.program.started === false
+function startsCard(me) {
+  const t = new Date(me.program.startsAt).getTime()
+  return h('div', { class: 'week-card' },
+    h('h2', {}, `Your four weeks start ${startDate(t)}`),
+    h('p', {}, `Week one begins at ${startTime(t)}, Sydney time. We’ll email you that morning. Until then, have a look around: Skaiy and the tools are already open for you.`),
+    me.plan && h('p', { class: 'muted' }, `First up is “${me.plan.weeks[0].title}”. ${me.plan.weeks[0].goal}`),
+    h('div', { class: 'row' },
+      me.plan ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => go('plan') }, 'See your program') : h('button', { class: 'btn btn-primary', type: 'button', onclick: () => go('me') }, 'Start the check-in'),
+      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('coach') }, 'Say hello to Skaiy')))
+}
+
 // ── Today ────────────────────────────────────────────────────────
 function todayScreen() {
   const me = S.me, p = me.program, plan = me.plan
   const first = (me.member.name || '').split(' ')[0]
   if (me.member.plan === 'tools') return toolsToday(me, first)
+  if (startsLater(me)) {
+    return h('section', { class: 'screen', style: plan ? { '--q': plan.color, '--hlc': plan.color, '--btn-shadow': plan.color } : {} },
+      h('div', { class: 'hello' }, h('span', { class: 'note' }, 'you’re in'), h('h1', {}, first ? `Hi ${first}.` : 'Welcome.')),
+      S.info && h('div', { class: 'soft', role: 'status' }, S.info),
+      !plan && h('p', { class: 'lead' }, 'While you wait, do the check-in. It takes about two minutes, and gives you your plan for the four weeks.'),
+      h('div', { class: 'today-grid' },
+        startsCard(me),
+        gettingStarted(me),
+        sessionCard(me),
+        h('div', { class: 'card' }, h('span', { class: 'label' }, 'Your next steps'), taskList(me.tasks, 5),
+          h('button', { class: 'link-btn blue', type: 'button', onclick: () => go('tools', 'planner') }, 'Open your planner'))))
+  }
   if (!plan) {
     return h('section', { class: 'screen' },
       h('span', { class: 'note' }, 'welcome'),
@@ -385,9 +411,9 @@ function gettingStarted(me) {
     h('ul', { class: 'gs-list' },
       row(me.messages.length > 0 || !!S.coachUsed, 'Say hello to Skaiy and tell it about you', 'Say hello', () => go('coach')),
       row(!!me.plan, 'Do your 2-minute check-in', 'Start', () => go('me')),
-      me.member.plan !== 'tools' && row(done, 'Tick off your first step below', 'See it', () => window.scrollTo({ top: 0, behavior: 'smooth' })),
+      me.member.plan !== 'tools' && !startsLater(me) && row(done, 'Tick off your first step below', 'See it', () => window.scrollTo({ top: 0, behavior: 'smooth' })),
       me.member.plan === 'tools' && !me.member.demo && row(/Finished/.test(compassNote), 'Not sure where you’re heading? Try the Compass', 'Open', () => go('tools', 'compass')),
-      !me.member.demo && row(me.sessions.upcoming.length > 0, me.member.plan === 'tools' ? 'Want a person in the loop? Book a session with a human coach (optional)' : 'Book your 1:1 with your coach (best in week 2 or 3)', 'Book', () => go('tools', 'session'))))
+      !me.member.demo && row(me.sessions.upcoming.length > 0, me.member.plan === 'tools' ? 'Want a person in the loop? Book a session with a human coach (optional)' : 'Book your 1:1 with a human coach (best in week 2 or 3)', 'Book', () => go('tools', 'session'))))
 }
 
 // Today for Skaiy and the tools members: no program weeks, so it's their tasks, Skaiy and the tools.
@@ -425,7 +451,7 @@ function renewCard(me) {
   const until = me.member.accessUntil ? new Date(me.member.accessUntil).toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) : null
   return h('div', { class: 'card' },
     h('span', { class: 'label' }, 'Keep going'),
-    h('p', {}, 'Want another month? $500 gets you a month of AI Career Coach and one more 60-minute session with your coach.', until && ` Your access currently runs to ${until}.`),
+    h('p', {}, 'Want another month? $500 gets you a month of AI Career Coach and one more 60-minute session with a human coach.', until && ` Your access currently runs to ${until}.`),
     S.error && h('p', { class: 'error', role: 'alert' }, S.error),
     h('button', { class: 'btn btn-primary', type: 'button', disabled: S.busy, onclick: () => buy('renew_checkout') }, S.busy ? 'One moment…' : 'Renew for $500'),
     h('p', { class: 'small muted' }, 'You pay on a secure Stripe page. It’s one month at a time. Nothing renews by itself.'))
@@ -434,7 +460,7 @@ function renewCard(me) {
 function sessionCard(me) {
   const p = me.program, ss = me.sessions
   return h('div', { class: 'card' },
-    h('span', { class: 'label' }, 'Your 1:1 with your coach'),
+    h('span', { class: 'label' }, 'Your 1:1 with a human coach'),
     ss.upcoming.length
       ? [h('p', {}, h('b', {}, 'Session booked. '), `${new Date(ss.upcoming[0].date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })} at ${ss.upcoming[0].time}, Sydney time. The link is in your email.`),
          h('button', { class: 'link-btn blue', type: 'button', onclick: () => go('tools', 'session') }, 'See details')]
@@ -727,7 +753,7 @@ function toolsScreen() {
   const open = me.tasks.filter(t => !t.done).length
   const due = me.tasks.filter(t => !t.done && t.due && t.due <= todayStr()).length
   compassStatus(ctx).then(c => { const n = c ? (me.member.demo?.free && c.step >= FREE_STEPS ? `Steps 1 to ${FREE_STEPS} done` : c.done ? 'Finished' : c.step > 0 || c.values.length ? `Step ${c.step + 1} of ${COMPASS_STEPS.length}: ${COMPASS_STEPS[c.step]}` : '') : ''; if (n !== compassNote) { compassNote = n; if (S.tab === 'tools' && !S.tool) render() } })
-  const status = { session: me.sessions.upcoming.length ? 'Booked' : me.sessions.remaining ? `${me.sessions.remaining} paid for` : `$${me.prices.hourCents / 100} an hour`, planner: due ? `${due} due today` : open ? `${open} open` : '', compass: compassNote, resume: '', cover: '', apply: me.pipeline?.total ? `${me.pipeline.thisWeek} this week` : '', report: '', linkedin: '', outreach: '', brief: '', progress: '' }
+  const status = { session: me.sessions.upcoming.length ? 'Booked' : me.sessions.remaining ? `${me.sessions.remaining} to book` : `$${me.prices.hourCents / 100} an hour`, planner: due ? `${due} due today` : open ? `${open} open` : '', compass: compassNote, resume: '', cover: '', apply: me.pipeline?.total ? `${me.pipeline.thisWeek} this week` : '', report: '', linkedin: '', outreach: '', brief: '', progress: '' }
   return h('section', { class: 'screen' },
     h('div', {}, h('span', { class: 'note' }, 'your toolkit'), h('h2', {}, 'Tools'), h('p', { class: 'muted' }, 'These save to your account, and Skaiy knows about your tasks.')),
     shownGroups().map(([group, items]) => [h('h3', { class: 'group' }, group), h('div', { class: 'toolgrid' }, items.map(([id, name, blurb]) => {
@@ -779,7 +805,7 @@ function meScreen() {
       h('p', { class: 'small muted' }, 'Your coach can also see your plan, progress and check-ins to prepare for your session. What they can see of your chats is up to you.')),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'Your account'),
       h('dl', { class: 'kv' }, h('dt', {}, 'Name'), h('dd', {}, me.member.name || '—'), h('dt', {}, 'Email'), h('dd', {}, me.member.email),
-        h('dt', {}, 'Started'), h('dd', {}, new Date(me.member.startedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }))),
+        h('dt', {}, startsLater(me) ? 'Starts' : 'Started'), h('dd', {}, new Date(me.member.startedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }))),
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: signOut }, 'Sign out')),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'New here?'),
       h('p', { class: 'small muted' }, 'A 30-second look around the app, and short guides to Skaiy and the Compass.'),
