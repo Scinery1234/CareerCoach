@@ -46,7 +46,7 @@ const call = async (fn, body, headers = {}, method = 'POST') => { const r = { co
 const row = email => db.rows('newpage_members').find(m => m.email === email)
 const add = m => { const r = { id: `m-${++n}`, status: 'active', source: 'purchase', brand: 'dwl', answers: {}, personal: {}, sessions_included: 1, created_at: iso(Date.now() - 60 * DAY), program_emails: true, ...m }; db.rows('newpage_members').push(r); return r }
 const join = (email, extra, headers) => call(checkout, { action: 'start', plan: 'program', name: 'Sam Lee', email, ...extra }, headers)
-const paid = params => { const id = `cs_test_${String(++n).padStart(14, '0')}`; return (sessions[id] = { id, created: Math.floor(Date.now() / 1000) - 30, payment_status: 'paid', amount_total: 50000, currency: 'aud', customer: null, metadata: params.metadata }) }
+const paid = params => { const id = `cs_test_${String(++n).padStart(14, '0')}`; return (sessions[id] = { id, created: Math.floor(Date.now() / 1000) - 30, payment_status: 'paid', amount_total: 25000, currency: 'aud', customer: null, metadata: params.metadata }) }
 const claim = s => call(checkout, { action: 'claim', sid: s.id })
 /** Runs a daily job as if it were `at`. */
 async function runAt(at, fn) {
@@ -179,12 +179,12 @@ test('the daily jobs: nothing before the start, day 1 that morning, then week 2 
 // ── Joining ──────────────────────────────────────────────────────
 test('paying: Stripe gets the next start, and the buyer gets it with four weeks of access', async () => {
   mails.length = 0
-  assert.equal((await call(checkout, { action: 'quote', plan: 'program', hours: 2 })).body.totalCents, 80000)
+  assert.equal((await call(checkout, { action: 'quote', plan: 'program', hours: 2 })).body.totalCents, 55000)
   const r = await join('buyer@x.co', { hours: 2 })
   assert.equal(r.body.url, 'https://stripe.test/pay')
   const c = await claim(paid(made.at(-1)))
   const m = row('buyer@x.co')
-  assert.ok(c.body.session, 'signed straight in'); assert.deepEqual([c.body.plan, c.body.startsAt, c.body.amount], ['program', iso(nextStart()), 500])
+  assert.ok(c.body.session, 'signed straight in'); assert.deepEqual([c.body.plan, c.body.startsAt, c.body.amount], ['program', iso(nextStart()), 250])
   assert.deepEqual([m.source, m.brand, m.plan_started_at, m.access_until, m.sessions_included], ['purchase', 'dwl', iso(nextStart()), iso(nextStart() + 28 * DAY), 3])
   assert.equal(mails.filter(x => [x.to].flat()[0] === 'buyer@x.co').length, 2, 'welcome and receipt')
   for (const x of mails) assert.ok(/Do With Life/.test(x.from + x.html) && !/AI Career Coach/.test(x.subject + x.html), x.subject)
@@ -253,11 +253,18 @@ test('a scholarship application is saved and answered from Do With Life, until t
 
 // ── The page ─────────────────────────────────────────────────────
 test('the page names no coach, no New Page, nothing that is switched off, and the prices charged', async () => {
-  const { PRICE } = await import('../lib/newpage-pricing.js')
+  const { PRICE, WAS } = await import('../lib/newpage-pricing.js')
+  const $ = cents => `$${cents / 100}`
   for (const f of ['dwl/program/index.html', 'dwl/program/program.js', 'join/index.html', 'join/join.js', 'api/newpage/scholarship.js']) assert.ok(!/\bvik|new page|\bnithy/i.test(read(f)), f)
   const page = read('dwl/program/index.html')
   assert.ok(!/linkedin|outreach|interview|job alert|extension/i.test(page.replace(/<style>[\s\S]*?<\/style>/, '')))
-  assert.ok(page.includes(`<b>$${PRICE.programCents / 100}</b>`) && page.includes(`human coach are $${PRICE.hourCents / 100}`))
+  assert.equal(page.split(`<b>${$(PRICE.programCents)}</b>`).length, 3); assert.equal(page.split(`was ${$(WAS.programCents)}`).length, 3)
+  assert.ok(page.includes(`Extra sessions are ${$(PRICE.hourCents)} each, was ${$(WAS.hourCents)}`) && page.includes(`with another session, is ${$(PRICE.renewCents)}`))
+  // The join page and the terms say what is charged too.
+  assert.ok(read('join/join.js').includes(`PRICE = { program: ${PRICE.programCents / 100}, hour: ${PRICE.hourCents / 100}, max: ${PRICE.maxHours} }`))
+  assert.ok(read('join/index.html').includes(`Extra ones are ${$(PRICE.hourCents)} each, was ${$(WAS.hourCents)}`))
+  const terms = read('terms/index.html')
+  assert.ok(terms.includes(`program is ${$(PRICE.programCents)}, in Australian dollars`) && terms.includes(`with another session, is ${$(PRICE.renewCents)}`))
   assert.ok(page.includes('href="/join?plan=program"'))
   assert.match(read('brand.js'), /plan=program/)
 })

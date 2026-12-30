@@ -176,9 +176,9 @@ It looks like a highlighter stroke across the lower half of the words. Use it on
 - **The full support list** (on the support screen): Lifeline 13 11 14, Beyond Blue 1300 22 4636, 13YARN 13 92 76, Emergency 000.
 - **If someone says they're really struggling,** show support first and remove every sales prompt.
 - **Price facts:**
-  - $500 for 4 weeks, including one 60-minute 1:1 session with Vik
-  - optional renewal at $500 a month, including a monthly session
-  - extra 1:1 hours $250
+  - $250 for 4 weeks (was $500), including one 60-minute session with a human coach
+  - optional renewal at $250 a month, including a monthly session
+  - extra sessions $150 (was $250)
   - full refund within 7 days, or the next month free if you do the four weeks and don't move forward
   - prices include GST
   - 5 full scholarships a month, supported by Purposefields

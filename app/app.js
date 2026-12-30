@@ -290,7 +290,7 @@ function startsCard(me) {
   const t = new Date(me.program.startsAt).getTime()
   return h('div', { class: 'week-card' },
     h('h2', {}, `Your four weeks start ${startDate(t)}`),
-    h('p', {}, `Week one begins at ${startTime(t)}, Sydney time. We’ll email you that morning. Until then, have a look around: Skaiy and the tools are already open for you.`),
+    h('p', {}, `At ${startTime(t)}, Sydney time. We’ll email you that morning. You can use Skaiy and the tools now.`),
     me.plan && h('p', { class: 'muted' }, `First up is “${me.plan.weeks[0].title}”. ${me.plan.weeks[0].goal}`),
     h('div', { class: 'row' },
       me.plan ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => go('plan') }, 'See your program') : h('button', { class: 'btn btn-primary', type: 'button', onclick: () => go('me') }, 'Start the check-in'),
@@ -306,7 +306,7 @@ function todayScreen() {
     return h('section', { class: 'screen', style: plan ? { '--q': plan.color, '--hlc': plan.color, '--btn-shadow': plan.color } : {} },
       h('div', { class: 'hello' }, h('span', { class: 'note' }, 'you’re in'), h('h1', {}, first ? `Hi ${first}.` : 'Welcome.')),
       S.info && h('div', { class: 'soft', role: 'status' }, S.info),
-      !plan && h('p', { class: 'lead' }, 'While you wait, do the check-in. It takes about two minutes, and gives you your plan for the four weeks.'),
+      !plan && h('p', { class: 'lead' }, 'Start with the two-minute check-in. It gives you your plan.'),
       h('div', { class: 'today-grid' },
         startsCard(me),
         gettingStarted(me),
@@ -451,9 +451,9 @@ function renewCard(me) {
   const until = me.member.accessUntil ? new Date(me.member.accessUntil).toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) : null
   return h('div', { class: 'card' },
     h('span', { class: 'label' }, 'Keep going'),
-    h('p', {}, 'Want another month? $500 gets you a month of AI Career Coach and one more 60-minute session with a human coach.', until && ` Your access currently runs to ${until}.`),
+    h('p', {}, `Want another month? $${me.prices.renewCents / 100} gets you another month and one more session with a human coach.`, until && ` Your access currently runs to ${until}.`),
     S.error && h('p', { class: 'error', role: 'alert' }, S.error),
-    h('button', { class: 'btn btn-primary', type: 'button', disabled: S.busy, onclick: () => buy('renew_checkout') }, S.busy ? 'One moment…' : 'Renew for $500'),
+    h('button', { class: 'btn btn-primary', type: 'button', disabled: S.busy, onclick: () => buy('renew_checkout') }, S.busy ? 'One moment…' : `Renew for $${me.prices.renewCents / 100}`),
     h('p', { class: 'small muted' }, 'You pay on a secure Stripe page. It’s one month at a time. Nothing renews by itself.'))
 }
 

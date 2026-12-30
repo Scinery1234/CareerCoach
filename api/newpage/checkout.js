@@ -14,7 +14,7 @@ import { nextStart } from '../../content/start-dates.js'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
 
-// Public. Joining: the $25-a-month membership, or (plan: 'program') the $500 four-week Do With Life
+// Public. Joining: the $25-a-month membership, or (plan: 'program') the $250 four-week Do With Life
 // program, which starts on the next start date. Both are paid by card on Stripe; the program can
 // also be joined with a scholarship code.
 //   POST { action: 'quote', plan?, hours?, code? }              -> the price

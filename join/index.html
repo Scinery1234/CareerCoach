@@ -32,8 +32,8 @@
     <section class="screen" id="form-screen">
       <div class="for-program join-head">
         <span class="note">four-week program</span>
-        <h1>Join the <span class="hl">next start</span></h1>
-        <p class="lead"><b id="p-start">A new group starts every second Saturday at 10am, Sydney time.</b> You can sign in and start using Skaiy and the tools as soon as you join.</p>
+        <h1>Join the <span class="hl">program</span></h1>
+        <p class="lead"><b id="p-start">Starts every second Saturday at 10am, Sydney time.</b> You can use Skaiy and the tools straight away.</p>
       </div>
       <div class="for-tools join-head">
       <span class="note">join</span>
@@ -45,9 +45,9 @@
         <div class="field"><label for="j-email">Email</label><input id="j-email" type="email" autocomplete="email" inputmode="email" maxlength="200" required>
           <p class="small muted">This is how you’ll sign in. We’ll send a link, so there’s no password.</p></div>
         <div class="hp" aria-hidden="true"><label for="j-website">Leave this empty</label><input id="j-website" type="text" tabindex="-1" autocomplete="off"></div>
-        <div class="field" id="hours-field" hidden><span class="label" id="hours-label">Extra time with a human coach (optional)</span>
-          <p class="small muted">One session is included. Each extra hour is a 60-minute session, $150. Add up to 8.</p>
-          <div class="stepper" role="group" aria-labelledby="hours-label"><button type="button" id="h-minus" aria-label="One fewer extra hour">−</button><output id="h-val" aria-live="polite">0</output><button type="button" id="h-plus" aria-label="One more extra hour">+</button></div></div>
+        <div class="field" id="hours-field" hidden><span class="label" id="hours-label">Extra sessions (optional)</span>
+          <p class="small muted">One session with a human coach is included. Extra ones are $150 each, was $250.</p>
+          <div class="stepper" role="group" aria-labelledby="hours-label"><button type="button" id="h-minus" aria-label="One fewer extra session">−</button><output id="h-val" aria-live="polite">0</output><button type="button" id="h-plus" aria-label="One more extra session">+</button></div></div>
         <div class="field" hidden><label for="j-code">Scholarship code (if you have one)</label>
           <div class="code-row"><input id="j-code" type="text" autocomplete="off" autocapitalize="characters" maxlength="24" placeholder="NP-XXXX-XXXX-XXXX"><button class="btn btn-secondary" type="button" id="code-apply">Apply</button></div>
           <p class="small" id="code-msg" role="status"></p></div>
@@ -60,23 +60,17 @@
       <section class="getwhat for-program" aria-labelledby="inc-title-p">
         <h2 id="inc-title-p">What you get</h2>
         <div class="card">
-          <h3>Four weeks, built around where you are</h3>
-          <p>A plan for each week, with readings, step-by-step tasks and templates. Most steps take 15 to 30 minutes, about two hours a week.</p>
-        </div>
-        <div class="card">
-          <h3>A 60-minute session with a human coach</h3>
-          <p>Online, with a career counsellor and psychotherapist, best in week 2 or 3. Your coach sees your plan and progress first, and your chats only if you share them.</p>
-        </div>
-        <div class="card">
-          <h3>Skaiy and all the tools</h3>
-          <p>Skaiy, your AI coach, any time of day. The Compass, your Career Direction Report, the resume and cover letter writers, planner, notes and Progress Report.</p>
+          <ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px">
+            <li>A four-week plan for where you are now, about two hours a week</li>
+            <li>One 60-minute online session with a human coach</li>
+            <li>Skaiy, your AI coach</li>
+            <li>Resume and cover letter writers, a planner and a career report</li>
+          </ul>
         </div>
         <div>
-          <details><summary>When does it start?</summary><p class="small muted">You join the next start date, shown at the top of this page, and your four weeks run from then.</p></details>
-          <details><summary>What if I change my mind?</summary><p class="small muted">Tell us within 7 days for a full refund. And if you do the four weeks and don’t move forward, your next month is on us.</p></details>
-          <details><summary>What if I already pay for the $25 membership?</summary><p class="small muted">Join with the same email. The program includes everything in it, so we stop the $25 when you join. You can start it again afterwards if you’d like to.</p></details>
-          <details><summary>Does it renew by itself?</summary><p class="small muted">No. It’s one payment for four weeks. If you want another month, you choose it in the app.</p></details>
-          <details><summary>Is this therapy?</summary><p class="small muted">No. It’s coaching. If things feel really hard, please talk to your GP, or in Australia call Lifeline on 13 11 14 any time.</p></details>
+          <details><summary>What if it’s not for me?</summary><p class="small muted">Tell us within 7 days for a full refund. If you do all four weeks and don’t move forward, your next month is free.</p></details>
+          <details><summary>What if I already pay for the $25 membership?</summary><p class="small muted">Join with the same email and we stop charging you for it. The program includes everything in it.</p></details>
+          <details><summary>Is this therapy?</summary><p class="small muted">No, it’s coaching. If things feel really hard, please talk to your GP, or in Australia call Lifeline on 13 11 14 any time.</p></details>
         </div>
       </section>
 

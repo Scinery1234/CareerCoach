@@ -1,13 +1,12 @@
 // The program page: fills in the next start dates (the page reads fine without them) and sends
 // scholarship applications.
-import { upcomingStarts, startDate, startTime, startLabel } from '/content/start-dates.js'
+import { upcomingStarts, startDate, startTime } from '/content/start-dates.js'
 
 const $ = id => document.getElementById(id)
 const starts = upcomingStarts(3)
 const fill = (sel, t) => { for (const el of document.querySelectorAll(sel)) el.textContent = t }
 fill('[data-next-date]', startDate(starts[0]))
-fill('[data-next-time]', `The next start, ${startTime(starts[0])}, Sydney time.`)
-fill('[data-next-start]', `The next start is ${startLabel(starts[0])}.`)
+fill('[data-next-time]', `${startTime(starts[0])}, Sydney time`)
 
 $('starts').replaceChildren(...starts.map((t, i) => {
   const li = document.createElement('li'), b = document.createElement('b')
@@ -31,7 +30,7 @@ $('sc-form').addEventListener('submit', async e => {
   const value = id => $(id).value.trim()
   const error = (text, id) => { $('sc-error').textContent = text; $('sc-error').hidden = false; if (id) $(id).focus() }
   $('sc-error').hidden = true
-  for (const [id, text] of [['sc-name', 'Add your name.'], ['sc-email', 'Add your email, so we can reply.'], ['sc-about', 'Tell us a little about yourself.'], ['sc-situation', 'Tell us about your situation.']]) {
+  for (const [id, text] of [['sc-name', 'Add your name.'], ['sc-email', 'Add your email, so we can reply.'], ['sc-about', 'Tell us a little about you.'], ['sc-situation', 'Tell us how the program would help.']]) {
     if (!value(id) || (id === 'sc-email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value(id)))) return error(text, id)
   }
   const btn = $('sc-submit'), label = btn.textContent

@@ -4,7 +4,7 @@
 import { nextStart, startLabel } from '/content/start-dates.js'
 
 const $ = id => document.getElementById(id)
-const PRICE = { program: 500, hour: 150, max: 8 }
+const PRICE = { program: 250, hour: 150, max: 8 }
 const S = { hours: 0, code: null, codeOk: false, busy: false, plan: new URLSearchParams(location.search).get('plan') === 'program' ? 'program' : 'tools' }
 const money = n => `$${n.toLocaleString('en-AU')}`
 const text = (el, t) => { el.textContent = t }
@@ -12,13 +12,13 @@ const text = (el, t) => { el.textContent = t }
 // The four-week program: one payment, extra hours if they want them, or a scholarship code.
 function render() {
   if (S.plan === 'tools') return renderTools()
-  text($('p-start'), `The next start is ${startLabel(nextStart())}.`)
+  text($('p-start'), `Starts ${startLabel(nextStart())}.`)
   $('hours-field').hidden = S.codeOk; $('j-code').closest('.field').hidden = false
   const total = S.codeOk ? 0 : PRICE.program + S.hours * PRICE.hour
   const box = $('summary'); box.replaceChildren()
   const row = (l, r, cls) => { const d = document.createElement('div'); d.className = 'sum ' + (cls || ''); const a = document.createElement('span'), b = document.createElement('span'); a.textContent = l; b.textContent = r; d.append(a, b); box.append(d) }
-  row('Four-week program, with a 60-minute session with a human coach', S.codeOk ? '$0' : money(PRICE.program))
-  if (S.hours > 0 && !S.codeOk) row(`${S.hours} extra hour${S.hours === 1 ? '' : 's'} with a human coach`, money(S.hours * PRICE.hour))
+  row('Four-week program, with one session', S.codeOk ? '$0' : money(PRICE.program))
+  if (S.hours > 0 && !S.codeOk) row(`${S.hours} extra session${S.hours === 1 ? '' : 's'}`, money(S.hours * PRICE.hour))
   if (S.codeOk) row('Scholarship', 'covered')
   row('Total', money(total), 'total')
   text($('h-val'), String(S.hours))
@@ -26,7 +26,7 @@ function render() {
   $('h-plus').disabled = S.hours >= PRICE.max || S.codeOk
   text($('j-submit'), S.busy ? 'One moment…' : S.codeOk ? 'Join with my scholarship' : `Pay ${money(total)} and join`)
   $('j-submit').disabled = S.busy
-  $('j-fine').replaceChildren(S.codeOk ? 'Nothing to pay. ' : 'Pay by card on the next page. One payment, and nothing renews by itself. Change your mind within 7 days for a full refund. ', 'Coaching, not therapy. For people 18 and over. ',
+  $('j-fine').replaceChildren(S.codeOk ? 'Nothing to pay. ' : 'You pay by card on the next page, once. Full refund in the first 7 days. ', 'Coaching, not therapy. For people 18 and over. ',
     Object.assign(document.createElement('a'), { href: '/program', textContent: 'About the program' }), ' · ', Object.assign(document.createElement('a'), { href: '/terms', textContent: 'Terms' }))
 }
 
@@ -65,7 +65,7 @@ $('code-apply').addEventListener('click', async () => {
   try {
     const q = await post({ action: 'quote', plan: 'program', hours: 0, code })
     S.codeOk = !!q.scholarship; S.code = code; S.hours = 0
-    text(msg, 'Scholarship applied. Your four weeks and your session with a human coach are covered.')
+    text(msg, 'Scholarship applied. There’s nothing to pay.')
     msg.style.color = '#1d6b3a'
   } catch (e) { S.codeOk = false; S.code = null; text(msg, e.message); msg.style.color = '#B3261E' }
   render()
@@ -113,9 +113,9 @@ function showDone({ scholarship = false, email = '', session = null, checking = 
       'Do the 2-minute check-in under Me, so Skaiy knows where you’re starting from.',
       'Say hello to Skaiy in the Coach tab, then look in Tools for the Compass and the writers.'
     ] : [
-      checking ? 'We’ll sign you in here in a moment, and a welcome email is on its way.' : signedIn ? 'Tap the button below to open the app. Skaiy and the tools are ready for you now.' : `Open the welcome email we’ve sent${email ? ' to ' + email : ''}. Its button signs you straight in. (Check your junk folder if it’s not there in a few minutes.)`,
-      'Do your 2-minute check-in under Me, or open Program if you’ve taken the quiz. That’s your plan for the four weeks.',
-      'Book your 60-minute session with a human coach, under Tools. Week 2 or 3 is best.'
+      checking ? 'We’ll sign you in here in a moment, and a welcome email is on its way.' : signedIn ? 'Open the app. Skaiy and the tools are ready now.' : `Open the welcome email we’ve sent${email ? ' to ' + email : ''}. Its button signs you straight in. (Check your junk folder if it’s not there in a few minutes.)`,
+      'Do the 2-minute check-in under Me to get your plan. If you’ve taken the quiz, it’s already there.',
+      'Book your session with a human coach under Tools. Week 2 or 3 is best.'
     ]
     steps.forEach(t => { const li = document.createElement('li'); li.textContent = t; next.append(li) })
   }

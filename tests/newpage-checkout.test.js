@@ -6,10 +6,10 @@ const { PRICE, cleanHours, joinTotalCents, normaliseCode } = await import('../li
 const { joinSessionParams, renewSessionParams, hoursSessionParams } = await import('../lib/newpage-stripe.js')
 
 test('prices are fixed on the server', () => {
-  assert.deepEqual(PRICE, { programCents: 50000, hourCents: 15000, renewCents: 50000, maxHours: 8, toolsCents: 2500, creditsCents: 1000, docCents: 100 })
-  assert.equal(joinTotalCents(0), 50000)
-  assert.equal(joinTotalCents(3), 95000)
-  assert.equal(joinTotalCents(8), 170000)
+  assert.deepEqual(PRICE, { programCents: 25000, hourCents: 15000, renewCents: 25000, maxHours: 8, toolsCents: 2500, creditsCents: 1000, docCents: 100 })
+  assert.equal(joinTotalCents(0), 25000)
+  assert.equal(joinTotalCents(3), 70000)
+  assert.equal(joinTotalCents(8), 145000)
 })
 
 test('extra hours must be a whole number from 0 to 8', () => {
@@ -25,11 +25,11 @@ test('scholarship codes are accepted however they are typed', () => {
   for (const bad of ['', null, 'NP-1234', 'XX-1A2B-3C4D-5E6F', 'NP-1A2B-3C4D-5E6G', "NP-1A2B-3C4D-5E6F'; drop"]) assert.equal(normaliseCode(bad), null, String(bad))
 })
 
-test('the join checkout charges $500 plus $150 an hour, in AUD, with the details Stripe sends back', () => {
+test('the join checkout charges $250 plus $150 a session, in AUD, with the details Stripe sends back', () => {
   const p = joinSessionParams({ email: 'a@b.co', name: 'Sam', hours: 2 })
   assert.equal(p.mode, 'payment')
   assert.equal(p.customer_email, 'a@b.co')
-  assert.deepEqual(p.line_items.map(l => [l.price_data.unit_amount, l.quantity, l.price_data.currency]), [[50000, 1, 'aud'], [15000, 2, 'aud']])
+  assert.deepEqual(p.line_items.map(l => [l.price_data.unit_amount, l.quantity, l.price_data.currency]), [[25000, 1, 'aud'], [15000, 2, 'aud']])
   assert.equal(p.metadata.kind, 'newpage_program')
   assert.equal(p.metadata.hours, '2')
   assert.equal(p.payment_intent_data.metadata.kind, 'newpage_program')
@@ -39,7 +39,7 @@ test('the join checkout charges $500 plus $150 an hour, in AUD, with the details
 
 test('renewal and extra hours checkouts', () => {
   const r = renewSessionParams({ member: { id: 'm1', email: 'a@b.co' } })
-  assert.equal(r.line_items[0].price_data.unit_amount, 50000)
+  assert.equal(r.line_items[0].price_data.unit_amount, 25000)
   assert.equal(r.metadata.memberId, 'm1')
   const h = hoursSessionParams({ member: { id: 'm1', email: 'a@b.co' }, hours: 3 })
   assert.deepEqual([h.line_items[0].price_data.unit_amount, h.line_items[0].quantity], [15000, 3])
