@@ -69,6 +69,12 @@ test('the program has its own address, and everything it links to is on dowithli
   assert.deepEqual(route(new URL('https://x.vercel.app/program')), { rewrite: '/dwl/program' }, 'previews still show it')
 })
 
+test('the home page links to the program, at the price people pay', async () => {
+  const { PRICE } = await import('../lib/newpage-pricing.js'), home = read('dwl/index.html')
+  assert.equal(home.split(`href="${PROGRAM}/"`).length - 1, 3, 'menu, price and footer')
+  assert.ok(home.includes(`<b>$${PRICE.programCents / 100}</b><span>for four weeks</span>`))
+})
+
 test('sign-in, sign-up and previews are left where they are', () => {
   for (const u of ['https://www.dowithlife.com/app', 'https://www.dowithlife.com/join', 'https://www.dowithlife.com/demo', 'https://x.vercel.app/dwl', `${AICC}/book`, `${AICC}/robots.txt`]) assert.equal(route(new URL(u)), null, u)
 })
