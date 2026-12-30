@@ -87,7 +87,7 @@ test('Stripe keeps Checkout open for its shortest window, about as long as the h
   assert.match(p.success_url, /^https:\/\/aicareercoach\.net\/book/)
 })
 
-test('every email to someone who is not a member links to the booking page; members are pointed at their app', () => {
+test('the plan email and the later follow-ups link to the booking page; the daily ones offer the program; members are pointed at their app', () => {
   const plan = planEmail({ name: 'Ana', quadrant: 'explore', answers: {}, personal: {}, token: 't', brand: 'dwl' })
   assert.match(plan.html, /href="https:\/\/dowithlife\.com\/book"/)
   for (const day of FOLLOWUP_DAYS) {
@@ -98,7 +98,7 @@ test('every email to someone who is not a member links to the booking page; memb
     assert.ok(!/\/book"/.test(mem.html), `day ${day}: members book in the app`)
   }
   const daily = dailyEmail({ day: 3, quadrant: 'explore', name: 'Ana', brand: 'dwl' })
-  assert.match(daily.html, /dowithlife\.com\/book"/)
+  assert.ok(!/\/book"/.test(daily.html) && daily.html.includes('https://program.dowithlife.com/'))
   assert.ok(!/\/book"/.test(dailyEmail({ day: 3, quadrant: 'explore', name: 'Ana', brand: 'dwl', member: true }).html))
   const struggling = planEmail({ name: 'Ana', quadrant: 'recharge', answers: {}, personal: {}, token: 't', brand: 'dwl', struggling: true })
   assert.ok(!/\/book"/.test(struggling.html), 'the support email stays about support')

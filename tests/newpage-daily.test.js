@@ -79,12 +79,28 @@ test('the days follow the week: start, small steps, check-in, and the retake at 
   assert.ok(dailyEmail({ day: 28, quadrant: 'launch', name: 'Jo', brand: 'dwl' }).html.includes('dowithlife.com/quiz'))
 })
 
-test('the trial: a line every day, and the full invitation on check-in days and day 3', () => {
-  for (let day = 1; day <= SERIES_DAYS; day++) {
-    const h = dailyEmail({ day, quadrant: 'explore', name: 'Jo', brand: 'dwl' }).html
-    assert.equal(h.includes('Start your free 7 days'), PITCH_DAYS.includes(day), `day ${day}`)
+test('Do With Life offers the program once a day: a quiet line, or the full box on check-in days and day 3', () => {
+  const count = (h, s) => h.split(s).length - 1
+  for (const quadrant of Object.keys(QUADRANTS)) for (let day = 1; day <= SERIES_DAYS; day++) {
+    const h = dailyEmail({ day, quadrant, name: 'Jo', brand: 'dwl' }).html, full = PITCH_DAYS.includes(day), at = `${quadrant} day ${day}`
+    assert.equal(h.includes('Do your four weeks with a human coach'), full, at)
+    assert.equal(h.includes('Want a human coach for this?'), !full, at)
+    assert.equal(count(h, 'href="https://program.dowithlife.com/"'), 1, `${at}: one offer`)
+    assert.equal(count(h, 'dowithlife.com/join'), full ? 1 : 0, at)
+    assert.ok(!/free 7 days|free for 7|\/book"|\$150/.test(h), `${at}: no trial and no separate session`)
+    assert.equal(h.includes('$250 for four weeks. Full refund in the first 7 days.'), full, at)
+    assert.equal(h.includes('That’s what the program is for.'), day === 28, at)
+    assert.ok(!dailyEmail({ day, quadrant, name: 'Jo', member: true, brand: 'dwl' }).html.includes('program.dowithlife.com'), `${at}: no offer for members`)
   }
-  assert.ok(dailyEmail({ day: 4, quadrant: 'explore', name: 'Jo', brand: 'dwl' }).html.includes('Try it free for 7 days'))
+})
+
+test('AI Career Coach still offers the trial, with a session under it', () => {
+  for (let day = 1; day <= SERIES_DAYS; day++) {
+    const h = dailyEmail({ day, quadrant: 'explore', name: 'Jo', brand: 'aicc' }).html
+    assert.equal(h.includes('Start your free 7 days'), PITCH_DAYS.includes(day), `day ${day}`)
+    assert.ok(/example\.org\/book"/.test(h) && !/program\.dowithlife|with a human coach</.test(h), `day ${day}`)
+  }
+  assert.ok(dailyEmail({ day: 4, quadrant: 'explore', name: 'Jo', brand: 'aicc' }).html.includes('Try it free for 7 days'))
 })
 
 test('it uses what they told us: what is in the way on day 2, their situation on day 1', () => {
@@ -127,14 +143,14 @@ test('the cron: today’s email for leads and members, never twice, members neve
   const to = e => sent.filter(s => [].concat(s.to).includes(e))
   // The lead on day 2 gets day 2, with the trial.
   assert.equal(to('lead@x.co')[0].subject, DAILY.recharge[0][2].s)
-  assert.match(to('lead@x.co')[0].html, /dowithlife\.com\/join/)
+  assert.match(to('lead@x.co')[0].html, /program\.dowithlife\.com/)
   assert.match(to('lead@x.co')[0].from, /Do With Life <hello@dowithlife\.com>/)
   // The member gets their day 3 from when their plan started, with progress and no trial.
   const mem = to('mem@x.co')
   assert.equal(mem.length, 1, 'a member gets one email, not the lead one too')
   const { memberTopic } = await import('../lib/newpage-member-daily.js')
   assert.equal(mem[0].subject, memberTopic('explore', 3).subject, 'members follow the Program in their app')
-  assert.ok(!/\/join/.test(mem[0].html))
+  assert.ok(!/\/join|program\.dowithlife/.test(mem[0].html))
   assert.equal(to('off@x.co').length, 0, 'opted out')
   // After the 28 days, the day 35 email.
   assert.equal(to('late@x.co').length, 1)
