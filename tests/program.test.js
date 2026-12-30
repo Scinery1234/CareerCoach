@@ -266,5 +266,9 @@ test('the page names no coach, no New Page, nothing that is switched off, and th
   const terms = read('terms/index.html')
   assert.ok(terms.includes(`program is ${$(PRICE.programCents)}, in Australian dollars`) && terms.includes(`with another session, is ${$(PRICE.renewCents)}`))
   assert.ok(page.includes('href="/join?plan=program"'))
+  // Both pages say what it is, and the code box stays tucked away below the pay button.
+  for (const p of [page, read('dwl/index.html')]) assert.match(p, /our-week career coaching program[\s\S]*from confused about what to do with your life to 100% clear on your next steps/)
+  const join = read('join/index.html')
+  assert.ok(/<details class="field code-more" id="code-more" hidden>/.test(join) && join.indexOf('id="code-more"') > join.indexOf('id="j-submit"'))
   assert.match(read('brand.js'), /plan=program/)
 })

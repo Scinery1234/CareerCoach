@@ -58,7 +58,7 @@ async function post(body) {
 $('h-minus').addEventListener('click', () => { S.hours = Math.max(0, S.hours - 1); render() })
 $('h-plus').addEventListener('click', () => { S.hours = Math.min(PRICE.max, S.hours + 1); render() })
 
-$('code-apply').addEventListener('click', async () => {
+async function applyCode() {
   const code = $('j-code').value.trim()
   const msg = $('code-msg')
   if (!code) { S.codeOk = false; S.code = null; text(msg, ''); render(); return }
@@ -69,7 +69,9 @@ $('code-apply').addEventListener('click', async () => {
     msg.style.color = '#1d6b3a'
   } catch (e) { S.codeOk = false; S.code = null; text(msg, e.message); msg.style.color = '#B3261E' }
   render()
-})
+}
+$('code-apply').addEventListener('click', applyCode)
+$('j-code').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyCode() } })
 
 $('join-form').addEventListener('submit', async e => {
   e.preventDefault()
@@ -78,6 +80,8 @@ $('join-form').addEventListener('submit', async e => {
   if (!name) { text(err, 'Add your name.'); err.hidden = false; $('j-name').focus(); return }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { text(err, 'Add the email you want to use for AI Career Coach.'); err.hidden = false; $('j-email').focus(); return }
   S.busy = true; render()
+  // A code they typed but didn't apply: check it first, so nobody with a free place is sent to pay.
+  if (S.plan === 'program' && $('j-code').value.trim() && !S.codeOk) { await applyCode(); if (!S.codeOk) { S.busy = false; render(); $('code-more').open = true; $('j-code').focus(); return } }
   try {
     const d = await post({ action: 'start', plan: S.plan, name, email, hours: S.plan === 'tools' ? 0 : S.hours, code: S.plan !== 'tools' && S.codeOk ? S.code : undefined, website: $('j-website').value })
     if (d.joined) { showDone({ scholarship: true, email, session: d.session, startsAt: d.startsAt }); return }
@@ -147,5 +151,6 @@ const q = new URLSearchParams(location.search)
 if (q.get('done')) { const sid = q.get('sid'); back = Object.hasOwn(BACK, q.get('to') || '') ? BACK[q.get('to')] : null; history.replaceState(null, '', location.pathname + (S.plan === 'program' ? '?plan=program' : '')); sid ? claim(sid) : showDone() }
 else if (q.get('cancelled')) { $('form-screen').hidden = true; $('cancel-screen').hidden = false }
 $('cancel-back').addEventListener('click', () => { $('cancel-screen').hidden = true; $('form-screen').hidden = false })
-const pre = q.get('code'); if (pre) { $('j-code').value = pre; $('code-apply').click() }
+const pre = q.get('code'); if (pre) { $('j-code').value = pre; applyCode() }
+if (pre || location.hash === '#code') $('code-more').open = true
 render()

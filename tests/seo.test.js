@@ -52,7 +52,7 @@ test('the program has its own address, and everything it links to is on dowithli
   assert.equal(route(new URL(`${PROGRAM}/dwl/program`)), null, 'what it is served from never redirects')
   assert.deepEqual(route(new URL(`${PROGRAM}/robots.txt`)), { rewrite: '/dwl/robots.txt' })
   assert.equal(go(`${PROGRAM}/lib/security.js`).status, 404)
-  const links = [...read('dwl/program/index.html').matchAll(/href="(\/[^"]*)"/g)].map(m => m[1]).filter(l => !/\.(css|svg)$/.test(l))
+  const links = [...read('dwl/program/index.html').matchAll(/href="(\/[^"]*)"/g)].map(m => m[1].split('#')[0]).filter(l => !/\.(css|svg)$/.test(l))
   assert.ok(!links.includes('/'), 'the logo names the main site, because / here is the program')
   assert.ok(links.includes('/join?plan=program') && links.includes('/app'))
   for (const l of [...links, '/sitemap.xml', '/admin']) {
@@ -73,7 +73,7 @@ test('the home page leads with the program, at the price people pay and the real
   const { PRICE, WAS } = await import('../lib/newpage-pricing.js'), home = read('dwl/index.html')
   assert.equal(home.split(`href="${PROGRAM}/"`).length - 1, 5, 'top strip, menu, price, end and footer')
   const now = `$${PRICE.programCents / 100}`, was = `<span class="was"><i>was </i><s>$${WAS.programCents / 100}</s></span>`
-  assert.ok(home.includes(`<b>${now}</b>${was}`) && home.includes(`The four-week program is now ${now}</b> ${was}`))
+  assert.ok(home.includes(`<b>${now}</b>${was}`) && home.includes(`Our four-week career coaching program is now ${now}</b> ${was}`))
   const program = home.indexOf('href="/join?plan=program"'), membership = home.indexOf('href="/join"')
   assert.ok(program > 0 && program < membership, 'the program comes before the $25 membership')
 })
