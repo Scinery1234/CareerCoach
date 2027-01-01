@@ -90,3 +90,10 @@ test('days are Sydney days, one per day in the period', () => {
   assert.equal(sydneyDay(Date.UTC(2027, 1, 14, 14)), '2027-02-15', '1am Sydney is the next day')
   assert.equal(r.daily.reduce((t, d) => t + d.quizVisits, 0), 4)
 })
+
+test('the $1 Compass: who saw the offer, pressed pay and paid, on Do With Life only', () => {
+  const at = ago(1), e = (session_id, event, place = 'dwl') => ({ session_id, event, place, created_at: at })
+  const events = [e('a', 'whole_view', 'quiz'), e('a', 'whole_pay', 'quiz'), e('b', 'compass_gate'), e('b', 'whole_pay'), e('b', 'whole_paid'), e('c', 'compass_gate', 'aicc')]
+  const run = brand => summarise({ now: NOW, days: 7, brand, events })
+  assert.deepEqual(run('all').whole.steps.map(s => s.n), [2, 2, 1]); assert.equal(run('aicc').whole, null)
+})

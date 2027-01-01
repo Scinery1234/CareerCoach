@@ -70,7 +70,7 @@ const screens = {
       h('p', {}, 'That’s the first step of the Compass started. The rest takes you from here to a direction you’ve worked out for yourself.'),
       S.error && h('p', { class: 'error', role: 'alert' }, S.error),
       h('div', { class: 'actions' }, h('button', { class: 'btn btn-main', type: 'button', disabled: S.busy, onclick: openCompass }, S.busy ? 'Opening the Compass…' : 'Carry on to step 2, free')),
-      h('p', { class: 'small muted' }, 'Steps 1 to 5 are free, with no sign-up. Steps 6 to 10 come with membership. Your five values come with you. Our team may read free chats to improve Skaiy, and we delete them after 90 days. ', h('a', { href: '/privacy' }, 'Privacy')),
+      h('p', { class: 'small muted' }, 'Steps 1 to 5 are free, with no sign-up. All ten, and your report, are $1, once. Your five values come with you. Our team may read free chats to improve Skaiy, and we delete them after 90 days. ', h('a', { href: '/privacy' }, 'Privacy')),
       h('button', { class: 'link-btn', type: 'button', onclick: () => go('pick') }, '← Change my five')
     ].filter(Boolean)
   }

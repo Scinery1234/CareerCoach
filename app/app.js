@@ -3,6 +3,7 @@ import { STATEMENTS, SCALE, FEELINGS, QUADRANTS, BURNOUT_SUPPORT } from '/quiz-l
 import { h, todayStr } from './ui.js'
 import { plannerScreen } from './planner.js'
 import { FREE_STEPS } from '../content/compass.js'
+import { halfCompass, sellsWhole, wholeButton, wholeError, wholePending, WHOLE_PRICE } from './whole.js'
 import { compassScreen, compassStatus, COMPASS_STEPS, compassFlush, compassWhere, compassMerge } from './compass.js'
 import { docsScreen } from './docs.js'
 import { applyScreen, pipelineCard, offerCard, alertsCard } from './apply.js'
@@ -117,7 +118,15 @@ function noAccessScreen() {
     h('h2', {}, 'Please talk to someone now'),
     crisisBox(),
     h('button', { class: 'link-btn', type: 'button', onclick: () => { S.crisis = false; render() } }, 'I’m safe right now. Go on'))
-  // Their free time is up, but the chat is still held: the trial picks it up where it was.
+  // Their free time is up, but the chat is still held: the whole Compass opens it again (Do With Life),
+  // or the trial picks it up where it was.
+  const coming = S.demoOver && wholePending(ctx)
+  if (coming) return h('section', { class: 'screen' }, h('h2', {}, 'Thanks. Nearly there.'), coming)
+  if (S.demoOver && S.demoKept && sellsWhole() && !S.wantTrial) return h('section', { class: 'screen' },
+    h('h2', {}, 'Your Compass is closed for now'),
+    h('p', {}, `Everything you wrote is still here. ${WHOLE_PRICE} opens the whole Compass and your Career Direction Report for 30 days. One payment, and nothing renews.`),
+    wholeError(), wholeButton(ctx, `Open my Compass for ${WHOLE_PRICE}`),
+    h('button', { class: 'link-btn blue', type: 'button', onclick: () => { S.wantTrial = true; render() } }, 'Or start a membership: 7 days free, then $25 a month'))
   if (S.demoOver && S.demoKept) return h('form', { class: 'screen', novalidate: true, onsubmit: keepDemo },
     h('h2', {}, 'Carry on with Skaiy'),
     h('p', {}, S.error),
@@ -279,6 +288,7 @@ const ctx = {
   keep: () => { S.keepOpen = S.keepTrial = true; S.sheetOpen = true; S.keepErr = ''; go('coach'); document.getElementById('keep-name')?.focus() }, // the free trial's name and email form
   howItWorks: kind => replayOnboard(kind, ctx),
   askCoach: (coach, text, send) => askCoach(text, coach, send),
+  start: () => start(),
   setFocus: id => { if (dockShown() && S.dock === 'open') openDock(id, true); else if (id !== S.coach) openCoach(id); else go('coach') }
 }
 
@@ -698,7 +708,7 @@ function skyDock() {
         : h('div', { class: 'msg assistant' }, `Hi${me.member.name ? ' ' + me.member.name.split(' ')[0] : ''}. ${info.open}`),
       S.crisis && crisisBox(),
       S.coachSending && h('div', { class: 'msg assistant typing', 'aria-label': 'Skaiy is typing' }, '···')),
-    inCompass && !S.coachSending && h('div', { class: 'starters' }, (compassWhere()?.compassStep === 4 ? ['Ask me about things I know', 'Ask me about what I can do', 'Ask me about what I care about'] : ['Help me with this step', S.me.member.demo?.free ? 'What stands out in my answers?' : 'Suggest some ideas from my answers']).map(t => h('button', { class: 'chip small', type: 'button', onclick: () => sendCoach(t) }, t))),
+    inCompass && !S.coachSending && h('div', { class: 'starters' }, (compassWhere()?.compassStep === 4 ? ['Ask me about things I know', 'Ask me about what I can do', 'Ask me about what I care about'] : ['Help me with this step', halfCompass(ctx) ? 'What stands out in my answers?' : 'Suggest some ideas from my answers']).map(t => h('button', { class: 'chip small', type: 'button', onclick: () => sendCoach(t) }, t))),
     S.coachError && h('p', { class: 'error', role: 'alert' }, S.coachError),
     S.coachTopup && topupButton(me),
     !me.coachOn && h('p', { class: 'soft small' }, 'Skaiy isn’t switched on yet.'),
@@ -738,7 +748,7 @@ const shownGroups = () => TOOL_GROUPS.map(([group, items]) => [group, items.filt
 const shownTools = () => shownGroups().flatMap(([, items]) => items)
 let compassNote = ''
 // What a free visitor can open, said before they open it.
-const FREE_BLURBS = { compass: 'Ten short steps to your own direction. The first five are free.', report: 'One personal document that brings it all together. Comes with membership.' }
+const freeBlurb = id => (!halfCompass(ctx) ? '' : id === 'compass' ? 'Ten short steps to your own direction. The first five are free.' : id === 'report' ? `One personal document that brings it all together. Comes with ${sellsWhole() ? `the whole Compass, ${WHOLE_PRICE}` : 'membership'}.` : '')
 function toolsScreen() {
   if (S.tool && !toolOn(S.tool)) S.tool = null
   if (S.tool === 'session') return sessionScreen(ctx)
@@ -752,7 +762,7 @@ function toolsScreen() {
   const me = S.me
   const open = me.tasks.filter(t => !t.done).length
   const due = me.tasks.filter(t => !t.done && t.due && t.due <= todayStr()).length
-  compassStatus(ctx).then(c => { const n = c ? (me.member.demo?.free && c.step >= FREE_STEPS ? `Steps 1 to ${FREE_STEPS} done` : c.done ? 'Finished' : c.step > 0 || c.values.length ? `Step ${c.step + 1} of ${COMPASS_STEPS.length}: ${COMPASS_STEPS[c.step]}` : '') : ''; if (n !== compassNote) { compassNote = n; if (S.tab === 'tools' && !S.tool) render() } })
+  compassStatus(ctx).then(c => { const n = c ? (halfCompass(ctx) && c.step >= FREE_STEPS ? `Steps 1 to ${FREE_STEPS} done` : c.done ? 'Finished' : c.step > 0 || c.values.length ? `Step ${c.step + 1} of ${COMPASS_STEPS.length}: ${COMPASS_STEPS[c.step]}` : '') : ''; if (n !== compassNote) { compassNote = n; if (S.tab === 'tools' && !S.tool) render() } })
   const status = { session: me.sessions.upcoming.length ? 'Booked' : me.sessions.remaining ? `${me.sessions.remaining} to book` : `$${me.prices.hourCents / 100} an hour`, planner: due ? `${due} due today` : open ? `${open} open` : '', compass: compassNote, resume: '', cover: '', apply: me.pipeline?.total ? `${me.pipeline.thisWeek} this week` : '', report: '', linkedin: '', outreach: '', brief: '', progress: '' }
   return h('section', { class: 'screen' },
     h('div', {}, h('span', { class: 'note' }, 'your toolkit'), h('h2', {}, 'Tools'), h('p', { class: 'muted' }, 'These save to your account, and Skaiy knows about your tasks.')),
@@ -760,7 +770,7 @@ function toolsScreen() {
       // The report is written from the Compass and check-ins: until there is something there, it points at the Compass.
       const held = id === 'report' && !me.checkins.length && !compassNote
       return h('button', { class: 'toolcard' + (held ? ' held' : ''), type: 'button', onclick: () => go('tools', held ? 'compass' : id) },
-        h('b', {}, name), h('span', {}, me.member.demo?.free && FREE_BLURBS[id] || blurb), held ? h('small', {}, 'Start the Compass first') : status[id] && h('small', {}, status[id]))
+        h('b', {}, name), h('span', {}, freeBlurb(id) || blurb), held ? h('small', {}, 'Start the Compass first') : status[id] && h('small', {}, status[id]))
     }))]),
     h('div', { class: 'card' }, h('span', { class: 'label' }, 'Need to talk something through?'),
       h('p', { class: 'small' }, `Skaiy, your AI Coach, is in the Coach tab, with ${me.coaches.length} focus areas: ${me.coaches.map(c => c.name.toLowerCase()).join(', ')}.`),
@@ -1082,6 +1092,9 @@ async function start() {
   if (!session) { S.screen = 'login'; render(); return }
   render()
   try {
+    const paid = url.searchParams.get('paid'), sid = url.searchParams.get('sid')
+    // Checked before anything else loads: paying may be what opens a Compass whose time was up.
+    if (paid === 'compass') { history.replaceState(null, '', location.pathname + location.hash); await claimPass(ctx, paid, sid) }
     const opened = await act('me', { home: true })
     if (!opened) return
     if (opened.member.demo) S.coach = opened.coach  // a free chat opens in the focus their answer started
@@ -1090,9 +1103,8 @@ async function start() {
     S.tab = S.lessonId ? 'plan' : TABS.some(([k]) => k === wanted) ? wanted : (S.me.member.demo ? 'coach' : 'today')  // a demo opens on Skaiy
     S.tool = S.tab === 'tools' && shownTools().some(([k]) => k === sub) ? sub : null
     S.screen = 'app'
-    const paid = new URL(location.href).searchParams.get('paid')
-    if (paid === 'resume' || paid === 'cover') { const sid = new URL(location.href).searchParams.get('sid'); history.replaceState(null, '', location.pathname + location.hash); await claimPass(ctx, paid, sid) }
-    else if (paid) { S.info = paid === 'credits' ? 'Thanks. Your extra Skaiy messages are being added. If they don’t show within a minute, refresh this page.' : paid === 'renew' ? 'Thanks. Your renewal is being applied. If it doesn’t show within a minute, refresh this page.' : 'Thanks. Your extra hours are being added. If they don’t show within a minute, refresh this page.'; history.replaceState(null, '', location.pathname + location.hash) }
+    if (paid === 'resume' || paid === 'cover') { history.replaceState(null, '', location.pathname + location.hash); await claimPass(ctx, paid, sid) }
+    else if (paid && paid !== 'compass') { S.info = paid === 'credits' ? 'Thanks. Your extra Skaiy messages are being added. If they don’t show within a minute, refresh this page.' : paid === 'renew' ? 'Thanks. Your renewal is being applied. If it doesn’t show within a minute, refresh this page.' : 'Thanks. Your extra hours are being added. If they don’t show within a minute, refresh this page.'; history.replaceState(null, '', location.pathname + location.hash) }
   } catch (e) {
     S.screen = 'login'; S.info = e.message
   }

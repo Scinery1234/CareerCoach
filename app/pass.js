@@ -26,6 +26,9 @@ export async function takeDraft(ctx, kind) {
   const d = kept || here
   return d && Object.keys(d).length ? d : null
 }
+// A payment that hasn't landed yet, and what went wrong with one (whole.js).
+export const pendingPass = kind => (P.pending?.kind === kind ? P.pending.sid : null)
+export const passError = kind => (P.errFor === kind ? P.err : '')
 // True once, after a payment for this kind has come through.
 export function justPaid(kind) { if (P.back !== kind) return false; P.back = null; return true }
 
@@ -34,13 +37,14 @@ export const paidNote = (ctx, kind) => isPaying(ctx, kind) && !mustPay(ctx, kind
 // Back from Stripe. Its own message to the server may still be on its way, so ask a few times. Until
 // it lands the pay button stays away, so nobody pays twice.
 export async function claimPass(ctx, kind, sid, tries = 4) {
-  P.pending = { kind, sid }; P.err = ''
+  P.pending = { kind, sid }; P.err = ''; P.errFor = kind
   for (let i = 0; i < tries; i++) {
     if (i) await new Promise(r => setTimeout(r, 1500))
     try {
       const d = await ctx.call('/api/newpage/app', { action: 'doc_claim', sid })
-      const demo = ctx.S.me.member.demo
+      const demo = ctx.S.me?.member.demo // not loaded yet when they are back to open a Compass that had closed
       if (d.passes && demo) demo.passes = d.passes
+      if (d.until && demo) demo.until = d.until
       if (d.paid && (!d.passes || d.passes[kind].left > 0)) { P.pending = null; P.back = kind; if (d.count) window.trackSale?.(sid, 'Purchase', { value: d.amountCents / 100, currency: 'AUD', what: kind }); return }
     } catch (e) { if (e.status === 400 || e.status === 404) { P.pending = null; P.err = e.message; return } }
   }

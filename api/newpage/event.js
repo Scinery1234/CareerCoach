@@ -12,6 +12,8 @@ const EVENTS = new Set([
   'try_view', 'try_start', 'try_result', 'try_email_view', 'try_email_done',
   // The free half of the Compass (app/join-card.js): finished it, and went on to the card page.
   'compass_gate', 'compass_join',
+  // The whole Compass on its own ($1, content/compass.js): offered, on to pay, and back having paid.
+  'whole_view', 'whole_pay', 'whole_paid',
   // The program's ad page (dwl/program/start): seen (`where`: the ad), a path opened, and the way on to
   // joining or the quiz (`where`: which button).
   'program_view', 'program_path', 'program_join', 'program_quiz'

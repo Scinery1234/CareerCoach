@@ -6,7 +6,7 @@ const { PRICE, cleanHours, joinTotalCents, normaliseCode } = await import('../li
 const { joinSessionParams, renewSessionParams, hoursSessionParams } = await import('../lib/newpage-stripe.js')
 
 test('prices are fixed on the server', () => {
-  assert.deepEqual(PRICE, { programCents: 25000, hourCents: 15000, renewCents: 25000, maxHours: 8, toolsCents: 2500, creditsCents: 1000, docCents: 100 })
+  assert.deepEqual(PRICE, { programCents: 25000, hourCents: 15000, renewCents: 25000, maxHours: 8, toolsCents: 2500, creditsCents: 1000, docCents: 100, compassCents: 100 })
   assert.equal(joinTotalCents(0), 25000)
   assert.equal(joinTotalCents(3), 70000)
   assert.equal(joinTotalCents(8), 145000)

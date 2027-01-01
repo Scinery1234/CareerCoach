@@ -10,10 +10,10 @@ export function adSource() {
   return out
 }
 
-export async function post(url, body, failed = 'That didn’t work. Please try again in a minute.') {
+export async function post(url, body, failed = 'That didn’t work. Please try again in a minute.', session = '') {
   let res
   try {
-    res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session}` } : {}) }, body: JSON.stringify(body) })
   } catch { throw new Error('We couldn’t reach Skaiy just then. Check your connection and try again.') }
   const d = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(d.error || failed)
@@ -27,7 +27,15 @@ export async function createChat(need, source = adSource()) {
   return d.session
 }
 
+const signIn = session => { try { localStorage.setItem('np_app_session', session) } catch { throw new Error('Your browser is blocking storage, so the chat can’t open. Try again outside private browsing.') } }
 export function openChat(session, where = 'coach') {
-  try { localStorage.setItem('np_app_session', session) } catch { throw new Error('Your browser is blocking storage, so the chat can’t open. Try again outside private browsing.') }
+  signIn(session)
   location.href = '/app#' + where
+}
+
+// Straight to paying for the whole Compass (content/compass.js, WHOLE). Coming back from Stripe opens the app.
+export async function buyCompass(session) {
+  signIn(session)
+  const d = await post('/api/newpage/app', { action: 'doc_checkout', doc: 'compass' }, undefined, session)
+  location.href = d.open ? '/app#tools/compass' : d.url
 }

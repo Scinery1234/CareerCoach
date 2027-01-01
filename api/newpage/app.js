@@ -15,7 +15,7 @@ import { openVault, sealText, openText, sealJson, openJson, memoryUsable } from 
 import { cryptoReady } from '../../lib/newpage-crypto.js'
 import { checkDue, checkPrompt, CHECK_SCHEMA, cleanCheck } from '../../lib/newpage-principles.js'
 import { isDemo, demoAllowance, demoSpend, keepDemoAlive } from '../../lib/newpage-demo.js'
-import { demoSetup, CARD_LABELS, cleanCard, isFreeVisitor } from '../../lib/newpage-demo-config.js'
+import { demoSetup, CARD_LABELS, cleanCard, compassLocked } from '../../lib/newpage-demo-config.js'
 import { MEMBERS_ONLY } from '../../content/compass.js'
 import { isTools, usageAllowance, usageSpend, usageFor, TOOLS_CAPS, creditsOf } from '../../lib/newpage-usage.js'
 import { billingPortalUrl } from '../../lib/newpage-stripe.js'
@@ -24,7 +24,7 @@ import { getAvailableSlots } from '../../lib/availability.js'
 import { sessionState, bookingProblem } from '../../lib/newpage-members.js'
 import { sendConfirmation } from '../../lib/resend.js'
 import { stripe, renewSessionParams, hoursSessionParams, creditsSessionParams, docSessionParams } from '../../lib/newpage-stripe.js'
-import { needsPass, passStep, passStart, passDone, passesFor, PASS_KINDS } from '../../lib/newpage-passes.js'
+import { needsPass, passStep, passStart, passDone, passesFor, PASS_KINDS, markCompass, startCompassPay } from '../../lib/newpage-passes.js'
 import { applyCheckout } from '../../lib/newpage-payments.js'
 import { cleanHours, PRICE, CREDITS_PACK } from '../../lib/newpage-pricing.js'
 import { featureOn, featureFor } from '../../features.js'
@@ -194,7 +194,7 @@ async function supportNow(req, res, member, b) {
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return res.status(405).end()
-  const signedIn = await requireMember(req, res, { lapsed: req.body?.action === 'billing_portal' })
+  const signedIn = await requireMember(req, res, { lapsed: req.body?.action === 'billing_portal', buying: req.body?.action === 'doc_claim' || (req.body?.action === 'doc_checkout' && req.body.doc === 'compass') })
   if (!signedIn) return
   const member = await followSite(supabase, signedIn, req).catch(() => signedIn)
   await refreshContent()
@@ -233,6 +233,8 @@ export default async function handler(req, res) {
 
   // The demo: no money, no bookings, no emails, and a small AI allowance.
   if (isDemo(member)) {
+    // If this can't be checked, the second half stays shut for now, and nothing they wrote is lost.
+    await markCompass(member).catch(err => console.error('Compass check failed:', err.message))
     if (['renew_checkout', 'hours_checkout', 'session_book', 'reminders_set', 'program_emails_set', 'share_chat', 'share_context'].includes(b.action)) {
       return res.status(403).json({ error: 'That part isn’t in the demo. Join AI Career Coach to use it.', code: 'demo' })
     }
@@ -241,8 +243,10 @@ export default async function handler(req, res) {
     // Paying $1 for one document, and coming back from Stripe (the webhook may not have arrived yet).
     if (b.action === 'doc_checkout') {
       if (!PASS_KINDS.includes(b.doc)) return res.status(400).json({ error: 'Choose a resume or a cover letter.' })
+      if (b.doc === 'compass' && (!needsPass(member) || (member.compass_open && new Date(member.access_until) > new Date()))) return res.json({ open: true }) // theirs already, so nothing more to pay
       if (!rateLimit(req, res, { max: 10, windowMs: 60 * 60 * 1000, key: `np-buy-${member.id}` })) return
       try {
+        if (b.doc === 'compass') await startCompassPay(member.id)
         await keepDemoAlive(member.id)
         return res.json({ url: (await stripe().checkout.sessions.create(docSessionParams({ member, doc: b.doc, brand: brandOfReq(req), origin: originOf(req) }))).url })
       } catch (err) { console.error('Document checkout failed:', err); return res.status(502).json({ error: 'We couldn’t start the payment. Please try again in a minute.' }) }
@@ -254,14 +258,15 @@ export default async function handler(req, res) {
         const s = await stripe().checkout.sessions.retrieve(b.sid)
         if (s.metadata?.kind !== 'newpage_doc' || s.metadata.memberId !== member.id) return res.status(404).json({ error: 'We can’t find that payment.' })
         await applyCheckout(s)
-        return res.json({ paid: s.payment_status === 'paid', count: !member.uncounted, amountCents: s.amount_total ?? 0, passes: await passesFor(member) })
+        const { data: now } = await supabase.from('newpage_members').select('access_until').eq('id', member.id).maybeSingle()
+        return res.json({ paid: s.payment_status === 'paid', until: now?.access_until || null, count: !member.uncounted, amountCents: s.amount_total ?? 0, passes: await passesFor(member) })
       } catch (err) { console.error('Document claim failed:', err); return res.status(502).json({ error: 'We couldn’t check your payment just now. Refresh this page in a minute.' }) }
     }
     // Free visitors get a new resume per job; adjusting a saved one is for members.
     if (b.action === 'resume_tailor' && needsPass(member)) return res.status(403).json({ error: 'Tailoring a saved resume is part of the membership. You can write a new one for this job instead.', code: 'members' })
     // The cover letter writer: paid for one document at a time. Counted before the AI runs; what they paid for is
     // used up only when it works.
-    const paid = needsPass(member) && passStep(b)
+    const paid = needsPass(member) && passStep(b, member)
     if (paid) {
       let p
       try { p = await passStart(member, ...paid) } catch (err) { console.error('Pass check failed:', err); return res.status(503).json({ error: 'We couldn’t check your payment just now. Please try again in a minute.' }) }
@@ -363,13 +368,13 @@ export default async function handler(req, res) {
     case 'tool_get': {
       if (!['compass', 'profile'].includes(b.tool)) return res.status(400).json({ error: 'Unknown tool.' })
       const d = await getTool(member, b.tool)
-      if (b.tool === 'compass') return res.json({ data: isFreeVisitor(member) ? freeCompass(cleanCompass(d)) : cleanCompass(d) })
+      if (b.tool === 'compass') return res.json({ data: compassLocked(member) ? freeCompass(cleanCompass(d)) : cleanCompass(d) })
       return res.json({ data: { text: clipText(d?.text, 12000) } })
     }
     case 'tool_save': {
       if (!['compass', 'profile'].includes(b.tool)) return res.status(400).json({ error: 'Unknown tool.' })
       let data = b.tool === 'compass' ? cleanCompass(b.data) : { text: clipText(b.data?.text, 12000) }
-      if (b.tool === 'compass' && isFreeVisitor(member)) data = saveFreeCompass(data, cleanCompass(await getTool(member, 'compass')))
+      if (b.tool === 'compass' && compassLocked(member)) data = saveFreeCompass(data, cleanCompass(await getTool(member, 'compass')))
       await setTool(member, b.tool, data)
       return res.json({ data })
     }
@@ -416,7 +421,7 @@ export default async function handler(req, res) {
     case 'compass_suggest': {
       const task = COMPASS_TASKS[b.kind]
       if (!task) return res.status(400).json({ error: 'Unknown suggestion.' })
-      if (isFreeVisitor(member)) return res.status(403).json({ error: MEMBERS_ONLY, code: 'members' }) // all of these are in steps 6 to 10
+      if (compassLocked(member)) return res.status(403).json({ error: MEMBERS_ONLY, code: 'members' }) // all of these are in steps 6 to 10
       if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'Suggestions aren’t switched on yet.', code: 'coach_off' })
       if (!rateLimit(req, res, { max: 40, windowMs: 60 * 60 * 1000, key: `np-compass-${member.id}` })) return
       const compass = cleanCompass(b.compass), data = b.data && typeof b.data === 'object' ? b.data : {}
@@ -483,7 +488,7 @@ export default async function handler(req, res) {
     case 'doc_generate': {
       if (SECTION_KINDS[b.kind]) {
         const SK = SECTION_KINDS[b.kind]
-        if (b.kind === 'report' && isFreeVisitor(member)) return res.status(403).json({ error: 'The Career Direction Report comes with membership. It’s free for 7 days, then $25 a month.', code: 'members' })
+        if (b.kind === 'report' && compassLocked(member)) return res.status(403).json({ error: 'The Career Direction Report comes with membership. It’s free for 7 days, then $25 a month.', code: 'members' })
         if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'The writer isn’t switched on yet.', code: 'coach_off' })
         if (!rateLimit(req, res, { max: 12, windowMs: 60 * 60 * 1000, key: `np-doc-${member.id}` })) return
         const fields = cleanFields(b.kind, b.fields)
@@ -1027,7 +1032,7 @@ export default async function handler(req, res) {
       const current = steerAll[coach] && Date.now() - new Date(steerAll[coach].at).getTime() < 3 * 24 * 60 * 60 * 1000 ? steerAll[coach] : null
       const system = coachSystem({
         member, tasks: data.tasks, memory: data.memory, compass: cp ? cleanCompass(cp) : null, coach,
-        about: cleanAbout(aboutRaw), resume: [clipText(profile?.text, 2600), tailorNote(recent.data)].filter(Boolean).join('\n\n'), uploads: cleanUploads(uploadsRaw).slice(0, 4), learn, privacy: member.privacy || null, steer: current?.steer || [], pipeline: data.pipeline, demo: isDemo(member), where,
+        about: cleanAbout(aboutRaw), resume: [clipText(profile?.text, 2600), tailorNote(recent.data)].filter(Boolean).join('\n\n'), uploads: cleanUploads(uploadsRaw).slice(0, 4), learn, privacy: member.privacy || null, steer: current?.steer || [], pipeline: data.pipeline, demo: isDemo(member), where, dwl: brandOfReq(req) === 'dwl',
         // Same stage as load() found, with the recent tailored resumes' match tables added for the "same gap" pattern.
         apply: withMatches(data, (recent.data || []).map(d => d.content?.tailored?.match).filter(Boolean))
       })
@@ -1064,7 +1069,7 @@ export default async function handler(req, res) {
             return `Added to their Compass: ${[['know', 'know'], ['do', 'can do'], ['love', 'care about']].filter(([k]) => added[k].length).map(([k, l]) => `${l}: ${added[k].join(', ')}`).join('; ')}.`
           }
           if (name === 'add_compass_ideas') {
-            if (isFreeVisitor(member)) return 'Their idea list is in step 6, which comes with membership.'
+            if (compassLocked(member)) return 'Their idea list is in step 6, which isn’t open to them yet.'
             const c = cleanCompass(cp || {})
             const added = addCompassIdeas(c, input.ideas)
             if (!added.length) return c.ideas.length >= 30 ? 'Their idea list is full (30). Suggest they remove one first.' : 'Those are already on their list.'
@@ -1114,7 +1119,7 @@ export default async function handler(req, res) {
       }
       let reply
       try {
-        reply = await runCoach({ system, messages: toApiMessages(data.messages, text), tools, learn, card: makesCard, free: isFreeVisitor(member) })
+        reply = await runCoach({ system, messages: toApiMessages(data.messages, text), tools, learn, card: makesCard, free: compassLocked(member) })
       } catch (err) {
         console.error('Coach failed:', err)
         return res.status(502).json({ error: err.status ? aiMessage(err) : 'Skaiy couldn’t answer just now. Please try again in a minute.' })

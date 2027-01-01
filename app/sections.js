@@ -2,7 +2,9 @@
 // Report, LinkedIn profile, outreach messages, session brief and progress
 // report. Each is written from what the member has entered, and saved.
 import { h, download, copyText } from './ui.js'
-import { isFree, joinCard } from './join-card.js'
+import { joinCard } from './join-card.js'
+import { halfCompass, ownsCompass, sellsWhole, wholeButton, wholeError, wholePending, WHOLE_PRICE } from './whole.js'
+import { WHOLE } from '../content/compass.js'
 
 const KINDS = {
   report: { title: 'Career Direction Report', lead: 'One personal document that pulls your Compass, your check-ins and your notes together: where you are, what matters, directions worth testing, and your next 30 days.', button: 'Create my report', fields: [['focus', 'Anything you’d like the report to focus on? (optional)', 'textarea', 'e.g. Whether I should stay in my industry']] },
@@ -49,9 +51,14 @@ export const sectionKinds = Object.keys(KINDS)
 
 export function sectionsScreen(ctx, kind) {
   const K = KINDS[kind], s = st(kind)
-  const locked = kind === 'report' && isFree(ctx)
+  const locked = kind === 'report' && halfCompass(ctx)
   if (!locked) load(ctx, kind)
   const head = h('div', {}, h('button', { class: 'link-btn back', type: 'button', onclick: () => ctx.go('tools') }, '← Tools'), h('h2', {}, K.title), h('p', { class: 'muted' }, K.lead))
+  if (locked && sellsWhole()) return h('section', { class: 'screen' }, head, wholePending(ctx) || h('div', { class: 'next-card' },
+    h('h3', {}, `Get your report for ${WHOLE_PRICE}`),
+    h('p', {}, 'It comes with the whole Compass: all ten steps, open for 30 days. One payment, and nothing renews.'),
+    wholeError(), wholeButton(ctx, `Get it all for ${WHOLE_PRICE}`),
+    h('button', { class: 'link-btn blue', type: 'button', onclick: () => ctx.go('tools', 'compass') }, 'Carry on with the free steps')))
   if (locked) return h('section', { class: 'screen' }, head, joinCard(ctx, { to: 'report', title: 'Make my report', text: 'The Career Direction Report comes with membership, free for 7 days. So do steps 6 to 10 of the Compass, where your direction comes from.' }))
   if (s.docs === null) return h('section', { class: 'screen' }, head, h('p', { class: 'loading' }, 'Loading…'))
 
@@ -75,6 +82,7 @@ export function sectionsScreen(ctx, kind) {
         ? h('textarea', { id: 'sec-' + key, rows: key === 'job' ? '6' : '3', maxlength: key === 'job' ? '6000' : '800', placeholder: ph, oninput: e => { s.fields[key] = e.target.value } }, s.fields[key] || '')
         : h('input', { id: 'sec-' + key, type: 'text', maxlength: '300', placeholder: ph, value: s.fields[key] || '', oninput: e => { s.fields[key] = e.target.value } }))),
     s.err && h('p', { class: 'error', role: 'alert' }, s.err),
+    kind === 'report' && ownsCompass(ctx) && h('p', { class: 'small' }, `You can make ${WHOLE.reports} reports. Your best one will come after step 10.`),
     h('button', { class: 'btn btn-primary', type: 'submit', disabled: s.busy }, s.busy ? 'Writing… this takes up to a minute' : K.button),
     h('p', { class: 'small muted' }, 'Written by an AI from what you’ve entered. It’s told never to invent anything, but please read every line.'))
 

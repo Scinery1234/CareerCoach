@@ -47,7 +47,7 @@ test('before paying: every writing step is refused and no AI runs', async () => 
     const r = await v.act(b); assert.deepEqual([r.code, r.body.code], [402, 'needs_pass'], b.action)
   }
   assert.equal(ai, before)
-  assert.deepEqual((await v.act({ action: 'me' })).body.member.demo.passes, { resume: { bought: 0, left: 0 }, cover: { bought: 0, left: 0 } })
+  assert.deepEqual((await v.act({ action: 'me' })).body.member.demo.passes, { resume: { bought: 0, left: 0 }, cover: { bought: 0, left: 0 }, compass: { bought: 0, left: 0 } })
 })
 
 test('the checkout is a one-off $1, and their made-up address never reaches Stripe', async () => {

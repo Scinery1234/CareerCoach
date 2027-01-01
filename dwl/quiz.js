@@ -112,7 +112,8 @@ function stepScreen() {
     counted = true; counts(S.answers.need)
   }, true)
   openStep(S.answers.need, {
-    root, source: { ...source, brand: BRAND, via: 'quiz' }, brand: BRAND, sessionId: SID, giveFirst: true,
+    root, source: { ...source, brand: BRAND, via: 'quiz' }, brand: BRAND, sessionId: SID, giveFirst: true, sellWhole: true,
+    onWhole: what => track(what === 'pay' ? 'whole_pay' : 'whole_view', { where: 'quiz' }),
     onBack: () => { counted = true; go('start', fresh()) },
     onEmail: need => track('email_view', { where: need }),
     onLead: need => { track('email_done', { where: need }); adTrack('Lead', { place: 'quiz' }) },

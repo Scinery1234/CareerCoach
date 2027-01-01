@@ -6,10 +6,11 @@
 //   direction               start step 1 of the Compass here, then carry on inside it. We never suggest
 //                           a direction ourselves: the Compass is where that comes from.
 //   recover                 support numbers first, no email needed; then a gentle chat
-import { createChat, openChat, post } from '/try/start.js'
+import { createChat, openChat, buyCompass, post } from '/try/start.js'
 import { QUICK_VALUES, VALUE_COUNT } from '/content/values.js'
 import { kitOf, sayOf, firstOf } from '/content/kits.js'
 import { detectCrisis } from '/content/crisis.js'
+import { WHOLE } from '/content/compass.js'
 
 const MAX_JOBS = 3 // the first ad, and two more if it isn't a good match
 const JOB_PARTS = [
@@ -40,6 +41,7 @@ export function h(tag, attrs, ...kids) {
 // o: root (where to draw), part (the job tool they tapped, if any), source, brand, sessionId,
 //    onBack(), onEmail(need) when the email screen first shows, onChat(), onLead(need)
 //    giveFirst: show one thing to try above the email box, in place of the list of what's in the kit
+//    sellWhole: after the email, offer the whole Compass for one small payment. onWhole('view' or 'pay')
 export function openStep(need, o) {
   const S = { stage: 'ask', focus: o.part || null, busy: '', error: '', email: kept(EMAIL_KEY), emailError: '', emailSeen: false, mailed: true, values: [], ad: '', found: null, noAd: false, session: null, jobs: [], said: '', draft: '' }
   const part = () => (need === 'job' ? S.focus : null)
@@ -59,8 +61,8 @@ export function openStep(need, o) {
 
   const draw = (focus = false) => {
     const active = !focus && document.activeElement?.id
-    const screen = S.stage === 'email' ? emailScreen() : S.stage === 'crisis' ? crisisScreen() : S.stage === 'kit' ? resultScreen() : askScreen()
-    o.root.replaceChildren(h('section', { class: `step step-${need} at-${S.stage}` }, screen, h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: goBack }, backLabel())))
+    const screen = S.stage === 'email' ? emailScreen() : S.stage === 'crisis' ? crisisScreen() : S.stage === 'kit' ? resultScreen() : S.stage === 'whole' ? wholeScreen() : askScreen()
+    o.root.replaceChildren(h('section', { class: `step step-${need} at-${S.stage}` }, screen, S.stage !== 'whole' && h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: goBack }, backLabel())))
     if (active) document.getElementById(active)?.focus()
     if (focus) { scrollTo({ top: 0 }); const t = o.root.querySelector('h1'); t.tabIndex = -1; t.focus({ preventScroll: true }) }
   }
@@ -97,7 +99,8 @@ export function openStep(need, o) {
   }
   const row = ([title, text], first) => h('li', first ? { class: 'mine' } : {}, h('b', {}, title), h('span', {}, text))
   const kitRows = () => { const K = kit(); return h('ul', { class: 's-kit' }, firstRow() && row(firstRow(), true), K.tools.map((t, i) => row([t.title, t.text], !i && !firstRow())), row([K.guide.short, K.guide.text]), row([K.plan.title, K.plan.text])) }
-  const SMALL = need === 'direction' ? 'Free for 7 days, no card. Steps 6 to 10 come with membership. We email you a copy. Unsubscribe any time.' : 'Free for 7 days, no card. It opens now, and we email you a copy. Unsubscribe any time.'
+  const NEWS = 'We’ll also tell you about our program now and then. Unsubscribe any time.' // what they agree to, so it stays by the button
+  const SMALL = need === 'direction' ? (o.sellWhole ? `Steps 1 to 5 are free for 7 days, no card. All ten are $${WHOLE.price}. ${NEWS}` : 'Free for 7 days, no card. Steps 6 to 10 come with membership. We email you a copy. Unsubscribe any time.') : 'Free for 7 days, no card. It opens now, and we email you a copy. Unsubscribe any time.'
   function emailForm(label, button, more, small = SMALL) {
     return h('form', { class: 's-email', novalidate: true, onsubmit: sendKit },
       h('label', { for: 's-email' }, label), more,
@@ -117,7 +120,7 @@ export function openStep(need, o) {
       emailForm(mine ? 'Want to work out the rest?' : 'Want one small step like this each day?', mine ? 'Open my Compass' : 'Send me the next steps',
         h('p', {}, mine ? 'We’ll save your five in the Compass and open steps 1 to 5, with Skaiy, our AI coach, to help. You’ll also get one small step a day by email, for four weeks.'
           : 'We’ll email you one a day for four weeks. Skaiy, our AI coach, can also talk it through with you now.'),
-        mine ? undefined : 'All free, no card. Skaiy and the tools stay open for 7 days. Unsubscribe any time.'),
+        mine ? undefined : `All free, no card. Skaiy and the tools stay open for 7 days. ${o.sellWhole ? NEWS : 'Unsubscribe any time.'}`),
       h('details', { class: 's-all' }, h('summary', {}, `Everything in your free ${kit().name}`), kitRows())
     ]
   }
@@ -146,11 +149,21 @@ export function openStep(need, o) {
       // An answer to Skaiy goes straight into the chat, where Skaiy replies to it (app.js reads this).
       if (S.said) keep('np-say', S.said)
       if (S.said || need === 'recover') return enter('coach')
+      if (need === 'direction' && o.sellWhole) { S.busy = ''; o.onWhole?.('view'); return go('whole') }
       if (need === 'direction') return enter('tools/compass')
       if (S.noAd) return enter(part() === 'cover' ? 'coach' : 'tools/resume')
       S.busy = ''; go('kit')
     } catch (err) { S.emailError = err.message; S.busy = ''; draw() }
   }
+  // Steps 1 to 5 are open either way. The paid button never stands between them and what we promised.
+  const wholeScreen = () => [
+    h('h1', {}, 'You’re in. Steps 1 to 5 are open.'),
+    h('p', {}, `Want all ten now? Get the whole Compass and your Career Direction Report for $${WHOLE.price}. One payment, and nothing renews.`),
+    h('ul', { class: 's-kit' }, ['Steps 6 to 10: mix ideas, choose one, plan it and pick three first steps', 'Your Career Direction Report, to keep', `${WHOLE.days} days to finish`].map(t => h('li', {}, t))),
+    errorLine(),
+    main('whole', `Get it all for $${WHOLE.price}`, 'Taking you to Stripe…', run('whole', async () => { o.onWhole?.('pay'); await buyCompass(S.session); await new Promise(() => {}) })),
+    h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: () => enter('tools/compass') }, 'Start with the free steps')
+  ]
   const sentLine = () => h('p', { class: 's-sent', role: 'status' }, S.mailed ? [h('b', {}, 'Your kit is on its way to ' + S.email.trim()), ' Look in junk if it isn’t there in a few minutes.'] : [h('b', {}, 'Your kit is open'), ' The email didn’t send just then, so keep this page handy.'])
 
   // ── The small step before it ──
