@@ -137,7 +137,7 @@ export const LIBRARY = {
         '- **7. Time-box.** Set a timer for 25 minutes and work until it rings. Then stop, even if you’d like to keep going. Short, finite effort is easier to begin.',
         '- **8. Say it out loud.** Tell someone what you’re about to do: “I’m about to write the first paragraph.” Saying it makes it real, and a friend’s “great” helps.',
         '- **9. Do it at your best hour.** Put hard tasks at the time of day you’re sharpest, and keep low-energy hours for easy jobs.',
-        '- **10. Make it smaller.** If it still feels heavy, halve it. “Fix the first job title.” “Write one sentence.” There’s no limit on how small.',
+        '- **10. Make it smaller.** If it still feels heavy, halve it. “Find the phone number.” “Write one sentence.” There’s no limit on how small.',
         '## How to experiment',
         'Pick two tactics for this week. Put them in your calendar. After a week, ask: which helped, which didn’t, and what would I try next? You’re building your own toolkit.',
         '## If nothing works',

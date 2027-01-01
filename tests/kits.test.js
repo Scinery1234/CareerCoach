@@ -135,6 +135,8 @@ test('the quiz gives something to try for every first answer, before it asks for
       assert.ok(f?.title && f.title.length <= 40 && f.text.length <= 215, `${k} ${said}: ${f?.title} ${f?.text.length}`)
     }
   }
+  // Knowing what you want but not starting isn't always about a job, so nothing here says it is.
+  assert.doesNotMatch(JSON.stringify([SAY.start, FIRST.start]), /\b(jobs?|appl(y|ying|ication)|resume|interview|employer|role)\b/i)
   const five = ['Nature', 'Peace', 'Learning', 'Family', 'Fun']
   assert.match(firstOf('direction', null, '', five).text, /^Nature, Peace, Learning, Family and Fun\. /)
   // A setback gets support first, and a pasted ad already has its own answer.

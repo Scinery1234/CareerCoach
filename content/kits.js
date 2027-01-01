@@ -9,8 +9,8 @@ export const KIT_MESSAGES = 40  // messages to Skaiy in that time
 export const SAY = {
   start: {
     lead: 'You already know what you want, so let’s look at what’s stopping you.',
-    ask: 'What’s the thing you keep not starting?',
-    starters: ['Applying for jobs', 'Messaging someone', 'Making a decision']
+    ask: 'What happens when you go to start?',
+    starters: ['It feels too big', 'I might get it wrong', 'I don’t have the energy']
   },
   other: {
     lead: 'No problem, tell me in your own words.',
@@ -32,11 +32,12 @@ export const SAY = {
 // useful first, and the email is for more of it. Keyed by the starter they tapped; `any` is for people
 // who wrote their own words. Something to do, never a job or direction we picked for them.
 export const FIRST = {
+  // Never assumes what their next step is: it may be a job, a course, a conversation or something of their own.
   start: {
-    any: { title: 'Shrink it to 15 minutes', text: 'What’s the very first thing you’d have to do? “Open a new email and write one line” counts. “Sort out my career” doesn’t. Pick a time this week and do only that.' },
-    'Applying for jobs': { title: 'Open one job. Don’t apply yet.', text: 'Find one you’d really want and copy out the three things they ask for most. Then stop. That’s today done, in 15 minutes.' },
-    'Messaging someone': { title: 'Write two lines. Don’t send them yet.', text: 'One line on why you thought of them, and one question they could answer in a minute. Save it as a draft, and pick the time tomorrow when you’ll send it.' },
-    'Making a decision': { title: 'Pick the day, not the answer', text: 'Write down your options. Under each, put the one thing you’d need to know to choose it. Now pick the day you’ll decide, and find out one of those things before then.' }
+    any: { title: 'Shrink it to 15 minutes', text: 'What’s the very first thing you’d have to do? “Open a new email and write one line” counts. “Change my life” doesn’t. Pick a time this week and do only that.' },
+    'It feels too big': { title: 'Do ten minutes, then stop', text: 'Pick the first small piece and set a timer for ten minutes. When it rings, you’re allowed to stop. If ten minutes still feels like a lot, halve it.' },
+    'I might get it wrong': { title: 'Make a bad version on purpose', text: 'Do a rough one that nobody will see. If it’s a conversation, write down what you’d say, badly. A messy start is much easier to fix than a blank page.' },
+    'I don’t have the energy': { title: 'Make tomorrow’s start easier', text: 'What time of day do you feel most awake? Tonight, get one thing ready for then: the page open, the number written down, the bag by the door. Tomorrow, just begin there.' }
   },
   other: {
     any: { title: 'Get it onto one line', text: 'Write down the part of work that takes up the most room in your head. Next to it, write what “better” would look like a month from now. That line is the thing to start with.' }

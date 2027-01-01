@@ -46,15 +46,15 @@ for (const from of ['try', 'quiz']) {
     if (quiz && part) { await has('Which part is hardest'); await fits(); await p.waitForTimeout(300); await shot('2-part'); const z = await lastBottom(p, '.s-choice'); if (z > 640) throw new Error('the parts fall below the fold: ' + z); await p.click(`[data-part="${part}"]`) }
   }
   await visit(from + '-start', async t => { const { p, shot, fits, has, say } = t, to = from + '@example.com'
-    await open(t, 'start'); await has('keep not starting'); await fits(); await p.waitForTimeout(300); await shot('2-ask')
-    await p.click('text=Messaging someone'); await giveEmail(t, to, { title: 'Your Get Moving Kit is ready', first: '“Messaging someone”' })
+    await open(t, 'start'); await has('go to start'); await fits(); await p.waitForTimeout(300); await shot('2-ask')
+    await p.click('text=It feels too big'); await giveEmail(t, to, { title: 'Your Get Moving Kit is ready', first: '“It feels too big”' })
     // Their answer is already in the chat, and Skaiy has replied to it.
-    await inChat(p, 'Action'); await p.waitForFunction(() => document.querySelectorAll('.msg.assistant:not(.typing)').length > 1 && !document.querySelector('.typing')); await has('Messaging someone'); await fits(); await shot('4-chat')
+    await inChat(p, 'Action'); await p.waitForFunction(() => document.querySelectorAll('.msg.assistant:not(.typing)').length > 1 && !document.querySelector('.typing')); await has('It feels too big'); await fits(); await shot('4-chat')
     if (await p.$('#save-email')) throw new Error('asks for the email twice')
     await say('Starting with someone I know'); await say('Not yet'); await has('In your kit'); await has('Open my Compass'); await fits(); await p.waitForTimeout(200); await shot('5-card')
     const m = await kitMail(p, to, 'Ten tactics when you can’t start')
     await p.evaluate(() => localStorage.clear()); await p.goto(linkIn(m, 'coach')); await has('Starting with someone I know')
-    await p.reload(); await p.waitForTimeout(400); if ((await p.locator('.msg.user').allInnerTexts()).filter(x => x.includes('Messaging someone')).length !== 1) throw new Error('their answer was sent twice')
+    await p.reload(); await p.waitForTimeout(400); if ((await p.locator('.msg.user').allInnerTexts()).filter(x => x.includes('It feels too big')).length !== 1) throw new Error('their answer was sent twice')
   })
   await visit(from + '-charge', async t => { const { p, shot, fits, has, say } = t
     await open(t, 'recover'); await has('13 11 14'); await fits(); await p.waitForTimeout(300); await shot('2-support'); if (await p.$('#s-email')) throw new Error('the support numbers must come before any email')

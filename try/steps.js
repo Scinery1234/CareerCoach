@@ -116,8 +116,7 @@ export function openStep(need, o) {
       h('p', { class: 's-first' }, first.text),
       emailForm(mine ? 'Want to work out the rest?' : 'Want one small step like this each day?', mine ? 'Open my Compass' : 'Send me the next steps',
         h('p', {}, mine ? 'We’ll save your five in the Compass and open steps 1 to 5, with Skaiy, our AI coach, to help. You’ll also get one small step a day by email, for four weeks.'
-          : S.said && sayOf(need, S.focus)?.starters?.includes(S.said) ? `We’ll email you one a day for four weeks. Skaiy, our AI coach, will also help you with “${S.said}” now.`
-            : 'We’ll email you one a day for four weeks. Skaiy, our AI coach, will also answer what you wrote now.'),
+          : 'We’ll email you one a day for four weeks. Skaiy, our AI coach, can also talk it through with you now.'),
         mine ? undefined : 'All free, no card. Skaiy and the tools stay open for 7 days. Unsubscribe any time.'),
       h('details', { class: 's-all' }, h('summary', {}, `Everything in your free ${kit().name}`), kitRows())
     ]

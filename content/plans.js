@@ -118,7 +118,7 @@ export const PLANS = {
         'Your values: from this list, circle the ten that matter most, narrow them to your top five, and put those in order. Autonomy, Balance, Challenge, Community, Creativity, Fairness, Flexibility, Growth, Helping others, Income, Leadership, Learning, Mastery, Meaning, Recognition, Security, Stability, Teamwork, Variety, Adventure.',
         'Who you are: write three “I am…” statements about the whole of you, not just work: “I am a good listener”, “I am a parent”, “I am someone who finishes what matters”. Put the one that feels most true on top.',
         'Your North Star: write a short paragraph picturing your number one value fully lived by your number one “I am”, in an ordinary week. It can be about any part of life.',
-        'Your goal: write it in one sentence, like “Get a role as … by …”, then check it against your North Star. Does it serve your number one value? If not, adjust the goal until it does. This is the reason to come back to when starting feels heavy.'
+        'Your goal: write it in one sentence, like “Start … by …” or “Finish … by …”, then check it against your North Star. Does it serve your number one value? If not, adjust the goal until it does. This is the reason to come back to when starting feels heavy.'
       ],
       withNewPage: 'The Compass takes you through your values, who you are and your North Star, then helps you choose a direction and plan your first steps. It saves to your account, and Skaiy knows what you find. Skaiy’s Executive function focus helps you get your goal into clear steps.',
       tool: 'compass'
