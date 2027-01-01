@@ -27,7 +27,7 @@ export const PATHS = {
 
 // ?v= on the ad's link. The headline carries on from the ad, and the matching path opens first.
 export const ADS = {
-  direction: { h: ['Lost your direction?', 'Choose one in four weeks.'], path: 'explore' },
+  direction: { h: ['Not sure what’s next?', 'Choose a direction in four weeks.'], path: 'explore' },
   paths: { h: ['Stay, or try something new?', 'Decide in four weeks.'], path: 'launch' },
   life: { h: ['What should you do with your life?', 'Start with four weeks.'], path: 'explore' },
   start: { h: ['You know you need a change.', 'Get moving in four weeks.'], path: 'unstick' }
