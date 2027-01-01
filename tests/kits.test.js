@@ -123,3 +123,20 @@ test('we never suggest a direction: the Compass opens with their values and an e
   assert.match(me.messages.at(-1).content, /Nature, Peace, Learning, Family and Fun/); assert.deepEqual(me.member.demo.starters, five)
   assert.match(DEMO_NEEDS.direction.lead, /Never suggest a career, job, field or direction yourself/)
 })
+
+test('the quiz gives something to try for every first answer, before it asks for an email', async () => {
+  const { FIRST, firstOf } = await import('../content/kits.js')
+  const keys = { start: [['start'], SAY.start], other: [['other'], SAY.other], apply: [['job', 'apply'], SAY.apply], interview: [['job', 'interview'], SAY.interview] }
+  for (const [k, [[need, focus], say]] of Object.entries(keys)) {
+    // Every starter with its own words is one we really show, spelled the same way.
+    for (const said of Object.keys(FIRST[k]).filter(x => x !== 'any')) assert.ok(say.starters.includes(said), `${k}: ${said}`)
+    for (const said of [...(say.starters || []), 'my own words', '', undefined, 'toString']) {
+      const f = firstOf(need, focus, said)
+      assert.ok(f?.title && f.title.length <= 40 && f.text.length <= 215, `${k} ${said}: ${f?.title} ${f?.text.length}`)
+    }
+  }
+  const five = ['Nature', 'Peace', 'Learning', 'Family', 'Fun']
+  assert.match(firstOf('direction', null, '', five).text, /^Nature, Peace, Learning, Family and Fun\. /)
+  // A setback gets support first, and a pasted ad already has its own answer.
+  for (const a of [['recover', 'charge'], ['job', 'resume'], ['job', 'cover'], ['direction', null, '', []]]) assert.equal(firstOf(...a), null, a.join(' '))
+})

@@ -55,3 +55,9 @@
 .s-other { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding: 14px 16px; border: 1.5px solid #D9D2C8; border-radius: 14px; font: 500 16px/1.4 var(--s-font); }
 .s-other b { font-size: 18px; }
 .s-other .s-btn { margin-top: 6px; }
+
+/* One thing to try, above the email box (giveFirst in steps.js). */
+.s-first { background: var(--s-fill); border-radius: 16px; padding: 15px 17px; font-size: 18px; line-height: 1.45; }
+.s-all summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.s-all summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.s-all .s-kit { padding: 4px 0 8px; }

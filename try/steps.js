@@ -8,7 +8,7 @@
 //   recover                 support numbers first, no email needed; then a gentle chat
 import { createChat, openChat, post } from '/try/start.js'
 import { QUICK_VALUES, VALUE_COUNT } from '/content/values.js'
-import { kitOf, sayOf } from '/content/kits.js'
+import { kitOf, sayOf, firstOf } from '/content/kits.js'
 import { detectCrisis } from '/content/crisis.js'
 
 const MAX_JOBS = 3 // the first ad, and two more if it isn't a good match
@@ -39,6 +39,7 @@ export function h(tag, attrs, ...kids) {
 
 // o: root (where to draw), part (the job tool they tapped, if any), source, brand, sessionId,
 //    onBack(), onEmail(need) when the email screen first shows, onChat(), onLead(need)
+//    giveFirst: show one thing to try above the email box, in place of the list of what's in the kit
 export function openStep(need, o) {
   const S = { stage: 'ask', focus: o.part || null, busy: '', error: '', email: kept(EMAIL_KEY), emailError: '', emailSeen: false, mailed: true, values: [], ad: '', found: null, noAd: false, session: null, jobs: [], said: '', draft: '' }
   const part = () => (need === 'job' ? S.focus : null)
@@ -95,18 +96,39 @@ export function openStep(need, o) {
     return ['Skaiy’s answer to what you said', `“${short(S.said)}”`]
   }
   const row = ([title, text], first) => h('li', first ? { class: 'mine' } : {}, h('b', {}, title), h('span', {}, text))
+  const kitRows = () => { const K = kit(); return h('ul', { class: 's-kit' }, firstRow() && row(firstRow(), true), K.tools.map((t, i) => row([t.title, t.text], !i && !firstRow())), row([K.guide.short, K.guide.text]), row([K.plan.title, K.plan.text])) }
+  const SMALL = need === 'direction' ? 'Free for 7 days, no card. Steps 6 to 10 come with membership. We email you a copy. Unsubscribe any time.' : 'Free for 7 days, no card. It opens now, and we email you a copy. Unsubscribe any time.'
+  function emailForm(label, button, more, small = SMALL) {
+    return h('form', { class: 's-email', novalidate: true, onsubmit: sendKit },
+      h('label', { for: 's-email' }, label), more,
+      h('input', { id: 's-email', type: 'email', autocomplete: 'email', inputmode: 'email', maxlength: '200', placeholder: 'Your email', value: S.email, 'aria-invalid': S.emailError ? 'true' : null, oninput: e => { S.email = e.target.value } }),
+      h('div', { class: 's-hp', 'aria-hidden': 'true' }, h('input', { id: 's-website', type: 'text', tabindex: '-1', autocomplete: 'off' })),
+      S.emailError && h('p', { class: 's-error', role: 'alert' }, S.emailError),
+      h('button', { class: 's-btn', type: 'submit', disabled: !!S.busy }, S.busy === 'email' ? 'Opening…' : button),
+      h('p', { class: 's-small' }, small))
+  }
+  // Something useful first, then one reason to give an email. Everything else in the kit is a tap away.
+  function giveScreen(first) {
+    const mine = need === 'direction'
+    return [
+      h('span', { class: 's-tag' }, 'Try this first'),
+      h('h1', {}, first.title),
+      h('p', { class: 's-first' }, first.text),
+      emailForm(mine ? 'Want to work out the rest?' : 'Want one small step like this each day?', mine ? 'Open my Compass' : 'Send me the next steps',
+        h('p', {}, mine ? 'We’ll save your five in the Compass and open steps 1 to 5, with Skaiy, our AI coach, to help. You’ll also get one small step a day by email, for four weeks.'
+          : S.said && sayOf(need, S.focus)?.starters?.includes(S.said) ? `We’ll email you one a day for four weeks. Skaiy, our AI coach, will also help you with “${S.said}” now.`
+            : 'We’ll email you one a day for four weeks. Skaiy, our AI coach, will also answer what you wrote now.'),
+        mine ? undefined : 'All free, no card. Skaiy and the tools stay open for 7 days. Unsubscribe any time.'),
+      h('details', { class: 's-all' }, h('summary', {}, `Everything in your free ${kit().name}`), kitRows())
+    ]
+  }
   function emailScreen() {
-    const K = kit()
+    const K = kit(), first = o.giveFirst && !S.found && !S.noAd && firstOf(need, S.focus, S.said, S.values)
+    if (first) return giveScreen(first)
     return [
       h('h1', {}, need === 'recover' ? `Your ${K.name}, whenever you’re ready` : `Your ${K.name} is ready`),
-      h('ul', { class: 's-kit' }, firstRow() && row(firstRow(), true), K.tools.map((t, i) => row([t.title, t.text], !i && !firstRow())), row([K.guide.short, K.guide.text]), row([K.plan.title, K.plan.text])),
-      h('form', { class: 's-email', novalidate: true, onsubmit: sendKit },
-        h('label', { for: 's-email' }, 'Where should we send it?'),
-        h('input', { id: 's-email', type: 'email', autocomplete: 'email', inputmode: 'email', maxlength: '200', placeholder: 'Your email', value: S.email, 'aria-invalid': S.emailError ? 'true' : null, oninput: e => { S.email = e.target.value } }),
-        h('div', { class: 's-hp', 'aria-hidden': 'true' }, h('input', { id: 's-website', type: 'text', tabindex: '-1', autocomplete: 'off' })),
-        S.emailError && h('p', { class: 's-error', role: 'alert' }, S.emailError),
-        h('button', { class: 's-btn', type: 'submit', disabled: !!S.busy }, S.busy === 'email' ? 'Opening…' : need === 'direction' ? 'Open my Compass' : 'Open my kit'),
-        h('p', { class: 's-small' }, need === 'direction' ? 'Free for 7 days, no card. Steps 6 to 10 come with membership. We email you a copy. Unsubscribe any time.' : 'Free for 7 days, no card. It opens now, and we email you a copy. Unsubscribe any time.')),
+      kitRows(),
+      emailForm('Where should we send it?', need === 'direction' ? 'Open my Compass' : 'Open my kit'),
       need === 'recover' && h('p', { class: 's-small' }, 'Want a person instead? Call Lifeline on ', h('a', { href: 'tel:131114' }, '13 11 14'), ', any time.')
     ]
   }

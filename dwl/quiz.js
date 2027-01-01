@@ -1,7 +1,8 @@
 // The Do With Life quiz: one question (what's in the way right now?), then one small step, their
-// email, and the free kit that fits their answer. The steps are in /try/steps.js, shared with the
+// email, and the free kit that fits their answer. On the email screen they get one thing to try before we
+// ask (giveFirst; the words are FIRST in /content/kits.js). The steps are in /try/steps.js, shared with the
 // AI Career Coach page; what's in each kit is in /content/kits.js, shared with the email.
-import { buildQuestions } from '/quiz-logic.js'
+import { buildQuestions, NEEDS } from '/quiz-logic.js'
 import { isMe } from '/try/start.js'
 import { h, openStep } from '/try/steps.js'
 
@@ -44,7 +45,11 @@ function track(event, extra = {}) {
 }
 
 const fresh = () => ({ step: 'start', answers: {} })
-let S = fresh()
+// An ad that asks the question itself can link straight to the next step: /quiz?need=start.
+const asked = NEEDS.some(n => n.v === params.get('need')) ? params.get('need') : null
+let S = asked ? { step: 'step', answers: { need: asked } } : fresh()
+let counted = !asked
+const counts = need => { track('start'); adTrack('QuizStart', { place: 'quiz' }); track('answer', { question: 'need', index: 1, where: need }) }
 
 function go(step, patch = {}) {
   Object.assign(S, patch, { step })
@@ -65,7 +70,7 @@ function startScreen() {
   const pick = v => {
     if (S.answers.need) return
     S.answers = { need: v }
-    track('start'); adTrack('QuizStart', { place: 'quiz' }); track('answer', { question: 'need', index: 1, where: v })
+    counts(v)
     render()
     setTimeout(() => go('step'), 180)
   }
@@ -101,9 +106,14 @@ function safetyScreen() {
 // The small step that fits their answer, then the email screen, then their kit. Shared with /try.
 function stepScreen() {
   const root = h('div', {})
+  // Arriving on this step from an ad isn't an answer yet: it counts from the first thing they tap.
+  root.addEventListener('click', e => {
+    if (counted || !e.target.closest('.s-choice, .s-pick, .s-btn')) return
+    counted = true; counts(S.answers.need)
+  }, true)
   openStep(S.answers.need, {
-    root, source: { ...source, brand: BRAND, via: 'quiz' }, brand: BRAND, sessionId: SID,
-    onBack: () => go('start', fresh()),
+    root, source: { ...source, brand: BRAND, via: 'quiz' }, brand: BRAND, sessionId: SID, giveFirst: true,
+    onBack: () => { counted = true; go('start', fresh()) },
     onEmail: need => track('email_view', { where: need }),
     onLead: need => { track('email_done', { where: need }); adTrack('Lead', { place: 'quiz' }) },
     onChat: () => adTrack('ChatStart', { place: 'quiz' })
