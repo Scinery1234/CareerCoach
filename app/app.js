@@ -3,7 +3,7 @@ import { STATEMENTS, SCALE, FEELINGS, QUADRANTS, BURNOUT_SUPPORT } from '/quiz-l
 import { h, todayStr } from './ui.js'
 import { plannerScreen } from './planner.js'
 import { FREE_STEPS } from '../content/compass.js'
-import { halfCompass, sellsWhole, wholeButton, wholeError, wholePending, WHOLE_PRICE } from './whole.js'
+import { halfCompass, openOffer, sellsWhole, wholeButton, wholeError, wholePending, WHOLE_PRICE } from './whole.js'
 import { compassScreen, compassStatus, COMPASS_STEPS, compassFlush, compassWhere, compassMerge } from './compass.js'
 import { docsScreen } from './docs.js'
 import { applyScreen, pipelineCard, offerCard, alertsCard } from './apply.js'
@@ -1094,6 +1094,7 @@ async function start() {
   try {
     const paid = url.searchParams.get('paid'), sid = url.searchParams.get('sid')
     // Checked before anything else loads: paying may be what opens a Compass whose time was up.
+    if (url.searchParams.get('offer')) { openOffer(); history.replaceState(null, '', location.pathname + location.hash) }
     if (paid === 'compass') { history.replaceState(null, '', location.pathname + location.hash); await claimPass(ctx, paid, sid) }
     const opened = await act('me', { home: true })
     if (!opened) return

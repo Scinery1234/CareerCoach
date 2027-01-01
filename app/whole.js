@@ -7,7 +7,7 @@ import { nextStart, startDate } from '../content/start-dates.js'
 import { isFree, countStep } from './join-card.js'
 import { claimPass, pendingPass, passError, justPaid } from './pass.js'
 
-const W = { busy: false, err: '', thanks: false }
+const W = { busy: false, err: '', thanks: false, offer: false }
 const bought = ctx => (ctx.S.me?.member?.demo?.passes?.compass?.bought || 0) > 0
 
 // Steps 6 to 10 and the report are still shut for them.
@@ -44,6 +44,20 @@ export function wholePending(ctx) {
   return h('div', { class: 'next-card', role: 'status' }, h('h3', {}, 'Your payment is coming through'),
     h('p', {}, 'This usually takes a few seconds. You won’t need to pay again.'),
     h('button', { class: 'btn btn-primary', type: 'button', disabled: W.busy, onclick: again }, W.busy ? 'Checking…' : 'Check again'))
+}
+
+// An email's "Get the whole Compass" link opens the Compass on the offer itself (app.js, ?offer=1).
+export const openOffer = () => { W.offer = true }
+export function wholeOffer(ctx) {
+  if (!W.offer || !sellsWhole() || !halfCompass(ctx)) return null
+  countStep('whole_view')
+  return h('section', { class: 'screen compass whole-offer' },
+    h('div', {}, h('span', { class: 'note' }, 'the compass'), h('h2', {}, 'Get the whole Compass')),
+    wholePending(ctx) || [
+      h('p', {}, `All ten steps and your Career Direction Report are ${WHOLE_PRICE}. One payment, and nothing renews. Everything you’ve written comes with you.`),
+      h('ul', { class: 'whole-points' }, WHOLE.points.map(t => h('li', {}, t))),
+      wholeError(), wholeButton(ctx, `Get it all for ${WHOLE_PRICE}`),
+      h('button', { class: 'link-btn blue', type: 'button', onclick: () => { W.offer = false; ctx.render(); scrollTo({ top: 0 }) } }, 'Carry on with the free steps')])
 }
 
 // Shown once, straight after paying: what is open now, and the program for anyone who wants a person.

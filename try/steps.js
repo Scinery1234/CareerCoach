@@ -159,7 +159,7 @@ export function openStep(need, o) {
   const wholeScreen = () => [
     h('h1', {}, 'You’re in. Steps 1 to 5 are open.'),
     h('p', {}, `Want all ten now? Get the whole Compass and your Career Direction Report for $${WHOLE.price}. One payment, and nothing renews.`),
-    h('ul', { class: 's-kit' }, ['Steps 6 to 10: mix ideas, choose one, plan it and pick three first steps', 'Your Career Direction Report, to keep', `${WHOLE.days} days to finish`].map(t => h('li', {}, t))),
+    h('ul', { class: 's-kit' }, WHOLE.points.map(t => h('li', {}, t))),
     errorLine(),
     main('whole', `Get it all for $${WHOLE.price}`, 'Taking you to Stripe…', run('whole', async () => { o.onWhole?.('pay'); await buyCompass(S.session); await new Promise(() => {}) })),
     h('button', { class: 's-link', type: 'button', disabled: !!S.busy, onclick: () => enter('tools/compass') }, 'Start with the free steps')

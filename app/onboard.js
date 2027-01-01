@@ -198,7 +198,7 @@ export function maybeOnboard(ctx) {
     if (cur || S.screen !== 'app' || document.querySelector('.drawer-wrap')) return
     if (kind === 'pip' && S.tab !== 'coach') return
     if (kind === 'compass') {
-      if (!(S.tab === 'tools' && S.tool === 'compass')) return
+      if (!(S.tab === 'tools' && S.tool === 'compass') || document.querySelector('.whole-thanks, .whole-offer')) return // not over the $1 screens
       const C = await compassStatus(ctx).catch(() => null)
       // Already well into it (perhaps on another device): no need to explain it.
       if (C && (C.done || C.step >= 2)) { mark('compass'); return }

@@ -4,7 +4,7 @@ import { h, todayStr, addDays, words, copyText } from './ui.js'
 import { VALUES } from '../content/values.js'
 import { FREE_STEPS, NEXT_STEPS } from '../content/compass.js'
 import { joinCard, countStep } from './join-card.js'
-import { halfCompass, ownsCompass, sellsWhole, wholeButton, wholeError, wholePending, wholeThanks, WHOLE_PRICE } from './whole.js'
+import { halfCompass, ownsCompass, sellsWhole, wholeButton, wholeError, wholeOffer, wholePending, wholeThanks, WHOLE_PRICE } from './whole.js'
 import { WHEN, whenLabel, isGroup, syncBoard, stack, takeOut, unstack, itemName, pickText, sortMissing } from './compass-sort.js'
 
 // Starters for "I am": work and the rest of life, so nobody faces a blank box.
@@ -174,7 +174,7 @@ export function compassScreen(ctx) {
   if (!T.C) return h('section', { class: 'screen' }, back, h('h2', {}, 'The Compass'), T.err ? h('p', { class: 'error' }, T.err) : h('p', { class: 'loading' }, 'Loading…'))
 
   hook(ctx)
-  const thanks = wholeThanks(ctx)
+  const thanks = wholeThanks(ctx) || wholeOffer(ctx)
   if (thanks) return thanks
   const C = T.C
   const free = halfCompass(ctx), door = free && C.step >= FREE_STEPS

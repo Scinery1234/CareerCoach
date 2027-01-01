@@ -113,6 +113,7 @@
 .cp-body { display: flex; flex-direction: column; gap: 14px; padding-bottom: 72px; }
 .cp-body h3 { font-size: 24px; }
 .cp-footer { position: sticky; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); background: var(--paper, #fff); padding: 10px 0; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--rule); }
+.whole-points { margin: 0; padding-left: 22px; display: grid; gap: 8px; font-size: 17px; line-height: 1.4; }
 .cp-footer #whole-pay { flex: 1 1 auto; }
 .cp-footer .btn[aria-disabled="true"] { opacity: .55; }
 .rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

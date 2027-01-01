@@ -8,6 +8,7 @@ import { validateAnswers, score, offersIntroCall, TIMEFRAMES, BLOCKERS, COACH } 
 import { brandOf, brandFrom } from '../../lib/newpage-emails.js'
 import { readToken, signChatLink } from '../../lib/newpage-auth.js'
 import { kitEmail } from '../../lib/newpage-kit-email.js'
+import { vikFrom } from '../../lib/newpage-funnel.js'
 import { openKit } from '../../lib/newpage-demo.js'
 import { cleanFocus } from '../../lib/newpage-demo-config.js'
 import { cleanValues } from '../../content/values.js'
@@ -110,7 +111,7 @@ export default async function handler(req, res) {
     const member = await isMember(email)
     const mail = kit ? kitEmail({ need: answers.need, focus: cleanFocus(answers.need, body.focus), made, values, quadrant: result.quadrant, token, brand: B.id, tz: body.tz, until: kit.access_until, link: signChatLink(kit.id) }) : planEmail({ name, quadrant: result.quadrant, answers, personal, introCall, token, struggling: result.struggling, member, daily: optIn && !result.struggling, brand: B.id, tz: body.tz, made })
     await sendMail({
-      from: brandFrom(B),
+      from: mail.fromVik ? vikFrom(B.id) : brandFrom(B),
       to: email,
       reply_to: process.env.ADMIN_EMAIL,
       subject: mail.subject,

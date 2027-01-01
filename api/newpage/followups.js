@@ -4,10 +4,11 @@ import { followupEmail, dueDay, brandOf, brandFrom, cleanBrand } from '../../lib
 import { score } from '../../quiz-logic.js'
 import { refreshContent } from '../../lib/newpage-content.js'
 import { isExpired } from '../../lib/newpage-members.js'
-import { signOptOut } from '../../lib/newpage-auth.js'
+import { signOptOut, signChatLink } from '../../lib/newpage-auth.js'
 import { cleanCompass, compassForSky, COMPASS_LAST_STEP } from '../../lib/newpage-tools.js'
 import { memberDailyEmail, memberLineFacts, memberDueDay, memberDay, AFTER_DAYS } from '../../lib/newpage-member-daily.js'
 import { dailyEmail, seriesDay, SERIES_DAYS, lineFacts, writePersonalLine } from '../../lib/newpage-daily.js'
+import { funnelEmail, inFunnel, vikFrom, chatUrl } from '../../lib/newpage-funnel.js'
 import { isSetStart, sydneyDay } from '../../content/start-dates.js'
 import { onboardEmail, onboardBox, onboardDueDay, ONBOARD_DAYS } from '../../lib/newpage-onboarding.js'
 
@@ -124,6 +125,7 @@ export default async function handler(req, res) {
     .limit(1000)
   if (error) return res.status(500).json({ error: error.message })
 
+  const chats = await chatsFor((leads || []).filter(l => inFunnel(l) && seriesDay(l.created_at, now) <= SERIES_DAYS).map(l => String(l.email).toLowerCase()))
   for (const lead of leads || []) {
     if (memberEmails.has(String(lead.email).toLowerCase())) continue
     const days = seriesDay(lead.created_at, now)
@@ -133,10 +135,13 @@ export default async function handler(req, res) {
     const B = brandOf(lead.source?.brand)
     const base = B.base()
     jobs.push(async () => {
-      let mail
-      if (day <= SERIES_DAYS) {
+      let mail, fromVik = false
+      // Do With Life: the $1 Compass, the call and the program take the place of that day's email.
+      const chat = inFunnel(lead) ? chats.get(String(lead.email).toLowerCase()) : null, link = chat ? signChatLink(chat.id) : ''
+      if (day <= SERIES_DAYS) { mail = funnelEmail({ day, lead, chat, compass: chat?.compass, bought: !!chat?.bought, link, now }); fromVik = !!mail }
+      if (mail) { /* that's today's */ } else if (day <= SERIES_DAYS) {
         const personalLine = await writePersonalLine(lineFacts({ quadrant: lead.quadrant, day, answers: lead.answers || {}, personal: lead.personal || {} }))
-        mail = dailyEmail({ day, quadrant: lead.quadrant, name: lead.name, answers: lead.answers || {}, personal: lead.personal || {}, personalLine, token: lead.unsubscribe_token, brand: B.id })
+        mail = dailyEmail({ day, quadrant: lead.quadrant, name: lead.name, answers: lead.answers || {}, personal: lead.personal || {}, personalLine, token: lead.unsubscribe_token, brand: B.id, funnel: inFunnel(lead) ? { link: chat && new Date(chat.access_until).getTime() > now ? where => chatUrl(B, link, where) : null } : null })
       } else {
         mail = followupEmail({
           day, quadrant: lead.quadrant, name: lead.name, token: lead.unsubscribe_token, personal: lead.personal || {}, brand: B.id,
@@ -145,7 +150,7 @@ export default async function handler(req, res) {
       }
       if (mail) {
         await sendMail({
-          from: brandFrom(B),
+          from: fromVik ? vikFrom(B.id) : brandFrom(B),
           to: lead.email, reply_to: process.env.ADMIN_EMAIL,
           subject: mail.subject, html: mail.html,
           headers: { 'List-Unsubscribe': `<${base}/api/newpage/unsubscribe?t=${lead.unsubscribe_token}>` }
@@ -166,4 +171,25 @@ export default async function handler(req, res) {
   }
   await Promise.all(Array.from({ length: 6 }, worker))
   res.json({ ok: true, ...out })
+}
+
+// The free chat each person's emails open: the newest one they gave this address in. With how far
+// their Compass has got, and whether they've bought the whole of it.
+async function chatsFor(emails) {
+  const out = new Map()
+  if (!emails.length) return out
+  const { data: rows } = await supabase.from('newpage_members').select('id, demo_email, access_until, created_at').eq('source', 'demo').in('demo_email', emails).order('created_at', { ascending: false }).limit(2000)
+  for (const r of rows || []) { const e = String(r.demo_email).toLowerCase(); if (!out.has(e)) out.set(e, r) }
+  const ids = [...out.values()].map(r => r.id)
+  if (!ids.length) return out
+  const [{ data: tools }, { data: passes }] = await Promise.all([
+    supabase.from('newpage_tools').select('member_id, data').eq('tool', 'compass').in('member_id', ids),
+    supabase.from('newpage_usage').select('member_id, count').eq('kind', 'pass_compass').in('member_id', ids)
+  ])
+  for (const r of out.values()) {
+    const raw = (tools || []).find(t => t.member_id === r.id)?.data
+    r.compass = raw ? cleanCompass(raw) : null
+    r.bought = (passes || []).some(p => p.member_id === r.id && p.count > 0)
+  }
+  return out
 }

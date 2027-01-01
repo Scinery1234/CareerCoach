@@ -16,7 +16,8 @@ export const NEXT_STEPS = [
 
 // The whole Compass for one small payment: steps 6 to 10 and the report, with no membership. Counted
 // as a pass (lib/newpage-passes.js). `price` is in dollars, and is the only place to change it.
-export const WHOLE = { price: 1, days: 30, reports: 3, name: 'The whole Compass: all ten steps and your Career Direction Report' }
+export const WHOLE = { price: 1, days: 30, reports: 3, name: 'The whole Compass: all ten steps and your Career Direction Report',
+  points: ['Steps 6 to 10: mix ideas, choose one, plan it and pick three first steps', 'Your Career Direction Report, to keep', '30 days to finish'] }
 // Where people book the free 15-minute call. The button stays hidden until there is a link here.
 export const CALL_URL = ''
 
