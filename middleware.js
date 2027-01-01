@@ -3,8 +3,8 @@
 // shown in Do With Life colours by /brand.js. Only the admin lives on aicareercoach.net.
 // Every other domain (aicareercoach.net) passes straight through.
 //
-// The four-week program has its own address, program.dowithlife.com. Only that one page lives
-// there: joining, signing in and everything else it links to goes to dowithlife.com, so people
+// The four-week program has its own address, program.dowithlife.com. Only that page and the one its
+// ads open (/start, not for search engines) live there: joining, signing in and everything else it links to goes to dowithlife.com, so people
 // stay signed in to one place. dowithlife.com/program sends people to it.
 //
 // Search engines need one address per page, so this also:
@@ -31,11 +31,11 @@ const RAW = Object.fromEntries(Object.entries(PAGES).filter(([p]) => !p.includes
 const ONE_ADDRESS = new Set(['/', '/quiz', '/book', '/privacy', '/terms', ...Object.keys(PAGES).filter(p => !p.includes('.'))])
 const PREVIEW = /^\/(guides|compass|program|what-should-i-do-with-my-life)(\/|$)/
 // Every page on the matcher below is sent from program.dowithlife.com to dowithlife.com, except these.
-const ON_PROGRAM = { '/': '/dwl/program', '/robots.txt': '/dwl/robots.txt' }
+const ON_PROGRAM = { '/': '/dwl/program', '/start': '/dwl/program/start', '/robots.txt': '/dwl/robots.txt' }
 const TO_APP = /^\/admin(\/.*)?$/
 
 export const config = {
-  matcher: ['/', '/guides/:path*', '/dwl/guides/:path*', '/quiz', '/compass', '/program', '/join', '/app', '/what-should-i-do-with-my-life', '/dwl/compass', '/dwl/program', '/dwl/what-should-i-do-with-my-life', '/admin/:path*', '/book', '/privacy', '/terms', '/robots.txt', '/sitemap.xml', '/dwl', '/dwl/quiz', '/lib/:path*']
+  matcher: ['/', '/start', '/dwl/program/start', '/guides/:path*', '/dwl/guides/:path*', '/quiz', '/compass', '/program', '/join', '/app', '/what-should-i-do-with-my-life', '/dwl/compass', '/dwl/program', '/dwl/what-should-i-do-with-my-life', '/admin/:path*', '/book', '/privacy', '/terms', '/robots.txt', '/sitemap.xml', '/dwl', '/dwl/quiz', '/lib/:path*']
 }
 
 // Where a request should go: { rewrite: path } for a DWL page, { redirect: url } for the
@@ -46,7 +46,7 @@ export function route(url) {
   if (PROGRAM_HOST.test(url.hostname)) {
     if (ON_PROGRAM[url.pathname]) return { rewrite: ON_PROGRAM[url.pathname] }
     // The page's own file is left alone: / is served from it, so a redirect there could loop. So are plain files.
-    if (url.pathname === '/dwl/program' || (/\.\w+$/.test(url.pathname) && url.pathname !== '/sitemap.xml')) return null
+    if (url.pathname === '/dwl/program' || url.pathname === '/dwl/program/start' || (/\.\w+$/.test(url.pathname) && url.pathname !== '/sitemap.xml')) return null
     return { redirect: url.pathname === '/program' ? PROGRAM_HOME + url.search : DWL_HOME + url.pathname + url.search }
   }
   const dwl = DWL_HOST.test(url.hostname)

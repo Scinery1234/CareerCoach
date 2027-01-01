@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Choose your next direction in four weeks · Do With Life</title>
+<!-- The ad page. The program's own page (program.dowithlife.com) is the one for search engines. -->
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://program.dowithlife.com/">
+<meta name="description" content="A four-week career coaching program: a plan for each week, an AI coach, and an hour with a human career coach. $250, with a full refund in the first 7 days.">
+<meta property="og:title" content="Choose your next direction in four weeks">
+<meta property="og:description" content="A plan for each week, an AI coach, and an hour with a human career coach. $250.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://dowithlife.com/dwl/og.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/dwl/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/dwl/dwl.css">
+<style>
+  /* Always light, like the program page. */
+  :root { color-scheme: light; --bg: #ffffff; --ink: #141210; --mut: #574f47; --line: #ece6df; --soft: #fbf6f1; --peach: #ffe2c9; --link: #c2410c; --error: #b42318; }
+  .in { max-width: 1080px; margin: 0 auto; padding-left: max(5vw, 18px, env(safe-area-inset-left, 0px)); padding-right: max(5vw, 18px, env(safe-area-inset-right, 0px)); }
+  .top { padding: 16px 0 0; }
+  .band { padding-block: clamp(44px, 7vw, 84px); }
+  .soft { background: var(--soft); }
+  .two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+  .hero { padding-block: clamp(26px, 5vw, 64px) clamp(40px, 6vw, 72px); }
+  .hero h1 { font-size: clamp(36px, 5.6vw, 62px); line-height: 1.03; }
+  .hero h1 span { display: block; }
+  .hero h1 #h-b { color: var(--link); }
+  .lede { font-size: clamp(18px, 1.6vw, 20px); color: var(--mut); margin-top: 16px; max-width: 46ch; }
+  .go { margin-top: 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  .go .btn { font-size: 18px; padding: 17px 28px; }
+  .go p { font-size: 15px; color: var(--mut); }
+  .facts { list-style: none; margin: 0; padding: 8px clamp(20px, 3vw, 30px); background: var(--peach); border-radius: 22px; }
+  .facts li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; padding: 15px 0; align-items: baseline; }
+  .facts li + li { border-top: 1px solid rgb(20 18 16 / .14); }
+  .facts span { font-size: 15px; color: #5d4634; }
+  .facts b { font: 800 20px/1.25 var(--disp); letter-spacing: -.01em; }
+
+  .picks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .pick { min-height: 48px; padding: 10px 18px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); font-weight: 600; font-size: 16px; cursor: pointer; text-align: left; }
+  .pick:hover { border-color: var(--spark); }
+  .pick[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .weeks { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .weeks li { position: relative; padding: 26px 22px 0 0; border-top: 4px solid var(--spark); }
+  .weeks li::before { content: ''; position: absolute; top: -12px; left: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); border: 4px solid var(--spark); }
+  .weeks li:last-child::before { background: var(--spark); }
+  .weeks .n { font-weight: 700; font-size: 15px; color: var(--link); }
+  .weeks h3 { font-size: 21px; margin: 4px 0 8px; }
+  .weeks p { color: var(--mut); font-size: 16px; line-height: 1.5; }
+  .soft .weeks li::before { background: var(--soft); } .soft .weeks li:last-child::before { background: var(--spark); }
+  .weeks-go { margin-top: 32px; }
+
+  .help { margin: 0; display: grid; gap: 0; }
+  .help div { padding: 20px 0; border-top: 1px solid var(--line); }
+  .help dt { font: 800 22px/1.2 var(--disp); letter-spacing: -.02em; }
+  .help dd { margin: 6px 0 0; color: var(--mut); }
+  .quotes { display: grid; gap: 22px; align-content: start; }
+  .quotes blockquote { margin: 0; font: 600 clamp(20px, 2.2vw, 25px)/1.32 var(--disp); letter-spacing: -.01em; }
+  .quotes cite { display: block; margin-top: 8px; font: 500 15px/1.4 Inter, system-ui, sans-serif; letter-spacing: 0; color: var(--mut); }
+
+  .deal { background: var(--ink); color: #fff; border-radius: 26px; padding: clamp(26px, 5vw, 56px); }
+  .deal .amount { font: 800 clamp(64px, 9vw, 104px)/.95 var(--disp); letter-spacing: -.04em; }
+  .deal .sub { color: var(--deep-mut); margin-top: 10px; max-width: 34ch; }
+  .deal ul { list-style: none; margin: 0 0 26px; padding: 0; display: grid; gap: 12px; }
+  .deal li { position: relative; padding-left: 32px; }
+  .deal li::before { content: ''; position: absolute; left: 2px; top: .5em; width: 15px; height: 8px; border-left: 3px solid var(--spark); border-bottom: 3px solid var(--spark); transform: rotate(-45deg); }
+  .deal .btn { width: 100%; font-size: 18px; min-height: 58px; }
+  .deal .fine { font-size: 15px; color: var(--deep-mut); margin-top: 14px; }
+  .deal a:not(.btn) { color: #ffb27d; }
+
+  .faq { display: grid; gap: 10px; margin-top: 26px; max-width: 760px; }
+  .faq details { border: 1px solid var(--line); border-radius: 16px; padding: 0 20px; }
+  .faq summary { cursor: pointer; font-weight: 700; min-height: 56px; display: flex; align-items: center; }
+  .faq details p { padding: 0 0 18px; color: var(--mut); }
+  .maybe { margin-top: 32px; max-width: 60ch; }
+  .foot .in { max-width: 1080px; } .foot p { font-size: 14px; }
+
+  .bar { display: none; }
+  @media (max-width: 860px) {
+    .two { grid-template-columns: minmax(0, 1fr); }
+    .hero .go .btn, .weeks-go .btn { width: 100%; }
+    .weeks { grid-template-columns: minmax(0, 1fr); margin-left: 9px; }
+    .weeks li { border-top: 0; border-left: 4px solid var(--spark); padding: 0 0 26px 24px; }
+    .weeks li:last-child { border-left-color: transparent; padding-bottom: 0; }
+    .weeks li::before { top: 0; left: -12px; }
+    .weeks h3 { margin-top: 2px; }
+    .bar { display: flex; position: fixed; inset: auto 0 0; z-index: 60; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid var(--line); transform: translateY(110%); visibility: hidden; transition: transform .2s ease, visibility .2s; }
+    .bar.on { transform: none; visibility: visible; }
+    .bar b { display: block; font: 800 19px/1.1 var(--disp); } .bar span { font-size: 14px; color: var(--mut); }
+    .bar .btn { padding: 12px 20px; min-height: 48px; }
+    .foot { padding-bottom: 90px; }
+  }
+</style>
+<script type="module" src="/dwl/program/start/start.js"></script>
+<script src="/track.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<header class="top"><div class="in">
+  <span class="logo"><span class="logo-mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="#141210"/><circle cx="12" cy="12" r="9" fill="none" stroke="#141210" stroke-width="2.6"/></svg></span><span>Do With Life</span></span>
+</div></header>
+
+<main>
+  <section class="hero"><div class="in two">
+    <div>
+      <h1><span id="h-a">Not sure what’s next?</span> <span id="h-b">Choose a direction in four weeks.</span></h1>
+      <p class="lede">A career coaching program with a plan for each week, an AI coach for when you’re stuck, and an hour with a human career coach.</p>
+      <div class="go" data-watch="hero">
+        <a class="btn btn-main" href="/join?plan=program" data-go="join" data-track="cta" data-place="start-hero">Join for $250</a>
+        <p>Full refund in the first 7 days. One payment, nothing renews.</p>
+      </div>
+    </div>
+    <ul class="facts" aria-label="At a glance">
+      <li><span>Next start</span><b data-next>Every second Saturday</b></li>
+      <li><span>Your time</span><b>About two hours a week</b></li>
+      <li><span>Your coach</span><b>60 minutes, one to one, online</b></li>
+      <li><span>Where</span><b>At home, on your phone or computer</b></li>
+    </ul>
+  </div></section>
+
+  <section class="band soft"><div class="in">
+    <h2>What’s in the way right now?</h2>
+    <p class="lede" style="margin-top:12px">Pick the closest one to see your four weeks.</p>
+    <div class="picks" role="group" aria-label="What’s in the way right now?">
+      <button class="pick" type="button" data-path="explore" aria-pressed="true">I don’t know what I want</button>
+      <button class="pick" type="button" data-path="launch" aria-pressed="false">I’m torn between options</button>
+      <button class="pick" type="button" data-path="unstick" aria-pressed="false">I know, but I can’t start</button>
+      <button class="pick" type="button" data-path="recharge" aria-pressed="false">I’m worn out</button>
+    </div>
+    <ol class="weeks" id="weeks" aria-live="polite">
+      <li><span class="n">Week 1</span><h3>Know yourself</h3><p>Your top five values, in order, and a map of what you’re good at</p></li>
+      <li><span class="n">Week 2</span><h3>Generate options</h3><p>At least ten career ideas, scored, and your top two</p></li>
+      <li><span class="n">Week 3</span><h3>Bring it together</h3><p>Your Career Direction Report, and three small tests in your calendar</p></li>
+      <li><span class="n">Week 4</span><h3>Test, choose and plan</h3><p>A direction chosen for now, and a plan to get there</p></li>
+    </ol>
+    <p class="weeks-go"><a class="btn btn-main" href="/join?plan=program" data-go="join" data-track="cta" data-place="start-weeks">Start these four weeks</a></p>
+  </div></section>
+
+  <section class="band"><div class="in two" style="align-items:start">
+    <div>
+      <h2>You won’t do it alone</h2>
+      <dl class="help" style="margin-top:22px">
+        <div><dt>An hour with a human coach</dt><dd>A career counsellor and psychotherapist with more than ten years’ experience. They read your plan first, so the hour is about you.</dd></div>
+        <div><dt>Skaiy, whenever you’re stuck</dt><dd>Skaiy is our AI coach. It knows your plan and helps you take the next small step.</dd></div>
+        <div><dt>Tools that do the fiddly parts</dt><dd>A planner, a career report, and resume and cover letter writers.</dd></div>
+      </dl>
+    </div>
+    <div class="quotes">
+      <blockquote>“The sessions helped me make my decision with clarity and move forward with confidence!”<cite>Career coaching client</cite></blockquote>
+      <blockquote>“The process was fast and detailed yet packed with so much information that was made easy to understand.”<cite>Coaching client</cite></blockquote>
+    </div>
+  </div></section>
+
+  <section class="in" id="price" data-watch="price"><div class="deal two">
+    <div>
+      <p class="amount">$250</p>
+      <p class="sub">For all four weeks. On its own, an hour with our coach is $150.</p>
+    </div>
+    <div>
+      <ul>
+        <li>Your four-week plan</li>
+        <li>60 minutes with a human coach, in week 2 or 3</li>
+        <li>Skaiy and all the tools, from the day you join</li>
+        <li>Full refund if you tell us in the first 7 days</li>
+        <li>Do all four weeks and don’t move forward? Your next month is free</li>
+      </ul>
+      <a class="btn btn-main" href="/join?plan=program" data-go="join" data-track="cta" data-place="start-price">Join for $250</a>
+      <p class="fine">Next start: <span data-next>every second Saturday</span>. Australian dollars, one payment. For people 18 and over. Can’t afford it? <a href="https://program.dowithlife.com/#scholarship">There are five free places a month</a>.</p>
+    </div>
+  </div></section>
+
+  <section class="band"><div class="in">
+    <h2>Before you join</h2>
+    <div class="faq">
+      <details><summary>What if it’s not for me?</summary><p>Tell us within 7 days and you get all of your $250 back.</p></details>
+      <details><summary>I work full time. Can I fit it in?</summary><p>It takes about two hours a week, in short steps you do when it suits you. The one booked time is your hour with your coach, and you choose when that is.</p></details>
+      <details><summary>Am I talking to a person or an AI?</summary><p>Both, and you’ll always know which. Skaiy is an AI. Your 60-minute session is with a real person, online. They only see your chats with Skaiy if you share them.</p></details>
+      <details><summary>Will it get me a job?</summary><p>We can’t promise that. You’ll finish with a direction you’ve tested, a plan, and the resume and cover letter tools to act on it.</p></details>
+      <details><summary>Is this therapy?</summary><p>No, it’s coaching. If you’re in a hard place, call Lifeline on <a href="tel:131114">13 11 14</a> in Australia, or find a helpline near you at <a href="https://findahelpline.com">findahelpline.com</a>.</p></details>
+    </div>
+    <p class="maybe" data-watch="end">Not ready to join? <a href="https://dowithlife.com/quiz" data-go="quiz" data-place="start-end">Answer one question</a> and get a free plan by email.</p>
+  </div></section>
+</main>
+
+<footer class="foot"><div class="in">
+  <p>Do With Life is career exploration and coaching by Purposefields. Coaching, not therapy. In an emergency in Australia, call <a href="tel:000">000</a>.</p>
+  <p><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="mailto:support@madehappen.com">support@madehappen.com</a></p>
+</div></footer>
+
+<div class="bar" id="bar"><div><b>$250</b><span>Starts <span data-next-short>soon</span></span></div><a class="btn btn-main" href="/join?plan=program" data-go="join" data-track="cta" data-place="start-bar">Join now</a></div>
+</body>
+</html>
